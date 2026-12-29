@@ -1,4 +1,5 @@
 import math
+from mongoengine import Q
 from rest_framework import serializers
 from .models import Lesson, ContentBlock
 
@@ -114,13 +115,16 @@ class LessonDetailSerializer(LessonListSerializer):
         return ContentBlockSerializer(blocks, many=True).data
 
     def get_prev_lesson(self, obj):
+        # Lessons sharing an order value are ordered by id so none is skipped.
         prev = Lesson.objects(
-            subject=obj.subject, status='published', order__lt=obj.order
-        ).order_by('-order').first()
+            Q(order__lt=obj.order) | Q(order=obj.order, id__lt=obj.id),
+            subject=obj.subject, status='published',
+        ).order_by('-order', '-id').first()
         return {'slug': prev.slug, 'title': prev.title} if prev else None
 
     def get_next_lesson(self, obj):
         nxt = Lesson.objects(
-            subject=obj.subject, status='published', order__gt=obj.order
-        ).order_by('order').first()
+            Q(order__gt=obj.order) | Q(order=obj.order, id__gt=obj.id),
+            subject=obj.subject, status='published',
+        ).order_by('order', 'id').first()
         return {'slug': nxt.slug, 'title': nxt.title} if nxt else None

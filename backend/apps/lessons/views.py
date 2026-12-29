@@ -17,6 +17,15 @@ from .serializers import LessonDetailSerializer, LessonListSerializer
 BLOCK_TYPES = ('text', 'verse', 'hadith', 'image', 'video', 'audio', 'quiz')
 
 
+def _content_fingerprint(lesson):
+    """What a translation copies from the original. A change here makes the
+    existing translations outdated; edits to status, order or slug do not."""
+    return (
+        lesson.title, lesson.summary, lesson.meta_title, lesson.meta_description,
+        [(b.type, b.order, dict(b.body or {})) for b in lesson.content_blocks],
+    )
+
+
 def _block_body_error(block_type, body):
     if block_type == 'quiz':
         options = body.get('options')
@@ -208,6 +217,7 @@ class AdminLessonDetailView(APIView):
         if not lesson:
             return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
 
+        content_before = _content_fingerprint(lesson)
         for field in ('summary', 'meta_title', 'meta_description', 'og_image'):
             if field in request.data:
                 setattr(lesson, field, request.data[field])
@@ -249,7 +259,8 @@ class AdminLessonDetailView(APIView):
                 ContentBlock(type=b['type'], order=b['order'], body=b['body']) for b in normalized
             ]
 
-        lesson.updated_at = datetime.now(timezone.utc)
+        if _content_fingerprint(lesson) != content_before:
+            lesson.updated_at = datetime.now(timezone.utc)
         lesson.save()
 
         if lesson.slug != old_slug:

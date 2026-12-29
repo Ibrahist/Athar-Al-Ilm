@@ -1,3 +1,5 @@
+from datetime import datetime
+
 import pytest
 from rest_framework.test import APIClient
 
@@ -127,7 +129,7 @@ class TestLessonDetailVisibility:
         assert r.status_code == 404
 
 
-AUDIO_BODY = {
+AUDIO = {
     'url': 'https://cdn.example.org/lesson-1.mp3',
     'caption': 'Lesson 1',
     'speaker': 'Sheikh Example',
@@ -181,9 +183,9 @@ class TestAdminBlockValidation:
 
     def test_audio_block_saves_publishes_and_round_trips(self, client, admin_user, admin_subject):
         _auth(client, admin_user)
-        r = _create(client, [_block('audio', AUDIO_BODY)])
+        r = _create(client, [_block('audio', AUDIO)])
         assert r.status_code == 201
-        assert r.data['content_blocks'][0]['body'] == AUDIO_BODY
+        assert r.data['content_blocks'][0]['body'] == AUDIO
 
         r = client.patch('/api/v1/lessons/admin/ls-new/', {'status': 'published'}, format='json')
         assert r.status_code == 200
@@ -191,18 +193,18 @@ class TestAdminBlockValidation:
 
         r = client.get('/api/v1/lessons/admin/ls-new/')
         assert r.data['content_blocks'][0]['type'] == 'audio'
-        assert r.data['content_blocks'][0]['body'] == AUDIO_BODY
+        assert r.data['content_blocks'][0]['body'] == AUDIO
 
     def test_audio_block_translates_unchanged(self, client, admin_user, admin_subject, hinglish):
         _auth(client, admin_user)
-        _create(client, [_block('audio', AUDIO_BODY)])
+        _create(client, [_block('audio', AUDIO)])
         r = client.put(
             '/api/v1/lessons/admin/ls-new/translations/hinglish/',
-            {'content_blocks': [_block('audio', AUDIO_BODY)], 'title': 'Somo'},
+            {'content_blocks': [_block('audio', AUDIO)], 'title': 'Somo'},
             format='json',
         )
         assert r.status_code == 200
-        assert r.data['translation']['content_blocks'][0]['body'] == AUDIO_BODY
+        assert r.data['translation']['content_blocks'][0]['body'] == AUDIO
 
     def test_block_body_must_be_object(self, client, admin_user, admin_subject):
         _auth(client, admin_user)
@@ -278,3 +280,69 @@ class TestAdminLessonFieldValidation:
         r = client.patch('/api/v1/lessons/admin/ls-lesson/', payload, format='json')
         assert r.status_code == 400
         assert Lesson.objects(slug='ls-lesson').first() is not None
+
+
+@pytest.mark.django_db
+class TestPrevNextWithSharedOrder:
+
+    def test_lessons_sharing_an_order_are_all_reachable(self, client, admin_subject):
+        a = _lesson(admin_subject, 'ls-a')
+        b = _lesson(admin_subject, 'ls-b')
+        c = _lesson(admin_subject, 'ls-c')
+        assert a.order == b.order == c.order
+
+        chain = {}
+        for slug in ('ls-a', 'ls-b', 'ls-c'):
+            chain[slug] = client.get(f'/api/v1/lessons/{slug}/').data
+        assert chain['ls-a']['prev_lesson'] is None
+        assert chain['ls-a']['next_lesson']['slug'] == 'ls-b'
+        assert chain['ls-b']['prev_lesson']['slug'] == 'ls-a'
+        assert chain['ls-b']['next_lesson']['slug'] == 'ls-c'
+        assert chain['ls-c']['prev_lesson']['slug'] == 'ls-b'
+        assert chain['ls-c']['next_lesson'] is None
+
+
+@pytest.mark.django_db
+class TestUpdatedAtOnlyOnTranslatableChange:
+
+    def _age(self, slug):
+        old = datetime(2020, 1, 1)
+        Lesson.objects(slug=slug).update(set__updated_at=old)
+        return old
+
+    def _patch(self, client, admin_user, slug, payload):
+        _auth(client, admin_user)
+        return client.patch(f'/api/v1/lessons/admin/{slug}/', payload, format='json')
+
+    def test_status_order_and_slug_changes_keep_updated_at(self, client, admin_user, admin_subject):
+        _lesson(admin_subject, 'ls-lesson')
+        old = self._age('ls-lesson')
+        r = self._patch(client, admin_user, 'ls-lesson', {'status': 'draft', 'order': 3, 'estimated_minutes': 9})
+        assert r.status_code == 200
+        assert Lesson.objects(slug='ls-lesson').get().updated_at == old
+
+    def test_unchanged_content_keeps_updated_at(self, client, admin_user, admin_subject):
+        lesson = _lesson(admin_subject, 'ls-lesson')
+        lesson.content_blocks = [ContentBlock(type='audio', order=0, body=AUDIO)]
+        lesson.save()
+        old = self._age('ls-lesson')
+        r = self._patch(client, admin_user, 'ls-lesson', {
+            'title': 'ls-lesson',
+            'content_blocks': [{'type': 'audio', 'body': AUDIO}],
+        })
+        assert r.status_code == 200
+        assert Lesson.objects(slug='ls-lesson').get().updated_at == old
+
+    def test_title_change_bumps_updated_at(self, client, admin_user, admin_subject):
+        _lesson(admin_subject, 'ls-lesson')
+        old = self._age('ls-lesson')
+        self._patch(client, admin_user, 'ls-lesson', {'title': 'New title'})
+        assert Lesson.objects(slug='ls-lesson').get().updated_at > old
+
+    def test_block_text_change_bumps_updated_at(self, client, admin_user, admin_subject):
+        _lesson(admin_subject, 'ls-lesson')
+        old = self._age('ls-lesson')
+        self._patch(client, admin_user, 'ls-lesson', {
+            'content_blocks': [{'type': 'text', 'body': {'text': 'changed'}}],
+        })
+        assert Lesson.objects(slug='ls-lesson').get().updated_at > old
