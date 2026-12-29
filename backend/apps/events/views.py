@@ -1,6 +1,8 @@
+import hashlib
 from datetime import datetime, timezone
 
-from mongoengine.errors import ValidationError
+from bson import ObjectId
+from mongoengine.errors import NotUniqueError, ValidationError
 from rest_framework import status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -20,6 +22,20 @@ def _settings(s):
 
 def _iso(dt):
     return dt.isoformat() if dt else None
+
+
+def _registration_id(event, email):
+    """Deterministic _id per (event, email). A concurrent duplicate insert fails on
+    the primary key, so the race is closed without a new unique index (which would
+    fail to build on collections that already contain duplicate rows)."""
+    return ObjectId(hashlib.sha256(f'{event}:{email}'.encode()).digest()[:12])
+
+
+def _already_registered():
+    return Response(
+        {'detail': "You're already registered — see you at the launch!", 'already_registered': True},
+        status=status.HTTP_200_OK,
+    )
 
 
 def _row(r):
@@ -47,18 +63,19 @@ class RegisterView(APIView):
 
         # Idempotent by email: a repeat signup is a friendly no-op, not an error.
         if EventRegistration.objects(event=EVENT, email=data['email']).first():
-            return Response(
-                {'detail': "You're already registered — see you at the launch!", 'already_registered': True},
-                status=status.HTTP_200_OK,
-            )
+            return _already_registered()
 
-        EventRegistration(
-            full_name=data['full_name'],
-            email=data['email'],
-            phone=data.get('phone', '') or '',
-            country=data.get('country', '') or '',
-            event=EVENT,
-        ).save()
+        try:
+            EventRegistration(
+                id=_registration_id(EVENT, data['email']),
+                full_name=data['full_name'],
+                email=data['email'],
+                phone=data.get('phone', '') or '',
+                country=data.get('country', '') or '',
+                event=EVENT,
+            ).save(force_insert=True)
+        except NotUniqueError:
+            return _already_registered()
         return Response({'detail': "You're registered! We'll be in touch with the details."},
                         status=status.HTTP_201_CREATED)
 
