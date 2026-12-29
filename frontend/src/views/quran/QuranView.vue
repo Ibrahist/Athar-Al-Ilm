@@ -9,7 +9,7 @@
       `quran-page--${experience}`,
     ]"
   >
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-2 sm:pt-8 sm:pb-4">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 pt-2 pb-2 sm:pt-4 sm:pb-4">
       <div class="flex items-baseline justify-between gap-3 mb-4">
         <div class="min-w-0">
           <h1 class="text-xl sm:text-2xl font-semibold text-gray-900 tracking-tight text-balance">

@@ -7,10 +7,6 @@
     <!-- Minimal top bar -->
     <header class="launch__bar">
       <BrandLockup class="launch__brand" invert-mark wordmark-class="text-white" />
-      <RouterLink to="/" class="launch__back">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-        Back to site
-      </RouterLink>
     </header>
 
     <main class="launch__main">
@@ -260,14 +256,6 @@ async function submit() {
   display: flex; align-items: center; justify-content: space-between;
   padding: 1.25rem clamp(1.25rem, 4vw, 2.5rem);
 }
-.launch__back {
-  display: inline-flex; align-items: center; gap: 0.45rem;
-  font-size: 0.85rem; font-weight: 600; color: rgba(255,255,255,0.55); text-decoration: none;
-  transition: color 0.2s;
-}
-.launch__back:hover { color: #fff; }
-.launch__back svg { width: 1rem; height: 1rem; }
-
 .launch__main {
   position: relative; z-index: 1;
   display: grid; grid-template-columns: 1.05fr 0.95fr; gap: clamp(2rem, 5vw, 4rem);

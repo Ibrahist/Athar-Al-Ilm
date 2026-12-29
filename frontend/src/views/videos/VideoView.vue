@@ -1,114 +1,78 @@
 <template>
   <!-- Pattern: Detail / Record -->
-  <div class="min-h-screen" style="background:#020205;">
+  <PageShell width="detail">
 
     <!-- ── Loading ───────────────────────────────────────────────────── -->
-    <div v-if="loading" class="max-w-5xl mx-auto px-4 pt-2 pb-10 sm:pt-4 space-y-4 animate-pulse">
-      <div class="aspect-video rounded-2xl bg-white/[0.06]"></div>
-      <div class="h-6 bg-white/[0.06] rounded-xl w-2/3"></div>
-      <div class="h-4 bg-white/[0.04] rounded-xl w-1/3"></div>
+    <div v-if="loading" class="animate-pulse space-y-4">
+      <div class="aspect-video rounded-2xl bg-gray-100"></div>
+      <div class="h-6 bg-gray-100 rounded-xl w-2/3"></div>
+      <div class="h-4 bg-gray-100 rounded-xl w-1/3"></div>
     </div>
 
     <!-- ── Error ─────────────────────────────────────────────────────── -->
-    <div v-else-if="error"
-         class="max-w-5xl mx-auto px-4 pt-2 pb-10 sm:pt-4">
-      <div class="bg-red-900/20 border border-red-500/30 text-red-300 px-6 py-4 rounded-xl text-sm">
-        {{ error }}
-      </div>
+    <div
+      v-else-if="error"
+      role="alert"
+      class="bg-red-50 border border-red-200 text-red-700 px-6 py-4 rounded-xl text-sm"
+    >
+      {{ error }}
     </div>
 
     <!-- ── Content ───────────────────────────────────────────────────── -->
     <template v-else-if="video">
-      <div class="max-w-5xl mx-auto px-4 pt-2 pb-10 sm:pt-4">
-
-        <!-- Embed -->
-        <div class="rounded-2xl overflow-hidden shadow-2xl shadow-black/60 mb-6"
-             style="border:1px solid rgba(255,255,255,0.08); background:#09090f;">
-          <div class="aspect-video">
-            <iframe
-              :src="video.embed_url"
-              class="w-full h-full"
-              frameborder="0"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              allowfullscreen
-              :title="video.title"
-            ></iframe>
-          </div>
-        </div>
-
-        <!-- Title + meta -->
-        <div class="mb-6">
-          <h1 class="text-white text-xl sm:text-2xl lg:text-3xl font-semibold leading-snug mb-3">
-            {{ video.title }}
-          </h1>
-          <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-white/55">
-            <span class="flex items-center gap-1.5">
-              <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814z"/>
-              </svg>
-              {{ video.channel_title }}
-            </span>
+      <PageHeader :title="video.title">
+        <template #actions>
+          <a
+            :href="`https://www.youtube.com/watch?v=${video.id}`"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="athar-btn-secondary"
+          >
+            Watch on YouTube
+          </a>
+        </template>
+        <template #meta>
+          <p class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-500">
+            <span>{{ video.channel_title }}</span>
             <span v-if="video.published_at">{{ formatDate(video.published_at, { month: 'long' }) }}</span>
-            <span v-if="video.view_count !== '0'"
-                  class="flex items-center gap-1.5">
-              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/>
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-              </svg>
-              {{ Number(video.view_count).toLocaleString() }} views
-            </span>
-            <a
-              :href="`https://www.youtube.com/watch?v=${video.id}`"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="flex items-center gap-1.5 text-brand-light hover:underline"
-            >
-              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M10 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4M14 4h6m0 0v6m0-6L10 14"/>
-              </svg>
-              Watch on YouTube
-            </a>
-          </div>
+            <span v-if="video.view_count !== '0'">{{ Number(video.view_count).toLocaleString() }} views</span>
+          </p>
+        </template>
+      </PageHeader>
+
+      <div class="space-y-8">
+        <!-- Embed -->
+        <div class="aspect-video overflow-hidden rounded-2xl border border-gray-200 bg-gray-100">
+          <iframe
+            :src="video.embed_url"
+            class="w-full h-full"
+            frameborder="0"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowfullscreen
+            :title="video.title"
+          ></iframe>
         </div>
 
         <!-- Description -->
-        <div v-if="video.description"
-             class="rounded-2xl p-5 sm:p-6"
-             style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.07);">
-          <p class="text-xs font-semibold uppercase tracking-widest text-white/50 mb-4">Description</p>
+        <div v-if="video.description" class="athar-card">
+          <h2 class="text-sm font-semibold text-gray-900 mb-3">Description</h2>
           <p
-            class="text-white/50 text-sm leading-relaxed whitespace-pre-line"
+            class="text-gray-600 text-sm leading-relaxed whitespace-pre-line"
             :class="descExpanded ? '' : 'line-clamp-6'"
           >{{ video.description }}</p>
           <button
             v-if="video.description.length > 400"
+            type="button"
             @click="descExpanded = !descExpanded"
-            class="text-brand-light text-xs font-semibold mt-3 hover:underline"
+            class="inline-flex min-h-11 items-center text-brand text-sm font-semibold hover:underline"
           >
             {{ descExpanded ? 'Show less' : 'Show more' }}
           </button>
         </div>
-
-        <!-- Back link -->
-        <div class="mt-10 pt-8 border-t" style="border-color:rgba(255,255,255,0.06);">
-          <RouterLink
-            to="/videos"
-            class="inline-flex items-center gap-2 text-white/60 hover:text-white transition-colors text-sm font-medium"
-          >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-            </svg>
-            Back to Videos
-          </RouterLink>
-        </div>
-
       </div>
     </template>
 
-  </div>
+  </PageShell>
 </template>
 
 <script setup>
@@ -117,6 +81,8 @@ import { useRoute } from 'vue-router'
 import { videosApi } from '@/api/videos'
 import { useSeo } from '@/composables/useSeo'
 import { formatDate } from '@/utils/datetime'
+import PageShell from '@/components/common/PageShell.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
 
 const route       = useRoute()
 const video       = ref(null)

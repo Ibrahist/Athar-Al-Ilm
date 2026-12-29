@@ -1,14 +1,8 @@
 <template>
   <!-- Pattern: Marketing — legal -->
-  <div class="legal" dir="ltr">
-    <div class="max-w-3xl mx-auto px-4 py-12 sm:py-16">
-      <RouterLink to="/" class="inline-flex items-center gap-1.5 text-sm text-[#0B3D2E] hover:text-[#1a3ba8] mb-8 transition-colors">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 19l-7-7 7-7"/></svg>
-        Back to home
-      </RouterLink>
-
-      <h1 class="text-3xl sm:text-4xl font-semibold text-gray-900 mb-2">Privacy Policy</h1>
-      <p class="text-sm text-gray-400 mb-10">Last updated: 25 June 2026</p>
+  <PageShell width="reading">
+    <div class="legal" dir="ltr">
+      <PageHeader title="Privacy Policy" description="Last updated: 25 June 2026" />
 
       <p>
         Athar Al 'Ilm ("we", "us", "our") is a free, open-source Islamic learning platform. This Privacy
@@ -79,11 +73,13 @@
         <a href="mailto:admin@atharulilm.or.tz">admin@atharulilm.or.tz</a>.
       </p>
     </div>
-  </div>
+  </PageShell>
 </template>
 
 <script setup>
 import { useSeo, SEO_ORIGIN } from '@/composables/useSeo'
+import PageShell from '@/components/common/PageShell.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
 
 useSeo({
   title: 'Privacy Policy',

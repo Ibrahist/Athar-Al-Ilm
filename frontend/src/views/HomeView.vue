@@ -264,11 +264,11 @@
     <!-- ══════════════════════════════════════════════════════════════ -->
     <!-- SECTION 3 — BENTO FEATURES                                    -->
     <!-- ══════════════════════════════════════════════════════════════ -->
-    <section class="py-24 sm:py-32 px-4" style="background:#020205;">
+    <section class="py-20 sm:py-28 px-4" style="background:#020205;">
       <div class="max-w-7xl mx-auto">
 
         <!-- Section header -->
-        <div class="text-center mb-14 max-w-2xl mx-auto">
+        <div class="text-center mb-12 max-w-2xl mx-auto">
           <p data-reveal class="section-eyebrow text-brand-light mb-4">
             <span class="w-4 h-px bg-brand-light inline-block align-middle me-2"></span>
             {{ t('home.diffBadge') }}
@@ -477,11 +477,11 @@
     <!-- ══════════════════════════════════════════════════════════════ -->
     <!-- SECTION 4 — LESSON READER SHOWCASE                            -->
     <!-- ══════════════════════════════════════════════════════════════ -->
-    <section data-reader-section class="py-24 sm:py-32 px-4" style="background:#040408;">
+    <section data-reader-section class="py-20 sm:py-28 px-4" style="background:#040408;">
       <div class="max-w-6xl mx-auto">
 
         <!-- Header -->
-        <div class="text-center mb-14">
+        <div class="text-center mb-12">
           <p data-reveal class="section-eyebrow text-brand-light mb-4">
             <span class="w-4 h-px bg-brand-light inline-block align-middle me-2"></span>
             {{ t('home.experienceBadge') }}
@@ -601,7 +601,7 @@
         <!-- Top: stat + headline -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-20 items-start mb-12">
           <div data-reveal>
-            <p class="section-eyebrow text-brand-light mb-6">
+            <p class="section-eyebrow text-brand-light mb-4">
               <span class="w-4 h-px bg-brand-light inline-block align-middle me-2"></span>
               {{ t('home.problemBadge') }}
             </p>
@@ -623,7 +623,7 @@
         </div>
 
         <!-- Pain points -->
-        <div class="space-y-3">
+        <div class="space-y-4">
           <div
             v-for="(pain, i) in painPoints"
             :key="pain.key"
@@ -654,7 +654,7 @@
     <section class="py-20 sm:py-28 px-4" style="background:#040408;">
       <div class="max-w-6xl mx-auto">
 
-        <div class="text-center mb-14">
+        <div class="text-center mb-12">
           <p data-reveal class="section-eyebrow text-brand-light mb-4">
             <span class="w-4 h-px bg-brand-light inline-block align-middle me-2"></span>
             {{ t('home.roadmapBadge') }}
@@ -710,7 +710,7 @@
     <section class="py-20 sm:py-28 px-4" style="background:#020205;">
       <div class="max-w-6xl mx-auto">
 
-        <div class="text-center mb-14">
+        <div class="text-center mb-12">
           <p data-reveal class="section-eyebrow text-brand-light mb-4">
             <span class="w-4 h-px bg-brand-light inline-block align-middle me-2"></span>
             {{ t('home.audienceBadge') }}
@@ -749,7 +749,7 @@
     <!-- SECTION 8 — FINAL CTA                                         -->
     <!-- ══════════════════════════════════════════════════════════════ -->
     <section
-      class="relative py-24 sm:py-36 px-4 overflow-hidden text-white"
+      class="relative py-20 sm:py-28 px-4 overflow-hidden text-white"
       style="background: linear-gradient(135deg, #0a0f2e 0%, #162060 40%, #1a3ba8 70%, #0B3D2E 100%);"
     >
       <!-- Grid pattern -->
