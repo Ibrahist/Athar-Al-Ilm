@@ -29,3 +29,11 @@ One scale, the same on every screen. No other margins, paddings or gaps between 
 | Empty or loading blocks | `py-12` |
 
 Say the speaker's name once per screen.
+
+## Covers
+
+`components/common/BrandCover.vue` is the only generated cover (courses, subjects,
+lessons, hadith topics, library fallbacks). Colour comes from `utils/coverColor.js`;
+pass the parent's slug as `seed` and the position as `step`. Decorative only:
+the name must also be real text next to it unless the banner shows it as `title`
+(then give the link an accessible name). Hadith books use `public/covers/hadith/`.
