@@ -84,10 +84,28 @@ describe('DashboardView', () => {
     await flushPromises()
 
     const bars = wrapper.findAll('[role="progressbar"]')
-    expect(bars.length).toBeGreaterThanOrEqual(2)
+    expect(bars).toHaveLength(1)
     expect(bars[0].attributes('aria-valuenow')).toBe('1')
     expect(wrapper.text()).toContain('Fiqh')
-    expect(wrapper.text()).toContain('1 / 89')
+    expect(wrapper.text()).toContain('1 of 89 lessons')
+    expect(wrapper.text()).not.toContain('Taharah')
+  })
+
+  it('offers one continue block with a single primary button for the next lesson', async () => {
+    mockProgressApi.getProgress = vi.fn().mockResolvedValue(progressPayload({
+      enrolled_tracks: ['fiqh'],
+      continue_learning: {
+        lesson_slug: 'lesson-2', lesson_title: 'Water', subject_title: 'Taharah',
+      },
+    }))
+    mockProgressApi.getTrackProgress = vi.fn().mockResolvedValue({
+      track_slug: 'fiqh', track_title: 'Fiqh', total_lessons: 4, completed_lessons: 1, percent: 25, subjects: [],
+    })
+    const wrapper = mountView()
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Water')
+    expect(wrapper.findAll('.athar-btn-primary')).toHaveLength(1)
   })
 
   it('shows an error instead of an endless skeleton when a track fails to load', async () => {
