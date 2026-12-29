@@ -79,7 +79,7 @@ beforeEach(() => {
 })
 
 describe('TrackView', () => {
-  it('shows a back link instead of a breadcrumb trail and a progress bar at 0%', async () => {
+  it('has no back link or breadcrumb, and no progress bar at 0%', async () => {
     mockCurriculum.getTrack.mockResolvedValue({
       slug: 'track-a', title: 'Track A', description: '',
       subjects: [{ id: '1', slug: 'prayer-basics', title: 'Prayer basics', description: '' }],
@@ -88,9 +88,9 @@ describe('TrackView', () => {
     await flushPromises()
 
     expect(wrapper.find('nav').exists()).toBe(false)
-    expect(wrapper.find('[aria-label="Back to tracks"]').exists()).toBe(true)
-    expect(wrapper.findAll('[role="progressbar"]').length).toBeGreaterThanOrEqual(2)
-    expect(wrapper.text()).toContain('Not started')
+    expect(wrapper.find('[aria-label="Back to tracks"]').exists()).toBe(false)
+    expect(wrapper.findAll('[role="progressbar"]').length).toBe(0)
+    expect(wrapper.text()).toContain('Prayer basics')
   })
 
   it('drops a slow response for the previous track when the route changes', async () => {
@@ -135,13 +135,12 @@ describe('TrackView', () => {
 })
 
 describe('SubjectView', () => {
-  it('links back to the real track slug from the subject payload', async () => {
+  it('has no link back to the track', async () => {
     const wrapper = mountView(SubjectView, { trackSlug: '_', subjectSlug: 'subject-1' })
     await flushPromises()
 
     const links = wrapper.findAllComponents({ name: 'RouterLinkStub' }).map(c => c.props('to'))
-    expect(links).toContainEqual({ name: 'track', params: { trackSlug: 'track-a' } })
-    expect(links.some(to => to?.params?.trackSlug === '_')).toBe(false)
+    expect(links.some(to => to?.name === 'track')).toBe(false)
   })
 
   it('drops a slow response for the previous subject when the route changes', async () => {

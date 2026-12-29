@@ -3,9 +3,7 @@
   <PageShell width="list">
     <PageHeader :title="headerTitle" :description="headerDescription" />
 
-    <div class="mb-6 empty:hidden">
-      <ResumeCard />
-    </div>
+    <ResumeCard class="mb-8" />
 
     <!-- Category tabs: only when there is more than one category, one scrolling line -->
     <div

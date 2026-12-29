@@ -18,10 +18,10 @@
       />
     </div>
 
-    <div class="max-w-3xl mx-auto px-4 pt-2 pb-10 sm:pt-4">
+    <PageShell width="reading" :dir="contentDir">
 
       <!-- Loading -->
-      <div v-if="loading" class="space-y-6 animate-pulse">
+      <div v-if="loading" class="space-y-4 animate-pulse">
         <div class="bg-gray-100 rounded-2xl h-10 w-3/4" />
         <div class="bg-gray-100 rounded-xl h-4 w-full" />
         <div class="bg-gray-100 rounded-xl h-4 w-5/6" />
@@ -35,11 +35,26 @@
 
       <template v-else-if="lesson">
 
-        <!-- Lesson header -->
-        <div class="mb-8">
-          <!-- Language switcher -->
-          <div v-if="lesson.available_languages?.length && features.isEnabled('ai_translation')" class="flex justify-end mb-3">
-            <label class="inline-flex items-center gap-2 text-xs text-gray-500">
+        <PageHeader :title="lesson.title" :description="lesson.subject_title">
+          <template #meta>
+            <ul class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-gray-500">
+              <li v-if="lesson.estimated_minutes" class="flex items-center gap-1.5">
+                <i class="pi pi-clock text-xs" aria-hidden="true" />
+                {{ lesson.estimated_minutes }} {{ t(hasAudio ? 'lesson.minListen' : 'lesson.minRead') }}
+              </li>
+              <li v-if="activeLangObj" class="flex items-center gap-1.5">
+                <i class="pi pi-globe text-xs" aria-hidden="true" />
+                {{ activeLangObj.name }}
+              </li>
+              <li v-if="progress.isCompleted(lesson.slug)" class="flex items-center gap-1.5 font-medium text-brand">
+                <i class="pi pi-check-circle text-xs" aria-hidden="true" />
+                {{ t('lesson.completed') }}
+              </li>
+            </ul>
+            <label
+              v-if="lesson.available_languages?.length && features.isEnabled('ai_translation')"
+              class="mt-3 inline-flex items-center gap-2 text-xs text-gray-500"
+            >
               <i class="pi pi-globe text-sm" aria-hidden="true" />
               <span class="sr-only">{{ t('lesson.language') }}</span>
               <select
@@ -51,45 +66,16 @@
                 <option v-for="l in lesson.available_languages" :key="l.code" :value="l.code">{{ l.name }}</option>
               </select>
             </label>
-          </div>
+          </template>
+        </PageHeader>
 
-          <div class="flex items-start gap-3">
-            <RouterLink
-              :to="{ name: 'subject', params: { trackSlug: lesson.track_slug, subjectSlug: lesson.subject_slug } }"
-              :aria-label="t('lesson.backToSubject')"
-              class="inline-flex items-center justify-center min-h-11 min-w-11 w-11 h-11 -ms-2 mt-0.5 shrink-0 rounded-lg text-gray-500 hover:text-brand hover:bg-brand/10 transition-colors"
-            >
-              <i class="pi pi-arrow-left icon-dir" aria-hidden="true" />
-            </RouterLink>
-            <div class="min-w-0">
-              <p class="text-xs font-medium text-gray-500 truncate mb-1">{{ lesson.subject_title }}</p>
-              <h1 :dir="contentDir" class="text-2xl sm:text-3xl font-semibold text-gray-900 leading-snug">{{ lesson.title }}</h1>
-            </div>
-          </div>
-
-          <ul class="mt-4 flex items-center gap-x-5 gap-y-2 text-sm text-gray-500 flex-wrap ps-1">
-            <li v-if="lesson.estimated_minutes" class="flex items-center gap-1.5">
-              <i class="pi pi-clock text-xs" aria-hidden="true" />
-              {{ lesson.estimated_minutes }} {{ t(hasAudio ? 'lesson.minListen' : 'lesson.minRead') }}
-            </li>
-            <li v-if="activeLangObj" class="flex items-center gap-1.5">
-              <i class="pi pi-globe text-xs" aria-hidden="true" />
-              {{ activeLangObj.name }}
-            </li>
-            <li v-if="progress.isCompleted(lesson.slug)" class="flex items-center gap-1.5 text-brand font-medium">
-              <i class="pi pi-check-circle text-xs" aria-hidden="true" />
-              {{ t('lesson.completed') }}
-            </li>
-          </ul>
-          <p v-if="stripSiteBrand(lesson.summary)" :dir="contentDir" class="text-gray-600 mt-4 text-base leading-relaxed">
-            {{ stripSiteBrand(lesson.summary) }}
-          </p>
-        </div>
-
-        <hr class="border-gray-100 mb-8" />
+        <div class="space-y-8">
+        <p v-if="showSummary" :dir="contentDir" class="max-w-[70ch] text-base leading-relaxed text-gray-600">
+          {{ stripSiteBrand(lesson.summary) }}
+        </p>
 
         <!-- Enrollment gate (logged in, not enrolled) -->
-        <div v-if="lesson.needs_enrollment" class="mt-2">
+        <div v-if="lesson.needs_enrollment">
           <div class="border border-gray-200 rounded-2xl overflow-hidden">
             <div class="bg-brand px-6 sm:px-8 py-8 text-center text-white">
               <div class="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center mx-auto mb-4">
@@ -129,7 +115,7 @@
         />
 
         <!-- 25% gate (unauthenticated) -->
-        <div v-if="lesson.is_truncated" class="relative mt-10">
+        <div v-if="lesson.is_truncated" class="relative">
           <div class="border border-gray-200 rounded-2xl overflow-hidden">
             <div class="bg-brand px-6 sm:px-8 py-6 text-center text-white">
               <p class="text-white/80 text-sm mb-1">{{ t('lesson.previewNote') }}</p>
@@ -156,13 +142,13 @@
         </div>
 
         <!-- Mark complete (enrolled, full content) -->
-        <div v-else-if="auth.isLoggedIn && !lesson.needs_enrollment" class="mt-10 flex flex-col items-center gap-3">
+        <div v-else-if="auth.isLoggedIn && !lesson.needs_enrollment" class="flex flex-col items-center gap-3">
           <template v-if="!progress.isCompleted(lesson.slug)">
             <button
               :disabled="progress.marking"
               :aria-busy="progress.marking ? 'true' : undefined"
               @click="handleMarkComplete"
-              class="inline-flex items-center justify-center gap-2 min-h-11 bg-brand hover:bg-brand/90 disabled:opacity-60 text-white px-8 py-3 rounded-xl font-semibold transition-colors"
+              class="athar-btn-primary"
             >
               <i class="pi text-sm" :class="progress.marking ? 'pi-spin pi-spinner' : 'pi-check'" aria-hidden="true" />
               {{ progress.marking ? t('lesson.saving') : (completeError ? t('lesson.retry') : t('lesson.markComplete')) }}
@@ -170,10 +156,6 @@
             <p v-if="completeError" role="alert" class="text-sm text-red-700">{{ completeError }}</p>
           </template>
           <template v-else>
-            <div class="inline-flex items-center gap-2 min-h-11 bg-brand/5 text-brand border border-brand/20 px-6 py-3 rounded-xl font-semibold">
-              <i class="pi pi-check-circle" aria-hidden="true" />
-              {{ t('lesson.lessonCompleted') }}
-            </div>
             <button
               :disabled="progress.unmarking"
               @click="handleUndoComplete"
@@ -185,33 +167,27 @@
           </template>
         </div>
 
-        <!-- End of subject: next subject, track, dashboard -->
+        <!-- End of subject: next subject, dashboard -->
         <section
           v-if="endOfSubject"
-          class="mt-10 border border-gray-200 rounded-2xl px-6 py-6 sm:px-8"
+          class="athar-card"
           aria-labelledby="end-of-subject-title"
         >
-          <h2 id="end-of-subject-title" class="text-lg font-semibold text-gray-900 mb-1">{{ t('lesson.endOfSubjectTitle') }}</h2>
-          <p class="text-sm text-gray-500 mb-5">{{ t('lesson.endOfSubjectDesc') }}</p>
-          <div class="flex flex-col sm:flex-row flex-wrap gap-3">
+          <h2 id="end-of-subject-title" class="mb-1 text-base font-semibold text-gray-900">{{ t('lesson.endOfSubjectTitle') }}</h2>
+          <p class="mb-3 text-sm text-gray-600">{{ t('lesson.endOfSubjectDesc') }}</p>
+          <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <RouterLink
               v-if="nextSubject"
               :to="{ name: 'subject', params: { trackSlug: lesson.track_slug, subjectSlug: nextSubject.slug } }"
-              class="inline-flex items-center justify-center gap-2 min-h-11 bg-brand hover:bg-brand/90 text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors"
+              class="athar-btn-secondary"
             >
               {{ t('lesson.nextSubject') }}: {{ nextSubject.title }}
               <i class="pi pi-arrow-right text-xs icon-dir" aria-hidden="true" />
             </RouterLink>
             <RouterLink
-              :to="{ name: 'track', params: { trackSlug: lesson.track_slug } }"
-              class="inline-flex items-center justify-center min-h-11 border border-gray-200 hover:border-brand/30 hover:text-brand text-gray-700 px-5 py-2.5 rounded-xl text-sm font-medium transition-colors"
-            >
-              {{ t('lesson.backToTrack') }}
-            </RouterLink>
-            <RouterLink
               v-if="auth.isLoggedIn"
               to="/dashboard"
-              class="inline-flex items-center justify-center min-h-11 border border-gray-200 hover:border-brand/30 hover:text-brand text-gray-700 px-5 py-2.5 rounded-xl text-sm font-medium transition-colors"
+              class="athar-btn-secondary"
             >
               {{ t('lesson.goDashboard') }}
             </RouterLink>
@@ -220,13 +196,13 @@
 
         <!-- Prev / Next navigation -->
         <nav
-          class="mt-12 pt-8 border-t border-gray-100 grid grid-cols-2 gap-3"
+          class="grid grid-cols-2 gap-4"
           :aria-label="t('lesson.lessonNav')"
         >
           <RouterLink
             v-if="lesson.prev_lesson"
             :to="{ name: 'lesson', params: { lessonSlug: lesson.prev_lesson.slug } }"
-            class="group flex flex-col gap-1.5 min-h-11 p-4 border border-gray-200 rounded-xl hover:border-brand/30 transition-colors"
+            class="athar-card group flex min-h-11 flex-col gap-2 transition-colors hover:border-brand/40"
           >
             <span class="text-xs font-medium text-gray-500 flex items-center gap-1.5">
               <i class="pi pi-chevron-left text-[10px] icon-dir" aria-hidden="true" />
@@ -241,7 +217,7 @@
           <RouterLink
             v-if="lesson.next_lesson"
             :to="{ name: 'lesson', params: { lessonSlug: lesson.next_lesson.slug } }"
-            class="group flex flex-col gap-1.5 min-h-11 p-4 border border-gray-200 rounded-xl hover:border-brand/30 transition-colors text-end col-start-2"
+            class="athar-card group flex min-h-11 flex-col gap-2 text-end transition-colors hover:border-brand/40 col-start-2"
           >
             <span class="text-xs font-medium text-gray-500 flex items-center gap-1.5 justify-end">
               {{ t('lesson.next') }}
@@ -252,9 +228,10 @@
             </span>
           </RouterLink>
         </nav>
+        </div>
 
       </template>
-    </div>
+    </PageShell>
 
     <!-- Track-completion feedback prompt -->
     <FeedbackForm
@@ -274,6 +251,9 @@ import { useI18n } from 'vue-i18n'
 import { curriculumApi } from '@/api/curriculum'
 import { progressApi } from '@/api/progress'
 import BlockRenderer from '@/components/blocks/BlockRenderer.vue'
+import { lessonSpeaker, summaryNamesSpeaker } from '@/components/blocks/speakerRepeat'
+import PageShell from '@/components/common/PageShell.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
 import FeedbackForm from '@/components/FeedbackForm.vue'
 import { feedbackApi } from '@/api/feedback'
 import { useBadgesStore } from '@/stores/badges'
@@ -362,6 +342,13 @@ const activeLangObj = computed(() =>
 )
 const hasAudio = computed(() => !!lesson.value?.content_blocks?.some(b => b.type === 'audio'))
 const contentDir = computed(() => (activeLangObj.value?.rtl ? 'rtl' : 'ltr'))
+
+// A short summary that only names the lesson's speaker is already said elsewhere on the page.
+const showSummary = computed(() => {
+  const l = lesson.value
+  if (!l || !stripSiteBrand(l.summary)) return false
+  return !summaryNamesSpeaker(l.summary, lessonSpeaker(l.content_blocks, l.title))
+})
 
 async function changeLanguage(code) {
   if (code === currentLang.value) return

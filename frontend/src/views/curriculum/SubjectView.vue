@@ -17,12 +17,10 @@
     </div>
 
     <template v-else-if="subject">
-      <PageHeader
-        :title="subject.title"
-        :description="subject.description"
-        :back-to="trackTo"
-        :back-label="t('subject.backToTrack')"
-      >
+      <PageHeader :title="subject.title" :description="subject.description">
+        <template v-if="speaker" #meta>
+          <p class="mt-1 text-sm font-medium text-gray-700">{{ speaker }}</p>
+        </template>
         <template #actions>
           <template v-if="totalLessons > 0">
             <RouterLink
@@ -56,20 +54,20 @@
         </template>
       </PageHeader>
 
-      <p v-if="enrollFailed" role="alert" class="-mt-3 mb-6 text-sm text-red-700">{{ t('subject.enrollError') }}</p>
+      <div class="space-y-8">
+        <p v-if="enrollFailed" role="alert" class="text-sm text-red-700">{{ t('subject.enrollError') }}</p>
 
-      <div v-if="auth.isLoggedIn && completedCount > 0" class="mb-8">
-        <ProgressBar :value="progressPercent" :label="progressLabel" />
-        <p class="mt-2 text-sm tabular-nums text-gray-600">{{ progressLabel }}</p>
-      </div>
+        <div v-if="auth.isLoggedIn && totalLessons > 0">
+          <ProgressBar v-if="completedCount > 0" class="mb-2" :value="progressPercent" :label="progressLabel" />
+          <p class="text-sm tabular-nums text-gray-600">{{ progressLabel }}</p>
+        </div>
 
-      <section>
-        <h2 class="mb-3 text-base font-semibold text-gray-900">{{ t('subject.lessons') }}</h2>
-        <p v-if="sharedSummary" class="mb-3 max-w-[70ch] text-sm text-gray-600">{{ sharedSummary }}</p>
+        <section>
+          <h2 class="mb-3 text-base font-semibold text-gray-900">{{ t('subject.lessons') }}</h2>
 
-        <p v-if="totalLessons === 0" class="text-sm text-gray-500">{{ t('subject.noLessons') }}</p>
+          <p v-if="totalLessons === 0" class="text-sm text-gray-500">{{ t('subject.noLessons') }}</p>
 
-        <div v-else class="athar-card divide-y divide-gray-100 overflow-hidden p-0">
+          <div v-else class="athar-card divide-y divide-gray-100 overflow-hidden p-0">
           <div
             v-for="(lesson, idx) in subject.lessons"
             :key="lesson.id"
@@ -119,7 +117,8 @@
             </button>
           </div>
         </div>
-      </section>
+        </section>
+      </div>
     </template>
 
   </PageShell>
@@ -194,10 +193,6 @@ useSeo(() => {
 })
 
 const audioAccess = computed(() => subject.value?.audio_access || 'login')
-const trackTo = computed(() => ({
-  name: 'track',
-  params: { trackSlug: subject.value?.track_slug || route.params.trackSlug },
-}))
 const loginTo = computed(() => ({ name: 'login', query: { redirect: route.fullPath } }))
 
 const totalLessons = computed(() => subject.value?.lessons?.length ?? 0)
@@ -225,6 +220,15 @@ function rowSummary(lesson) {
   if (sharedSummary.value) return ''
   return stripSiteBrand(lesson.summary)
 }
+
+// The speaker is said once on this page, in the header: from the lessons' audio, else from the shared summary ("… — Name.").
+const speaker = computed(() => {
+  const names = new Set((subject.value?.lessons || []).map(l => l.audio?.speaker).filter(Boolean))
+  if (names.size > 1) return ''
+  if (names.size === 1) return [...names][0]
+  const shared = sharedSummary.value
+  return shared.includes('—') ? shared.split('—').pop().replace(/\.$/, '').trim() : ''
+})
 
 // Every lesson in this subject that has audio, in order: the queue behind Play all, Resume and the rows.
 const audioQueue = computed(() => {

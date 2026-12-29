@@ -409,7 +409,6 @@
     "viewLessons": "عرض الدروس",
     "notFound": "المسار غير موجود.",
     "loadError": "تعذّر تحميل المسار.",
-    "backToTracks": "العودة إلى المسارات",
     "enrollError": "تعذّر التسجيل في هذا المسار. حاول مرة أخرى.",
     "retry": "حاول مرة أخرى"
   },
@@ -465,8 +464,7 @@
     "playLesson": "تشغيل {title}",
     "pauseLesson": "إيقاف {title} مؤقتاً",
     "nowPlaying": "يتم التشغيل",
-    "listened": "تم الاستماع إلى {percent}%",
-    "backToTrack": "العودة إلى المسار"
+    "listened": "تم الاستماع إلى {percent}%"
   },
   "lesson": {
     "minRead": "د قراءة",
@@ -513,12 +511,10 @@
     "quizSaveError": "تعذّر حفظ إجابتك. اختر إجابة مرة أخرى للمحاولة.",
     "quizSignInHint": "سجّل الدخول للتحقق من إجابتك.",
     "endOfSubjectTitle": "أتممت هذه المادة",
-    "endOfSubjectDesc": "تابع مع المادة التالية، أو عُد إلى المسار.",
+    "endOfSubjectDesc": "تابع مع المادة التالية.",
     "nextSubject": "المادة التالية",
-    "backToTrack": "العودة إلى المسار",
     "goDashboard": "الذهاب إلى لوحة التحكم",
     "readingProgress": "تقدم القراءة",
-    "backToSubject": "العودة إلى المادة",
     "lessonNav": "التنقل بين الدروس"
   },
   "dashboard": {

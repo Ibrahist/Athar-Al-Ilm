@@ -4,20 +4,20 @@
     <PageHeader :title="heading" :description="t('dashboard.subtitle')" />
 
     <!-- Loading skeleton -->
-    <div v-if="loading" class="space-y-6 animate-pulse" aria-busy="true">
+    <div v-if="loading" class="space-y-8 animate-pulse" aria-busy="true">
       <div class="h-28 rounded-2xl bg-gray-100" />
       <div class="h-20 rounded-2xl bg-gray-100" />
       <div class="h-56 rounded-2xl bg-gray-100" />
     </div>
 
-    <div v-else class="space-y-6">
+    <div v-else class="space-y-8">
 
       <!-- Continue: one block. Saved audio wins, otherwise the next lesson. -->
       <ResumeCard v-if="hasAudio" />
 
       <section
         v-else-if="progress.continueLesson"
-        class="flex flex-col gap-4 rounded-2xl border border-gray-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
+        class="athar-card flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
         aria-labelledby="continue-title"
       >
         <div class="min-w-0">
@@ -52,22 +52,25 @@
       </dl>
 
       <!-- Tracks: one row each; subjects are reached by opening the track -->
-      <section v-if="enrolledCount > 0" aria-labelledby="tracks-title" class="space-y-3">
-        <h2 id="tracks-title" class="text-base font-semibold text-gray-900">{{ t('dashboard.yourTracks') }}</h2>
+      <section v-if="enrolledCount > 0" aria-labelledby="tracks-title">
+        <h2 id="tracks-title" class="mb-3 text-base font-semibold text-gray-900">{{ t('dashboard.yourTracks') }}</h2>
 
         <ul class="divide-y divide-gray-100 rounded-2xl border border-gray-200 bg-white">
           <li v-for="slug in progress.enrolledTracks" :key="slug" class="p-4 sm:p-5">
             <template v-if="trackStats[slug]">
-              <div class="flex items-baseline justify-between gap-4">
-                <RouterLink
-                  :to="{ name: 'track', params: { trackSlug: slug } }"
-                  class="-my-2.5 min-w-0 truncate py-2.5 font-semibold text-gray-900 hover:text-brand transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand rounded"
-                >
-                  {{ trackStats[slug].track_title }}
-                </RouterLink>
-                <span class="shrink-0 text-sm font-semibold tabular-nums text-brand">{{ trackStats[slug].percent }}%</span>
-              </div>
-              <ProgressBar class="mt-3" size="md" :value="trackStats[slug].percent" :label="trackStats[slug].track_title" />
+              <RouterLink
+                :to="{ name: 'track', params: { trackSlug: slug } }"
+                class="font-semibold text-gray-900 hover:text-brand transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand rounded"
+              >
+                {{ trackStats[slug].track_title }}
+              </RouterLink>
+              <ProgressBar
+                v-if="trackStats[slug].completed_lessons > 0"
+                class="mt-2"
+                size="md"
+                :value="trackStats[slug].percent"
+                :label="trackStats[slug].track_title"
+              />
               <p class="mt-2 text-sm tabular-nums text-gray-600">
                 {{ t('dashboard.lessonsProgress', { completed: trackStats[slug].completed_lessons, total: trackStats[slug].total_lessons }) }}
               </p>
@@ -100,11 +103,11 @@
 
       <section
         v-if="features.isEnabled('badges') && badges.earned.length"
-        class="rounded-2xl border border-gray-200 bg-white p-4 sm:p-5"
+        class="athar-card"
         aria-labelledby="badges-title"
       >
-        <h2 id="badges-title" class="mb-4 text-base font-semibold text-gray-900">{{ t('badges.earned') }}</h2>
-        <ul class="grid grid-cols-4 gap-3 sm:grid-cols-6">
+        <h2 id="badges-title" class="mb-3 text-base font-semibold text-gray-900">{{ t('badges.earned') }}</h2>
+        <ul class="grid grid-cols-4 gap-4 sm:grid-cols-6">
           <li v-for="b in badges.earned" :key="b.id" :title="b.name" class="flex min-w-0 flex-col items-center gap-1">
             <div class="flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-gray-100">
               <img v-if="b.icon_url" :src="b.icon_url" :alt="b.name" class="h-full w-full object-cover" />

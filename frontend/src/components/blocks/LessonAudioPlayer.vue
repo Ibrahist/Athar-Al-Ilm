@@ -1,5 +1,5 @@
 <template>
-  <div class="rounded-2xl border border-[#0B3D2E]/15 bg-[#0B3D2E]/[0.04] px-4 py-4 sm:px-5">
+  <div class="athar-card">
     <div class="flex items-center gap-3">
       <button
         type="button"

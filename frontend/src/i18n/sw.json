@@ -409,7 +409,6 @@
     "viewLessons": "Tazama masomo",
     "notFound": "Njia haikupatikana.",
     "loadError": "Imeshindikana kupakia njia.",
-    "backToTracks": "Rudi kwenye njia",
     "enrollError": "Haikuweza kujiandikisha kwenye njia hii. Jaribu tena.",
     "retry": "Jaribu tena"
   },
@@ -465,8 +464,7 @@
     "playLesson": "Cheza {title}",
     "pauseLesson": "Simamisha {title}",
     "nowPlaying": "Inacheza",
-    "listened": "{percent}% imesikilizwa",
-    "backToTrack": "Rudi kwenye njia"
+    "listened": "{percent}% imesikilizwa"
   },
   "lesson": {
     "minRead": "dak za kusoma",
@@ -513,12 +511,10 @@
     "quizSaveError": "Haikuweza kuhifadhi jibu lako. Chagua tena ujaribu.",
     "quizSignInHint": "Ingia ili kuangalia jibu lako.",
     "endOfSubjectTitle": "Umemaliza sehemu hii",
-    "endOfSubjectDesc": "Endelea na sehemu inayofuata, au rudi kwenye njia.",
+    "endOfSubjectDesc": "Endelea na sehemu inayofuata.",
     "nextSubject": "Sehemu inayofuata",
-    "backToTrack": "Rudi kwenye njia",
     "goDashboard": "Nenda kwenye dashibodi",
     "readingProgress": "Maendeleo ya kusoma",
-    "backToSubject": "Rudi kwenye somo",
     "lessonNav": "Kusogeza masomo"
   },
   "dashboard": {
