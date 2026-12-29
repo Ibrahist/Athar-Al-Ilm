@@ -8,7 +8,7 @@
       class="min-h-screen"
       :class="[
         (isHomePage || route.meta.fullScreen) ? '' : 'pt-24',
-        playerBarVisible ? 'pb-28' : '',
+        playerBarVisible ? 'pb-[calc(7rem+env(safe-area-inset-bottom))]' : '',
       ]"
     >
       <EmailVerificationBanner v-if="!route.meta.fullScreen" />
