@@ -8,7 +8,7 @@
       <span>/</span>
       <RouterLink
         v-if="subject"
-        :to="{ name: 'track', params: { trackSlug: $route.params.trackSlug } }"
+        :to="{ name: 'track', params: { trackSlug: subject.track_slug || $route.params.trackSlug } }"
         class="hover:text-emerald-700 transition-colors"
       >
         {{ subject.track_title }}
@@ -137,7 +137,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onServerPrefetch } from 'vue'
+import { ref, computed, watch, onMounted, onServerPrefetch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { curriculumApi } from '@/api/curriculum'
@@ -157,6 +157,8 @@ const ssrKey = `subject:${route.params.subjectSlug}`
 const subject = ref(ssr.get(ssrKey))
 const loading = ref(subject.value == null)
 const error = ref('')
+// Bumped on every load so a slow response for a previous subject is dropped.
+let loadSeq = 0
 
 // Prerender the public subject so its lesson list + SEO meta render statically.
 onServerPrefetch(async () => {
@@ -215,16 +217,31 @@ function isInProgress(slug) {
     && !progress.isCompleted(slug)
 }
 
-onMounted(async () => {
+async function loadSubject(slug) {
+  const seq = ++loadSeq
+  error.value = ''
   try {
-    if (!subject.value) {
-      subject.value = await curriculumApi.getSubject(route.params.subjectSlug)
+    if (!subject.value || subject.value.slug !== slug) {
+      const next = await curriculumApi.getSubject(slug)
+      if (seq !== loadSeq) return
+      subject.value = next
     }
+    loading.value = false
     if (auth.isLoggedIn) await progress.fetchProgress()
   } catch (e) {
+    if (seq !== loadSeq) return
     error.value = e.response?.status === 404 ? t('subject.notFound') : t('subject.loadError')
   } finally {
-    loading.value = false
+    if (seq === loadSeq) loading.value = false
   }
+}
+
+watch(() => [route.params.trackSlug, route.params.subjectSlug], ([, slug]) => {
+  if (!slug) return
+  subject.value = null
+  loading.value = true
+  loadSubject(slug)
 })
+
+onMounted(() => loadSubject(route.params.subjectSlug))
 </script>
