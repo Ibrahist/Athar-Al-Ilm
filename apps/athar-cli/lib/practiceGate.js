@@ -53,23 +53,33 @@ export function wordIndicesFromMuaalemErrors(result) {
   return [...set].sort((a, b) => a - b);
 }
 
+/**
+ * Fails closed: advance only when a target is given, the response carries an
+ * `errors` array, the matched span is the target ayah, and there are no errors.
+ */
 export function gateFromCorrection(data, surah, ayah) {
-  const errors = Array.isArray(data?.errors) ? data.errors : [];
-  const matched =
-    surah == null || ayah == null
-      ? true
-      : correctionMatchesTarget(data, surah, ayah);
-  const ok = matched && errors.length === 0;
+  const hasTarget = surah != null && ayah != null;
+  const hasErrors = Array.isArray(data?.errors);
+  const errors = hasErrors ? data.errors : [];
+  const matched = hasTarget && correctionMatchesTarget(data, surah, ayah);
+  const ok = hasTarget && hasErrors && matched && errors.length === 0;
   // Only surface wrong-word indices when the gate blocks on a matched ayah.
   const wrongWords =
-    ok || !matched ? [] : wordIndicesFromMuaalemErrors(data);
+    ok || !matched || !hasErrors ? [] : wordIndicesFromMuaalemErrors(data);
+  let reason;
+  if (!ok) {
+    if (!hasTarget) reason = "target_required";
+    else if (!hasErrors) reason = "malformed_response";
+    else if (!matched) reason = "ayah_mismatch";
+    else reason = "recitation_errors";
+  }
   return {
     ok,
+    reason,
     matched: data?.start
       ? `${data.start.sura_idx}:${data.start.aya_idx}`
       : null,
-    target:
-      surah != null && ayah != null ? `${surah}:${ayah}` : null,
+    target: hasTarget ? `${surah}:${ayah}` : null,
     errors: errors.length,
     advance: ok ? "allow" : "block",
     wrong_words: wrongWords,

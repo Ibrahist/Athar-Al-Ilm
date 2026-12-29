@@ -112,14 +112,10 @@ jobs:
         working-directory: apps/athar-cli
         run: npm run check
 
-  # ── athar-gateway: node --test. Calls LIVE third-party APIs (see note). ─────
+  # ── athar-gateway: node --test against local stub upstreams (no network). ───
   gateway-test:
-    name: Gateway checks (live upstreams)
+    name: Gateway checks (stub upstreams)
     runs-on: ubuntu-latest
-    # Non-blocking on purpose: the suite hits Quran.com / QuranAPI / Ummah live,
-    # and those can fail or 403 GitHub runner IPs without any code change.
-    # Making it blocking requires mocking upstreams first (separate plan).
-    continue-on-error: true
 
     steps:
       - uses: actions/checkout@v4

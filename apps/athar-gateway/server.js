@@ -5,6 +5,7 @@
  * and UmmahAPI hadith kutub (allowlisted collections only).
  * No HTML scrape; JSON only.
  * Keys: Admin → Integrations (via ATHAR_KEYS_URL) preferred; env fallback.
+ * Upstream base URLs can be overridden by env (tests point them at local stubs).
  * shortcut: no cache layer yet — add Redis when traffic warrants it.
  */
 import http from "node:http";
@@ -22,6 +23,10 @@ const MUAALEM_URL = (process.env.MUAALEM_URL || "http://127.0.0.1:8001").replace
   "",
 );
 const MUAALEM_TIMEOUT_MS = Number(process.env.MUAALEM_TIMEOUT_MS || 60000);
+/** 32 MiB ≈ 17 min of 16 kHz mono 16-bit WAV (what the frontend uploads). */
+const MAX_UPLOAD_BYTES = positiveInt("ATHAR_MAX_UPLOAD_BYTES", 32 * 1024 * 1024);
+const MAX_UPSTREAM_BYTES = positiveInt("ATHAR_MAX_UPSTREAM_BYTES", 8 * 1024 * 1024);
+const MUAALEM_MAX_CONCURRENCY = positiveInt("ATHAR_MUAALEM_MAX_CONCURRENCY", 2);
 const CORS_ORIGINS = (
   process.env.ATHAR_CORS_ORIGINS ||
   "https://atharulilm.or.tz,https://www.atharulilm.or.tz,http://localhost:5173,http://127.0.0.1:5173"
@@ -30,18 +35,38 @@ const CORS_ORIGINS = (
   .map((s) => s.trim())
   .filter(Boolean);
 
+function positiveInt(name, fallback) {
+  const n = Number(process.env[name]);
+  return Number.isInteger(n) && n > 0 ? n : fallback;
+}
+
+function envBase(name, fallback) {
+  return (process.env[name] || fallback).trim().replace(/\/+$/, "");
+}
+
 const UPSTREAM = {
-  quran: "https://quranenc.com/api/v1",
-  hadeeth: "https://hadeethenc.com/api/v1",
+  quran: envBase("ATHAR_UPSTREAM_QURAN", "https://quranenc.com/api/v1"),
+  hadeeth: envBase("ATHAR_UPSTREAM_HADEETH", "https://hadeethenc.com/api/v1"),
+  // Live host is api.islamhouse.com (v1 path-key). api3.islamhouse.com is dead.
+  islamhouse: envBase("ATHAR_UPSTREAM_ISLAMHOUSE", "https://api.islamhouse.com/v1"),
   // C-SRC delta: learner Quran reader uses fawazahmed0 for AR mushaf + EN/SW
   // (QuranEnc also has EN/SW; Swahili + Uthmani mushaf shipped via this CDN first).
-  quranapi: "https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1",
-  quranapiFallback: "https://raw.githubusercontent.com/fawazahmed0/quran-api/1",
+  quranapi: envBase(
+    "ATHAR_UPSTREAM_QURANAPI",
+    "https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1",
+  ),
+  quranapiFallback: envBase(
+    "ATHAR_UPSTREAM_QURANAPI_FALLBACK",
+    "https://raw.githubusercontent.com/fawazahmed0/quran-api/1",
+  ),
   // Technical audio timestamps + Al-Sa'di tafsir delivery (not a mushaf source).
-  qurancom: "https://api.quran.com/api/v4",
+  qurancom: envBase("ATHAR_UPSTREAM_QURANCOM", "https://api.quran.com/api/v4"),
   // Kutub shelf only — not a Salafi encyclopedia; grade ≠ Dorar hukm.
-  ummah: "https://ummahapi.com/api",
+  ummah: envBase("ATHAR_UPSTREAM_UMMAH", "https://ummahapi.com/api"),
 };
+
+/** Al-Sa'di (Quran.com resource 91) — the only tafsir the gateway serves. */
+const TAFSIR_SAADI_ID = 91;
 
 /** Classical kutub (+ Nawawi/Qudsi 40). Skip dehlawi / search / random. */
 const UMMAH_HADITH_COLLECTIONS = new Set([
@@ -56,7 +81,11 @@ const UMMAH_HADITH_COLLECTIONS = new Set([
   "qudsi",
 ]);
 
+const MUAALEM_PATH = "/v1/muaalem/correct-recitation";
+
 let keysCache = { islamhouse: "", dorar: "", fetchedAt: 0 };
+let keysRefresh = null;
+let muaalemInFlight = 0;
 
 function envKeys() {
   return {
@@ -65,20 +94,33 @@ function envKeys() {
   };
 }
 
-async function resolveKeys() {
+function mergedKeys() {
   const fallback = envKeys();
-  if (!KEYS_URL || !INTERNAL_TOKEN) {
-    return fallback;
-  }
+  return {
+    islamhouse: keysCache.islamhouse || fallback.islamhouse,
+    dorar: keysCache.dorar || fallback.dorar,
+  };
+}
+
+/** Only called by routes that need integration keys (IslamHouse, Dorar, health). */
+function resolveKeys() {
+  if (!KEYS_URL || !INTERNAL_TOKEN) return Promise.resolve(envKeys());
   if (Date.now() - keysCache.fetchedAt < KEYS_TTL_MS) {
-    return {
-      islamhouse: keysCache.islamhouse || fallback.islamhouse,
-      dorar: keysCache.dorar || fallback.dorar,
-    };
+    return Promise.resolve(mergedKeys());
   }
+  // Concurrent callers share one in-flight refresh.
+  if (!keysRefresh) {
+    keysRefresh = refreshKeys().finally(() => {
+      keysRefresh = null;
+    });
+  }
+  return keysRefresh.then(mergedKeys);
+}
+
+async function refreshKeys() {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), Math.min(TIMEOUT_MS, 5000));
   try {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), Math.min(TIMEOUT_MS, 5000));
     const res = await fetch(KEYS_URL, {
       signal: ctrl.signal,
       headers: {
@@ -86,20 +128,18 @@ async function resolveKeys() {
         "x-athar-internal-token": INTERNAL_TOKEN,
       },
     });
-    clearTimeout(timer);
-    if (!res.ok) return fallback;
-    const data = await res.json();
+    if (!res.ok) throw new Error("keys_http_error");
+    const data = JSON.parse(await readCapped(res, MAX_UPSTREAM_BYTES));
     keysCache = {
       islamhouse: String(data.islamhouse_api_key || "").trim(),
       dorar: String(data.dorar_api_key || "").trim(),
       fetchedAt: Date.now(),
     };
-    return {
-      islamhouse: keysCache.islamhouse || fallback.islamhouse,
-      dorar: keysCache.dorar || fallback.dorar,
-    };
   } catch {
-    return fallback;
+    // Keep last good keys, but do not retry on every request.
+    keysCache = { ...keysCache, fetchedAt: Date.now() };
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -109,11 +149,17 @@ function allowOrigin(req) {
   return "";
 }
 
-function json(res, status, body, req) {
+/**
+ * JSON envelope. Successful upstream data may be cached briefly; everything
+ * else (errors, health, correction) is no-store. Vary: Origin on all.
+ */
+function json(res, status, body, req, opts = {}) {
   const raw = JSON.stringify(body);
   const headers = {
     "content-type": "application/json; charset=utf-8",
-    "cache-control": "public, max-age=300",
+    "cache-control": opts.cache && status === 200 ? "public, max-age=300" : "no-store",
+    vary: "Origin",
+    ...(opts.headers || {}),
   };
   const origin = allowOrigin(req);
   if (origin) headers["access-control-allow-origin"] = origin;
@@ -121,6 +167,45 @@ function json(res, status, body, req) {
   res.end(raw);
 }
 
+function capError() {
+  const err = new Error("upstream_too_large");
+  err.code = "upstream_too_large";
+  return err;
+}
+
+/** Read a fetch Response body, aborting once it exceeds `max` bytes. */
+async function readCapped(res, max) {
+  const declared = Number(res.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > max) {
+    await res.body?.cancel().catch(() => {});
+    throw capError();
+  }
+  if (!res.body) return "";
+  const reader = res.body.getReader();
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > max) {
+      await reader.cancel().catch(() => {});
+      throw capError();
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+function parseJsonText(text) {
+  try {
+    return { valid: true, data: JSON.parse(text) };
+  } catch {
+    return { valid: false, data: null };
+  }
+}
+
+/** Resolves with { ok, status, valid, data }. Throws on network/timeout/size. */
 async function fetchUpstream(url) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
@@ -129,87 +214,184 @@ async function fetchUpstream(url) {
       signal: ctrl.signal,
       headers: { accept: "application/json" },
     });
-    const text = await res.text();
-    let data;
-    try {
-      data = JSON.parse(text);
-    } catch {
-      data = { raw: text.slice(0, 500) };
-    }
-    return { ok: res.ok, status: res.status, data };
+    const text = await readCapped(res, MAX_UPSTREAM_BYTES);
+    return { ok: res.ok, status: res.status, ...parseJsonText(text) };
   } finally {
     clearTimeout(timer);
   }
 }
 
+function failureFromError(err) {
+  if (err?.code === "upstream_too_large") {
+    return { status: 502, error: "upstream_too_large" };
+  }
+  if (err?.name === "AbortError") {
+    return { status: 504, error: "upstream_timeout" };
+  }
+  return { status: 502, error: "upstream_failed" };
+}
+
+function withParams(base, p, searchParams) {
+  const u = new URL(`${base}${p}`);
+  searchParams.forEach((v, k) => u.searchParams.set(k, v));
+  return u.toString();
+}
+
+function inRange(raw, min, max) {
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= min && n <= max;
+}
+
+/**
+ * Returns { urls } to try in order, { error, param } for bad input,
+ * `null` when the path is not allowlisted, or { error } for missing keys.
+ */
 function buildUpstream(kind, path, searchParams, keys) {
-  if (kind === "quran") {
-    const u = new URL(`${UPSTREAM.quran}${path.startsWith("/") ? path : `/${path}`}`);
-    searchParams.forEach((v, k) => u.searchParams.set(k, v));
-    return u.toString();
-  }
-  if (kind === "hadeeth") {
-    const u = new URL(`${UPSTREAM.hadeeth}${path.startsWith("/") ? path : `/${path}`}`);
-    searchParams.forEach((v, k) => u.searchParams.set(k, v));
-    return u.toString();
-  }
+  const p = path.startsWith("/") ? path : `/${path}`;
+  if (kind === "quran") return { urls: [withParams(UPSTREAM.quran, p, searchParams)] };
+  if (kind === "hadeeth") return { urls: [withParams(UPSTREAM.hadeeth, p, searchParams)] };
   if (kind === "islamhouse") {
-    // Live host is api.islamhouse.com (v1 path-key). api3.islamhouse.com is dead.
     // Key from Admin Integrations (via keys URL) or host env — never commit a fallback.
     if (!keys.islamhouse) return { error: "islamhouse_key_required" };
-    const base = `https://api.islamhouse.com/v1/${keys.islamhouse}`;
-    const u = new URL(`${base}${path.startsWith("/") ? path : `/${path}`}`);
-    searchParams.forEach((v, k) => u.searchParams.set(k, v));
-    return u.toString();
+    const base = `${UPSTREAM.islamhouse}/${encodeURIComponent(keys.islamhouse)}`;
+    return { urls: [withParams(base, p, searchParams)] };
   }
   if (kind === "quranapi") {
     // Normalize to .min.json endpoints (CDN prefers min; fallback uses same path).
-    let p = path.startsWith("/") ? path : `/${path}`;
-    if (!p.endsWith(".json")) {
-      p = `${p.replace(/\/+$/, "")}.min.json`;
-    } else if (!p.endsWith(".min.json") && p.endsWith(".json")) {
-      p = p.replace(/\.json$/, ".min.json");
+    if (!/^\/[A-Za-z0-9._/-]+$/.test(p) || p.includes("..")) return null;
+    let np = p;
+    if (!np.endsWith(".json")) {
+      np = `${np.replace(/\/+$/, "")}.min.json`;
+    } else if (!np.endsWith(".min.json")) {
+      np = np.replace(/\.json$/, ".min.json");
     }
     return {
-      primary: `${UPSTREAM.quranapi}${p}`,
-      fallback: `${UPSTREAM.quranapiFallback}${p.replace(/\.min\.json$/, ".json")}`,
+      urls: [
+        `${UPSTREAM.quranapi}${np}`,
+        `${UPSTREAM.quranapiFallback}${np.replace(/\.min\.json$/, ".json")}`,
+      ],
     };
   }
   if (kind === "qurancom") {
-    // Allowlist: chapter audio + segments, tafsir resources / by_ayah only.
-    const p = path.startsWith("/") ? path : `/${path}`;
+    // Allowlist: chapter audio + segments, Al-Sa'di tafsir by_ayah, discovery only.
+    const chapterAudio = p.match(/^\/chapter_recitations\/(\d{1,4})\/(\d{1,3})$/);
+    const tafsir = p.match(/^\/tafsirs\/(\d{1,4})\/by_ayah\/(\d{1,3}):(\d{1,3})$/);
     const allowed =
-      /^\/chapter_recitations\/\d+\/\d+$/.test(p) ||
-      /^\/tafsirs\/\d+\/by_ayah\/\d+:\d+$/.test(p) ||
+      (chapterAudio && inRange(chapterAudio[2], 1, 114)) ||
+      (tafsir &&
+        Number(tafsir[1]) === TAFSIR_SAADI_ID &&
+        inRange(tafsir[2], 1, 114) &&
+        inRange(tafsir[3], 1, 286)) ||
       p === "/resources/tafsirs" ||
       p === "/resources/chapter_reciters";
     if (!allowed) return null;
-    const u = new URL(`${UPSTREAM.qurancom}${p}`);
-    searchParams.forEach((v, k) => u.searchParams.set(k, v));
-    return u.toString();
+    return { urls: [withParams(UPSTREAM.qurancom, p, searchParams)] };
   }
   if (kind === "ummah_hadith") {
-    const p = path.startsWith("/") ? path : `/${path}`;
     if (p === "/collections") {
-      return `${UPSTREAM.ummah}/hadith/collections`;
+      return { urls: [`${UPSTREAM.ummah}/hadith/collections`] };
     }
     const m = p.match(/^\/([a-z]+)(?:\/([0-9]+(?:\.[0-9]+)?))?$/);
     if (!m || !UMMAH_HADITH_COLLECTIONS.has(m[1])) return null;
     const u = new URL(
       `${UPSTREAM.ummah}/hadith/${m[1]}${m[2] ? `/${m[2]}` : ""}`,
     );
-    for (const key of ["page", "limit"]) {
-      if (searchParams.has(key)) u.searchParams.set(key, searchParams.get(key));
+    const bounds = { page: [1, 10000], limit: [1, 100] };
+    for (const key of Object.keys(bounds)) {
+      if (!searchParams.has(key)) continue;
+      const raw = searchParams.get(key);
+      const [min, max] = bounds[key];
+      if (!/^\d+$/.test(raw) || !inRange(raw, min, max)) {
+        return { error: "bad_param", param: key };
+      }
+      u.searchParams.set(key, String(Number(raw)));
     }
-    return u.toString();
+    return { urls: [u.toString()] };
   }
   return null;
 }
 
-async function readRequestBody(req) {
-  const chunks = [];
-  for await (const chunk of req) chunks.push(chunk);
-  return Buffer.concat(chunks);
+/**
+ * Try each URL in order. Falls through on network error, timeout, invalid
+ * JSON, or non-2xx. Only valid JSON with 2xx is returned as success.
+ */
+async function relayGet(req, res, kind, urls, extra = {}) {
+  let last = null;
+  for (const url of urls) {
+    let out;
+    try {
+      out = await fetchUpstream(url);
+    } catch (err) {
+      last = { kind: "failure", ...failureFromError(err) };
+      continue;
+    }
+    if (!out.valid) {
+      last = { kind: "failure", status: 502, error: "upstream_invalid_json" };
+      continue;
+    }
+    if (out.ok) {
+      return json(
+        res,
+        200,
+        { source: kind, upstream_status: out.status, data: out.data, ...extra },
+        req,
+        { cache: true },
+      );
+    }
+    last = { kind: "http", status: out.status, data: out.data };
+  }
+  if (last?.kind === "http") {
+    return json(
+      res,
+      last.status,
+      { source: kind, upstream_status: last.status, data: last.data, ...extra },
+      req,
+    );
+  }
+  return json(
+    res,
+    last?.status || 502,
+    {
+      error: last?.error || "upstream_failed",
+      source: kind,
+    },
+    req,
+  );
+}
+
+function readRequestBody(req, max) {
+  return new Promise((resolve, reject) => {
+    const declared = Number(req.headers["content-length"]);
+    if (Number.isFinite(declared) && declared > max) {
+      req.resume();
+      resolve(null);
+      return;
+    }
+    const chunks = [];
+    let total = 0;
+    let settled = false;
+    req.on("data", (chunk) => {
+      if (settled) return;
+      total += chunk.length;
+      if (total > max) {
+        settled = true;
+        chunks.length = 0;
+        resolve(null);
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on("end", () => {
+      if (settled) return;
+      settled = true;
+      resolve(Buffer.concat(chunks));
+    });
+    req.on("error", (err) => {
+      if (settled) return;
+      settled = true;
+      reject(err);
+    });
+  });
 }
 
 async function proxyMuaalemCorrect(req, res) {
@@ -226,21 +408,55 @@ async function proxyMuaalemCorrect(req, res) {
       req,
     );
   }
-  let body;
-  try {
-    body = await readRequestBody(req);
-  } catch (err) {
+  if (muaalemInFlight >= MUAALEM_MAX_CONCURRENCY) {
     return json(
       res,
-      400,
+      429,
       {
-        error: "bad_body",
+        error: "muaalem_busy",
         source: "muaalem",
-        message: err instanceof Error ? err.message : String(err),
+        message: "Too many recitation checks are running. Retry shortly.",
       },
       req,
+      { headers: { "retry-after": "5" } },
     );
   }
+  muaalemInFlight += 1;
+  try {
+    let body;
+    try {
+      body = await readRequestBody(req, MAX_UPLOAD_BYTES);
+    } catch (err) {
+      return json(
+        res,
+        400,
+        {
+          error: "bad_body",
+          source: "muaalem",
+          message: err instanceof Error ? err.message : String(err),
+        },
+        req,
+      );
+    }
+    if (body === null) {
+      return json(
+        res,
+        413,
+        {
+          error: "payload_too_large",
+          source: "muaalem",
+          message: `Audio upload exceeds ${MAX_UPLOAD_BYTES} bytes.`,
+        },
+        req,
+      );
+    }
+    await forwardMuaalem(req, res, contentType, body);
+  } finally {
+    muaalemInFlight -= 1;
+  }
+}
+
+async function forwardMuaalem(req, res, contentType, body) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), MUAALEM_TIMEOUT_MS);
   try {
@@ -250,12 +466,19 @@ async function proxyMuaalemCorrect(req, res) {
       body,
       signal: ctrl.signal,
     });
-    const text = await upstream.text();
-    let data;
-    try {
-      data = JSON.parse(text);
-    } catch {
-      data = { raw: text.slice(0, 500) };
+    const text = await readCapped(upstream, MAX_UPSTREAM_BYTES);
+    const parsed = parseJsonText(text);
+    if (!parsed.valid) {
+      return json(
+        res,
+        502,
+        {
+          error: "muaalem_bad_response",
+          source: "muaalem",
+          upstream_status: upstream.status,
+        },
+        req,
+      );
     }
     return json(
       res,
@@ -263,21 +486,22 @@ async function proxyMuaalemCorrect(req, res) {
       {
         source: "muaalem",
         upstream_status: upstream.status,
-        data,
+        data: parsed.data,
         advisory:
           "Assistive only. Not a substitute for mushafahah with an authorized teacher. Not a religious source of truth (C-SRC).",
       },
       req,
     );
   } catch (err) {
+    const timeout = err?.name === "AbortError";
     return json(
       res,
-      502,
+      timeout ? 504 : 502,
       {
-        error: "muaalem_unreachable",
+        error: timeout ? "muaalem_timeout" : "muaalem_unreachable",
         source: "muaalem",
         message: err instanceof Error ? err.message : String(err),
-        hint: `Start quran-muaalem app and set MUAALEM_URL (now ${MUAALEM_URL}).`,
+        hint: "Start quran-muaalem app and set MUAALEM_URL.",
       },
       req,
     );
@@ -286,32 +510,30 @@ async function proxyMuaalemCorrect(req, res) {
   }
 }
 
-const server = http.createServer(async (req, res) => {
+async function route(req, res) {
   const url = new URL(req.url || "/", `http://${HOST}`);
   const pathname = url.pathname.replace(/\/+$/, "") || "/";
 
   if (req.method === "OPTIONS") {
     const origin = allowOrigin(req);
     if (!origin) {
-      res.writeHead(403, { "content-type": "application/json; charset=utf-8" });
-      return res.end(JSON.stringify({ error: "origin_not_allowed" }));
+      return json(res, 403, { error: "origin_not_allowed" }, req);
     }
-    const allowPost = pathname === "/v1/muaalem/correct-recitation";
+    const allowPost = pathname === MUAALEM_PATH;
     res.writeHead(204, {
       "access-control-allow-origin": origin,
       "access-control-allow-methods": allowPost
         ? "GET, POST, OPTIONS"
         : "GET, OPTIONS",
       "access-control-allow-headers": "content-type",
+      "cache-control": "no-store",
+      vary: "Origin",
     });
     return res.end();
   }
 
   // C-GATE delta: sole POST exception — loopback muaalem assistive correction.
-  if (
-    req.method === "POST" &&
-    pathname === "/v1/muaalem/correct-recitation"
-  ) {
+  if (req.method === "POST" && pathname === MUAALEM_PATH) {
     return proxyMuaalemCorrect(req, res);
   }
 
@@ -319,9 +541,8 @@ const server = http.createServer(async (req, res) => {
     return json(res, 405, { error: "method_not_allowed" }, req);
   }
 
-  const keys = await resolveKeys();
-
   if (pathname === "/" || pathname === "/health") {
+    const keys = await resolveKeys();
     return json(
       res,
       200,
@@ -340,7 +561,6 @@ const server = http.createServer(async (req, res) => {
         ],
         dorar: keys.dorar ? "configured" : "token_required",
         islamhouse: keys.islamhouse ? "configured" : "key_required",
-        muaalem: MUAALEM_URL,
       },
       req,
     );
@@ -348,6 +568,7 @@ const server = http.createServer(async (req, res) => {
 
   // Dorar requires an approved API token — do not scrape dorar.net HTML.
   if (pathname === "/v1/dorar/status" || pathname.startsWith("/v1/dorar/")) {
+    const keys = await resolveKeys();
     if (!keys.dorar) {
       return json(
         res,
@@ -377,42 +598,17 @@ const server = http.createServer(async (req, res) => {
   // UmmahAPI kutub shelf (allowlisted collections only).
   const ummahHadith = pathname.match(/^\/v1\/ummah\/hadith(\/.*)?$/);
   if (ummahHadith) {
-    const path = ummahHadith[1] || "/";
-    const upstream = buildUpstream(
-      "ummah_hadith",
-      path,
-      url.searchParams,
-      keys,
-    );
-    if (!upstream) {
+    const built = buildUpstream("ummah_hadith", ummahHadith[1] || "/", url.searchParams, null);
+    if (built?.error === "bad_param") {
+      return json(res, 400, { error: "bad_param", source: "ummah_hadith", param: built.param }, req);
+    }
+    if (!built) {
       return json(res, 403, { error: "path_not_allowed", source: "ummah_hadith" }, req);
     }
-    try {
-      const out = await fetchUpstream(upstream);
-      return json(
-        res,
-        out.ok ? 200 : out.status,
-        {
-          source: "ummah_hadith",
-          upstream_status: out.status,
-          data: out.data,
-          advisory:
-            "Kutub text via UmmahAPI. Collection-level grade is not Dorar hukm. HadeethEnc remains the curated encyclopedia (C-SRC).",
-        },
-        req,
-      );
-    } catch (err) {
-      return json(
-        res,
-        502,
-        {
-          error: "upstream_failed",
-          source: "ummah_hadith",
-          message: err instanceof Error ? err.message : String(err),
-        },
-        req,
-      );
-    }
+    return relayGet(req, res, "ummah_hadith", built.urls, {
+      advisory:
+        "Kutub text via UmmahAPI. Collection-level grade is not Dorar hukm. HadeethEnc remains the curated encyclopedia (C-SRC).",
+    });
   }
 
   // /v1/quran/...  /v1/hadeeth/...  /v1/islamhouse/...  /v1/quranapi/...  /v1/qurancom/...
@@ -431,8 +627,9 @@ const server = http.createServer(async (req, res) => {
 
   const kind = m[1];
   const path = m[2] || "/";
-  const upstream = buildUpstream(kind, path, url.searchParams, keys);
-  if (upstream && typeof upstream === "object" && upstream.error === "islamhouse_key_required") {
+  const keys = kind === "islamhouse" ? await resolveKeys() : null;
+  const built = buildUpstream(kind, path, url.searchParams, keys || {});
+  if (built?.error === "islamhouse_key_required") {
     return json(
       res,
       501,
@@ -445,7 +642,10 @@ const server = http.createServer(async (req, res) => {
       req,
     );
   }
-  if (!upstream) {
+  if (built?.error === "bad_param") {
+    return json(res, 400, { error: "bad_param", source: kind, param: built.param }, req);
+  }
+  if (!built) {
     return json(
       res,
       kind === "qurancom" ? 403 : 400,
@@ -455,50 +655,20 @@ const server = http.createServer(async (req, res) => {
       req,
     );
   }
+  return relayGet(req, res, kind, built.urls);
+}
 
-  try {
-    if (kind === "quranapi") {
-      let out = await fetchUpstream(upstream.primary);
-      if (!out.ok) {
-        out = await fetchUpstream(upstream.fallback);
-      }
-      return json(
-        res,
-        out.ok ? 200 : out.status,
-        {
-          source: "quranapi",
-          upstream_status: out.status,
-          data: out.data,
-        },
-        req,
-      );
+const server = http.createServer((req, res) => {
+  route(req, res).catch(() => {
+    if (!res.headersSent) {
+      json(res, 500, { error: "internal_error" }, req);
+    } else {
+      res.end();
     }
-
-    const out = await fetchUpstream(upstream);
-    return json(
-      res,
-      out.ok ? 200 : out.status,
-      {
-        source: kind,
-        upstream_status: out.status,
-        data: out.data,
-      },
-      req,
-    );
-  } catch (err) {
-    return json(
-      res,
-      502,
-      {
-        error: "upstream_failed",
-        source: kind,
-        message: err instanceof Error ? err.message : String(err),
-      },
-      req,
-    );
-  }
+  });
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`athar-gateway listening on http://${HOST}:${PORT}`);
+  const { port } = server.address();
+  console.log(`athar-gateway listening on http://${HOST}:${port}`);
 });
