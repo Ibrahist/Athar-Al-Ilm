@@ -5,6 +5,7 @@ import { createI18n } from 'vue-i18n'
 import { createPinia, setActivePinia } from 'pinia'
 import en from '@/i18n/en.json'
 import DashboardView from './DashboardView.vue'
+import { coverColor } from '@/utils/coverColor'
 
 const { mockProgressApi } = vi.hoisted(() => ({ mockProgressApi: {} }))
 
@@ -106,6 +107,19 @@ describe('DashboardView', () => {
 
     expect(wrapper.text()).toContain('Water')
     expect(wrapper.findAll('.athar-btn-primary')).toHaveLength(1)
+  })
+
+  it('gives each track row the same cover colour as its track', async () => {
+    mockProgressApi.getProgress = vi.fn().mockResolvedValue(progressPayload({ enrolled_tracks: ['fiqh'] }))
+    mockProgressApi.getTrackProgress = vi.fn().mockResolvedValue({
+      track_slug: 'fiqh', track_title: 'Fiqh', total_lessons: 4, completed_lessons: 0, percent: 0, subjects: [],
+    })
+    const wrapper = mountView()
+    await flushPromises()
+
+    const el = document.createElement('div')
+    el.style.backgroundColor = coverColor('fiqh', 0)
+    expect(wrapper.find('.h-11').element.style.backgroundColor).toBe(el.style.backgroundColor)
   })
 
   it('shows an error instead of an endless skeleton when a track fails to load', async () => {

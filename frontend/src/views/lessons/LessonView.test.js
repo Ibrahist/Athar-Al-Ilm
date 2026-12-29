@@ -6,6 +6,14 @@ import { createI18n } from 'vue-i18n'
 import { createPinia, setActivePinia } from 'pinia'
 import en from '@/i18n/en.json'
 import LessonView from './LessonView.vue'
+import { lessonCoverStep } from './lessonCover'
+import { coverColor } from '@/utils/coverColor'
+
+const rgb = (c) => {
+  const el = document.createElement('div')
+  el.style.backgroundColor = c
+  return el.style.backgroundColor
+}
 
 const { mockCurriculum, mockProgressApi, mockAuth } = vi.hoisted(() => ({
   mockCurriculum: {},
@@ -272,6 +280,18 @@ describe('LessonView end of subject', () => {
 
     expect(wrapper.text()).not.toContain('Back to track')
     expect(wrapper.text()).not.toContain('Next subject:')
+  })
+})
+
+describe('LessonView cover matches its subject row', () => {
+  it('uses the subject colour at the lesson position from the payload order', async () => {
+    mockCurriculum.getLesson.mockResolvedValueOnce(lessonPayload('lesson-b', { order: 3 }))
+    const wrapper = mountLesson('lesson-b')
+    await flushPromises()
+
+    const banner = wrapper.find('.h-24 > div')
+    expect(banner.element.style.backgroundColor).toBe(rgb(coverColor('subject-1', lessonCoverStep({ order: 3 }))))
+    expect(lessonCoverStep({ order: 3 })).toBe(2)
   })
 })
 

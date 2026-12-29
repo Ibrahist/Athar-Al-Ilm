@@ -56,33 +56,40 @@
         <h2 id="tracks-title" class="mb-3 text-base font-semibold text-gray-900">{{ t('dashboard.yourTracks') }}</h2>
 
         <ul class="divide-y divide-gray-100 rounded-2xl border border-gray-200 bg-white">
-          <li v-for="slug in progress.enrolledTracks" :key="slug" class="p-4 sm:p-5">
-            <template v-if="trackStats[slug]">
-              <RouterLink
-                :to="{ name: 'track', params: { trackSlug: slug } }"
-                class="font-semibold text-gray-900 hover:text-brand transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand rounded"
-              >
-                {{ trackStats[slug].track_title }}
-              </RouterLink>
-              <ProgressBar
-                v-if="trackStats[slug].completed_lessons > 0"
-                class="mt-2"
-                size="md"
-                :value="trackStats[slug].percent"
-                :label="trackStats[slug].track_title"
-              />
-              <p class="mt-2 text-sm tabular-nums text-gray-600">
-                {{ t('dashboard.lessonsProgress', { completed: trackStats[slug].completed_lessons, total: trackStats[slug].total_lessons }) }}
+          <li v-for="slug in progress.enrolledTracks" :key="slug" class="flex items-start gap-3 p-4 sm:p-5">
+            <BrandCover
+              variant="thumb"
+              :seed="slug"
+              :icon="iconForCurriculum(slug, trackStats[slug]?.track_title ?? '')"
+            />
+            <div class="min-w-0 flex-1">
+              <template v-if="trackStats[slug]">
+                <RouterLink
+                  :to="{ name: 'track', params: { trackSlug: slug } }"
+                  class="font-semibold text-gray-900 hover:text-brand transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand rounded"
+                >
+                  {{ trackStats[slug].track_title }}
+                </RouterLink>
+                <ProgressBar
+                  v-if="trackStats[slug].completed_lessons > 0"
+                  class="mt-2"
+                  size="md"
+                  :value="trackStats[slug].percent"
+                  :label="trackStats[slug].track_title"
+                />
+                <p class="mt-2 text-sm tabular-nums text-gray-600">
+                  {{ t('dashboard.lessonsProgress', { completed: trackStats[slug].completed_lessons, total: trackStats[slug].total_lessons }) }}
+                </p>
+              </template>
+
+              <p v-else-if="trackStats[slug] === null" class="text-sm text-gray-600">
+                {{ t('dashboard.trackProgressError') }}
               </p>
-            </template>
 
-            <p v-else-if="trackStats[slug] === null" class="text-sm text-gray-600">
-              {{ t('dashboard.trackProgressError') }}
-            </p>
-
-            <div v-else class="animate-pulse space-y-3" aria-busy="true">
-              <div class="h-4 w-1/2 rounded bg-gray-100" />
-              <div class="h-2.5 rounded-full bg-gray-100" />
+              <div v-else class="animate-pulse space-y-3" aria-busy="true">
+                <div class="h-4 w-1/2 rounded bg-gray-100" />
+                <div class="h-2.5 rounded-full bg-gray-100" />
+              </div>
             </div>
           </li>
         </ul>
@@ -136,6 +143,8 @@ import PageHeader from '@/components/common/PageHeader.vue'
 import ProgressBar from '@/components/common/ProgressBar.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import ResumeCard from '@/components/audio/ResumeCard.vue'
+import BrandCover from '@/components/common/BrandCover.vue'
+import { iconForCurriculum } from '../curriculum/curriculumIcons'
 
 const auth = useAuthStore()
 const progress = useProgressStore()

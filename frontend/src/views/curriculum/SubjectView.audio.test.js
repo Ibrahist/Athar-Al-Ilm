@@ -6,6 +6,13 @@ import { createI18n } from 'vue-i18n'
 import { createPinia, setActivePinia } from 'pinia'
 import en from '@/i18n/en.json'
 import { usePlayerStore } from '@/stores/player'
+import { coverColor } from '@/utils/coverColor'
+
+const rgb = (c) => {
+  const el = document.createElement('div')
+  el.style.backgroundColor = c
+  return el.style.backgroundColor
+}
 import SubjectView from './SubjectView.vue'
 
 const { mockCurriculum, mockProgressApi, mockAuth } = vi.hoisted(() => ({
@@ -194,8 +201,21 @@ describe('SubjectView listen controls', () => {
     await flushPromises()
 
     const row = wrapper.findAll('.divide-y > div').find(el => el.text().includes('Lesson Two'))
-    expect(row.find('.pi-check-circle').exists()).toBe(true)
+    expect(row.find('.pi-check').exists()).toBe(true)
+    expect(row.find('.h-11').text()).toBe('')
     expect(row.text()).not.toContain('Completed')
     expect(wrapper.text()).toContain('1 of 2 lessons')
+  })
+
+  it('covers each lesson row in the subject colour at the lesson position, with the number as label', async () => {
+    mockCurriculum.getSubject = vi.fn().mockResolvedValue(subject('ok', withAudio.map((l, i) => ({ ...l, order: i + 2 }))))
+    const wrapper = mountView()
+    await flushPromises()
+
+    const rows = wrapper.findAll('.divide-y > div')
+    const thumb = rows[1].find('.h-11')
+    expect(thumb.element.style.backgroundColor).toBe(rgb(coverColor('subject-1', 2)))
+    expect(thumb.text()).toBe('2')
+    expect(rows[1].find('p.font-medium').classes()).not.toContain('line-clamp-2')
   })
 })

@@ -35,6 +35,14 @@
 
       <template v-else-if="lesson">
 
+        <div class="mb-6 h-24 overflow-hidden rounded-2xl">
+          <BrandCover
+            :seed="lesson.subject_slug"
+            :step="lessonCoverStep(lesson)"
+            :icon="iconForCurriculum(lesson.subject_slug, lesson.subject_title)"
+          />
+        </div>
+
         <PageHeader :title="lesson.title" :description="lesson.subject_title">
           <template #meta>
             <ul class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-gray-500">
@@ -254,6 +262,9 @@ import BlockRenderer from '@/components/blocks/BlockRenderer.vue'
 import { lessonSpeaker, summaryNamesSpeaker } from '@/components/blocks/speakerRepeat'
 import PageShell from '@/components/common/PageShell.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
+import BrandCover from '@/components/common/BrandCover.vue'
+import { iconForCurriculum } from '../curriculum/curriculumIcons'
+import { lessonCoverStep } from './lessonCover'
 import FeedbackForm from '@/components/FeedbackForm.vue'
 import { feedbackApi } from '@/api/feedback'
 import { useBadgesStore } from '@/stores/badges'

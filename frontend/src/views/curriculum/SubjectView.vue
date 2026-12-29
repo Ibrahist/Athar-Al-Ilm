@@ -77,14 +77,17 @@
               :to="{ name: 'lesson', params: { lessonSlug: lesson.slug } }"
               class="group flex min-w-0 flex-1 items-center gap-2 py-3 pe-1 ps-2 hover:bg-gray-50 touch-manipulation sm:gap-3 sm:px-5"
             >
-              <span class="flex h-8 w-8 shrink-0 items-center justify-center text-sm tabular-nums text-gray-500" aria-hidden="true">
-                <i v-if="isCompleted(lesson.slug)" class="pi pi-check-circle text-lg text-emerald-700" />
-                <template v-else>{{ idx + 1 }}</template>
-              </span>
+              <BrandCover
+                variant="thumb"
+                :seed="subject.slug"
+                :step="lessonCoverStep(lesson, idx)"
+                :label="isCompleted(lesson.slug) ? '' : idx + 1"
+                icon="pi-check"
+              />
 
               <div class="min-w-0 flex-1">
                 <p
-                  class="line-clamp-2 font-medium leading-snug group-hover:text-brand"
+                  class="font-medium leading-snug group-hover:text-brand"
                   :class="isCurrent(lesson) ? 'text-brand' : 'text-gray-900'"
                 >
                   {{ lesson.title }}
@@ -132,6 +135,7 @@ import { curriculumApi } from '@/api/curriculum'
 import PageShell from '@/components/common/PageShell.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import ProgressBar from '@/components/common/ProgressBar.vue'
+import BrandCover from '@/components/common/BrandCover.vue'
 import { useAuthStore } from '@/stores/auth'
 import { usePlayerStore } from '@/stores/player'
 import { useProgressStore } from '@/stores/progress'
@@ -139,6 +143,7 @@ import { useSsrDataStore } from '@/stores/ssrData'
 import { useSeo, SEO_ORIGIN } from '@/composables/useSeo'
 import { stripSiteBrand } from '@/utils/stripSiteBrand'
 import { loadLastLesson } from '@/utils/lessonAudio'
+import { lessonCoverStep } from '../lessons/lessonCover'
 
 const route = useRoute()
 const { t } = useI18n()
