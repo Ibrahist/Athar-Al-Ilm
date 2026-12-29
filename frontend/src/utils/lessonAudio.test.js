@@ -59,6 +59,9 @@ describe('lesson audio memory', () => {
       title: 'Adabu za swala',
       url: 'https://atharulilm.or.tz/media/lessons/a.opus',
       position: 88,
+      speaker: '',
+      trackSlug: '',
+      subjectSlug: '',
     })
     expect(loadPosition('https://atharulilm.or.tz/media/lessons/a.opus')).toBe(88)
 
