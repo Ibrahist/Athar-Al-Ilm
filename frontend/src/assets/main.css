@@ -506,3 +506,15 @@ select:disabled {
 :root.home-light .home-page section[style*="background: linear-gradient(135deg, #0a0f2e"] [style*="border:1px solid rgba(255,255,255"] {
   border: 1px solid rgba(255,255,255,0.15) !important;
 }
+
+/* PrimeVue injects `.pi { font-size: var(--p-icon-size) }`, which silently beats
+   Tailwind's size utilities. Restate them one class more specific. */
+.pi.text-xs   { font-size: 0.75rem; }
+.pi.text-sm   { font-size: 0.875rem; }
+.pi.text-base { font-size: 1rem; }
+.pi.text-lg   { font-size: 1.125rem; }
+.pi.text-xl   { font-size: 1.25rem; }
+.pi.text-2xl  { font-size: 1.5rem; }
+.pi.text-3xl  { font-size: 1.875rem; }
+.pi.text-4xl  { font-size: 2.25rem; }
+.pi.text-5xl  { font-size: 3rem; }

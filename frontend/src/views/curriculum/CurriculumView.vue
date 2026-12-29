@@ -213,7 +213,7 @@
           : 'border-gray-200 hover:border-brand/30'"
       >
         <!-- Card view: thumbnail or brand-tinted icon hero -->
-        <div v-if="viewMode === 'card'" class="relative h-36 overflow-hidden">
+        <div v-if="viewMode === 'card'" class="relative h-28 overflow-hidden sm:h-32">
           <img
             v-if="track.thumbnail_url"
             :src="track.thumbnail_url"
