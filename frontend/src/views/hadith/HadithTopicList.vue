@@ -1,13 +1,14 @@
 <!-- Topic rows: cover thumb, the title as the source gives it, and its narration count. Used by the desktop sidebar and the phone disclosure. -->
 <template>
-  <ul role="list" class="flex flex-col gap-0.5">
+  <ul role="list" :class="grid ? 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3' : 'flex flex-col gap-0.5'">
     <li v-for="(topic, idx) in topics" :key="topic.id">
       <button
         type="button"
-        class="flex w-full min-h-12 items-center gap-3 rounded-xl px-3 py-2 text-start text-sm touch-manipulation transition-colors"
-        :class="String(activeId) === String(topic.id)
-          ? 'bg-brand-muted text-brand font-semibold'
-          : 'text-gray-700 hover:bg-gray-50'"
+        class="flex w-full min-h-12 items-center gap-3 text-start text-sm touch-manipulation transition-colors"
+        :class="[
+          grid ? 'athar-card h-full hover:border-brand/40' : 'rounded-xl px-3 py-2 hover:bg-gray-50',
+          String(activeId) === String(topic.id) ? 'bg-brand-muted text-brand font-semibold' : 'text-gray-700',
+        ]"
         :aria-current="String(activeId) === String(topic.id) ? 'true' : undefined"
         @click="emit('select', topic.id)"
       >
@@ -35,6 +36,7 @@ const { t } = useI18n({ useScope: 'global' })
 defineProps({
   topics: { type: Array, default: () => [] },
   activeId: { type: [String, Number], default: null },
+  grid: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['select'])

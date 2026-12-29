@@ -187,7 +187,9 @@ export const routes = [
   },
 ]
 
-export const scrollBehavior = () => ({ top: 0 })
+// Hadith writes its selection into the query and scrolls to it itself.
+export const scrollBehavior = (to, from) =>
+  to.path === '/hadith' && from.path === '/hadith' ? false : { top: 0 }
 
 // Auth guards. Installed by main.js after Pinia is registered. During SSG
 // prerender there is no auth state and we never want build-time redirects, so

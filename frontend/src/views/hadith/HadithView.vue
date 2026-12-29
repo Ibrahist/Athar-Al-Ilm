@@ -17,7 +17,7 @@
             type="button"
             role="tab"
             :aria-selected="mode === 'topics'"
-            class="min-h-11 min-w-[6.75rem] px-4 rounded-lg text-sm font-semibold touch-manipulation transition-colors"
+            class="min-h-11 min-w-[5.5rem] px-3 sm:min-w-[6.75rem] sm:px-4 rounded-lg text-sm font-semibold touch-manipulation transition-colors"
             :class="mode === 'topics' ? 'bg-brand-muted text-brand' : 'text-gray-600 hover:text-gray-900'"
             @click="setMode('topics')"
           >
@@ -27,7 +27,7 @@
             type="button"
             role="tab"
             :aria-selected="mode === 'books'"
-            class="min-h-11 min-w-[6.75rem] px-4 rounded-lg text-sm font-semibold touch-manipulation transition-colors"
+            class="min-h-11 min-w-[5.5rem] px-3 sm:min-w-[6.75rem] sm:px-4 rounded-lg text-sm font-semibold touch-manipulation transition-colors"
             :class="mode === 'books' ? 'bg-brand-muted text-brand' : 'text-gray-600 hover:text-gray-900'"
             @click="setMode('books')"
           >
@@ -35,35 +35,43 @@
           </button>
         </div>
 
-        <div class="flex flex-wrap items-center gap-4">
-          <div v-if="mode === 'topics'">
-            <label class="sr-only" for="hadith-lang">{{ t('hadith.language') }}</label>
-            <select
-              id="hadith-lang"
-              v-model="language"
-              class="athar-control !w-auto !min-w-[9rem] !min-h-11 text-sm"
-              @change="onLanguageChange"
-            >
-              <option v-for="lang in preferredLanguages" :key="lang.code || lang" :value="lang.code || lang">
-                {{ lang.native || lang.language || lang.code || lang }}
-              </option>
-            </select>
-          </div>
-          <p v-else class="text-xs text-gray-500 max-w-[70ch]">{{ t('hadith.booksLangNote') }}</p>
-          <span v-if="listCountLabel" class="text-xs text-gray-500 tabular-nums">{{ listCountLabel }}</span>
+        <div v-if="mode === 'topics'">
+          <label class="sr-only" for="hadith-lang">{{ t('hadith.language') }}</label>
+          <select
+            id="hadith-lang"
+            v-model="language"
+            class="athar-control !w-auto !min-w-[8rem] !min-h-11 text-sm"
+            @change="onLanguageChange"
+          >
+            <option v-for="lang in preferredLanguages" :key="lang.code || lang" :value="lang.code || lang">
+              {{ lang.native || lang.language || lang.code || lang }}
+            </option>
+          </select>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-8">
+      <!-- No topic yet: the topics are the page -->
+      <div v-if="mode === 'topics' && !categoryId">
+        <div v-if="catLoading" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div v-for="n in 6" :key="n" class="athar-card h-20 animate-pulse bg-gray-50" />
+        </div>
+        <p v-else-if="catError" class="text-sm text-red-600">{{ catError }}</p>
+        <HadithTopicList v-else grid :topics="topCategories" @select="selectCategory" />
+      </div>
+
+      <div v-else class="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-8">
         <!-- Phone: topics as a disclosure, open until a topic is chosen -->
         <details
           v-if="mode === 'topics'"
           ref="topicsDisclosure"
-          class="group athar-card overflow-hidden p-0 lg:hidden"
-          :open="!categoryId"
+          class="group athar-card overflow-hidden !p-0 lg:hidden"
         >
           <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-gray-800 [&::-webkit-details-marker]:hidden">
-            <span class="min-w-0 truncate" dir="auto">{{ activeCategoryTitle || t('hadith.categories') }}</span>
+            <BrandCover variant="thumb" :seed="String(categoryId)" :step="activeCategoryStep" />
+            <span class="min-w-0 flex-1">
+              <span class="block leading-snug" dir="auto">{{ activeCategoryTitle || t('hadith.categories') }}</span>
+              <span v-if="listCountLabel" class="block text-xs font-normal tabular-nums text-gray-500">{{ listCountLabel }}</span>
+            </span>
             <i class="pi pi-chevron-down shrink-0 text-xs text-gray-500 transition-transform group-open:rotate-180" aria-hidden="true" />
           </summary>
           <div class="border-t border-gray-100 p-1.5">
@@ -112,21 +120,14 @@
         >
           <!-- Topics -->
           <template v-if="mode === 'topics'">
-            <div v-if="!categoryId" class="athar-card border-dashed py-12 text-center">
-              <p class="text-base font-semibold text-gray-800">{{ t('hadith.pickCategory') }}</p>
-              <p class="mt-1 text-sm text-gray-500 max-w-sm mx-auto">{{ t('hadith.pickCategoryHint') }}</p>
-            </div>
-
-            <div v-else ref="mainPane" class="flex flex-col gap-4 scroll-mt-24" tabindex="-1">
-              <div class="h-32 overflow-hidden rounded-xl sm:h-40">
-                <BrandCover
-                  variant="banner"
-                  icon="pi-book"
-                  :seed="String(categoryId)"
-                  :step="activeCategoryStep"
-                  :title="activeCategoryTitle"
-                />
-              </div>
+            <div ref="mainPane" class="flex flex-col gap-4 scroll-mt-24" tabindex="-1">
+              <header class="hidden lg:flex items-center gap-3">
+                <BrandCover variant="thumb" :seed="String(categoryId)" :step="activeCategoryStep" />
+                <div class="min-w-0">
+                  <h2 class="text-lg font-semibold leading-snug text-gray-900" dir="auto">{{ activeCategoryTitle }}</h2>
+                  <p v-if="listCountLabel" class="text-xs tabular-nums text-gray-500">{{ listCountLabel }}</p>
+                </div>
+              </header>
 
               <div v-if="selected" class="space-y-4">
                 <div class="flex justify-end gap-3">
@@ -188,13 +189,13 @@
 
           <!-- Books -->
           <div v-else class="space-y-8">
-            <div v-if="bookLoading" class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-              <div v-for="n in 9" :key="n" class="aspect-[3/4] rounded-xl bg-gray-100 animate-pulse" />
+            <div v-if="bookLoading" class="grid grid-cols-3 gap-4 sm:grid-cols-5 lg:grid-cols-9">
+              <div v-for="n in 9" :key="n" class="aspect-[2/3] rounded-lg bg-gray-100 animate-pulse" />
             </div>
             <p v-else-if="bookError" class="text-sm text-red-600">{{ bookError }}</p>
-            <div v-else class="flex flex-col gap-4">
-              <ul
-                class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5"
+            <ul
+              v-else
+                class="grid grid-cols-3 gap-4 sm:grid-cols-5 lg:grid-cols-9"
                 role="list"
                 :aria-label="t('hadith.books')"
               >
@@ -207,10 +208,13 @@
                   />
                 </li>
               </ul>
-              <HadithCoverCredits :books="books" />
-            </div>
 
-            <div v-if="collectionKey" ref="mainPane" class="scroll-mt-24 min-w-0" tabindex="-1">
+            <div v-if="collectionKey" ref="mainPane" class="mx-auto w-full max-w-4xl scroll-mt-24 min-w-0 space-y-4" tabindex="-1">
+              <header class="space-y-1">
+                <h2 class="text-lg font-semibold leading-snug text-gray-900" dir="auto">{{ activeBookName }}</h2>
+                <p v-if="listCountLabel" class="text-xs tabular-nums text-gray-500">{{ listCountLabel }}</p>
+                <p class="text-xs text-gray-500 max-w-[70ch]">{{ t('hadith.booksLangNote') }}</p>
+              </header>
               <div v-if="bookSelected" class="space-y-4">
                 <div class="flex justify-end gap-3">
                   <button
@@ -273,6 +277,7 @@
                 </div>
               </div>
             </div>
+            <HadithCoverCredits v-if="books.length" :books="books" />
           </div>
         </section>
       </div>
@@ -674,6 +679,7 @@ function selectBook(key) {
   bookDetailSeq += 1
   bookPage.value = 1
   loadBookList()
+  focusMain()
   syncQuery()
 }
 
@@ -742,7 +748,7 @@ async function applyRouteQuery() {
 }
 
 watch(categoryId, (id) => {
-  if (topicsDisclosure.value) topicsDisclosure.value.open = !id
+  if (id && topicsDisclosure.value) topicsDisclosure.value.open = false
 })
 
 watch(

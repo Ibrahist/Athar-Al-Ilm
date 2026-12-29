@@ -2,12 +2,12 @@
 <template>
   <button
     type="button"
-    class="group flex w-full flex-col gap-2 rounded-xl text-start touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-2"
+    class="group flex w-full flex-col gap-2 rounded-xl text-center touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-2"
     :aria-current="selected ? 'true' : undefined"
     @click="emit('select', book.key)"
   >
     <span
-      class="relative block aspect-[3/4] w-full overflow-hidden rounded-xl border bg-gray-100 transition-colors"
+      class="relative block aspect-[2/3] w-full overflow-hidden rounded-lg border bg-gray-100 shadow-sm transition-colors"
       :class="selected ? 'border-brand ring-2 ring-brand' : 'border-gray-200 group-hover:border-brand/40'"
     >
       <img
@@ -29,7 +29,7 @@
         :title="book.name"
       />
     </span>
-    <span class="block text-sm leading-snug" :class="selected ? 'font-semibold text-brand' : 'text-gray-800'" dir="auto">
+    <span class="block text-xs sm:text-sm lg:text-xs leading-snug" :class="selected ? 'font-semibold text-brand' : 'text-gray-800'" dir="auto">
       {{ book.name }}
     </span>
     <span
