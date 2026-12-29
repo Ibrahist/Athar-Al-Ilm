@@ -1149,10 +1149,12 @@ async function checkPracticeRecording(blob) {
     const raw = String(err?.body?.hint || err?.message || '')
     if (/empty_audio|decode|EncodingError|Unable to decode/i.test(raw)) {
       practiceError.value = t('quran.practice.decodeError')
-    } else if (/muaalem\s*5\d\d/i.test(raw)) {
-      practiceError.value = t('quran.practice.checkError')
+    } else if (err?.status === 429) {
+      practiceError.value = t('quran.practice.busyError')
+    } else if (err?.status === 413) {
+      practiceError.value = t('quran.practice.tooLongError')
     } else {
-      practiceError.value = err?.body?.hint || err?.message || t('quran.practice.checkError')
+      practiceError.value = t('quran.practice.checkError')
     }
   }
 }

@@ -131,6 +131,8 @@
       "locked": "Sahihisha aya hii kabla ya kuendelea.",
       "tooShort": "Hakuna sauti iliyonaswa — jaribu tena.",
       "decodeError": "Imeshindikana kusoma rekodi — bofya Soma tena ujaribu.",
+      "busyError": "Kikagua usomaji kina shughuli. Subiri sekunde chache kisha ujaribu tena.",
+      "tooLongError": "Rekodi hiyo ni ndefu mno. Rekodi sehemu fupi zaidi ujaribu tena.",
       "speaking": "Unazungumza",
       "micIdle": "Maikrofoni haijafanya kazi",
       "level": "Kiwango cha sauti",

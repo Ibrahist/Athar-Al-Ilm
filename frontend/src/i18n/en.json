@@ -131,6 +131,8 @@
       "locked": "Clear this ayah before moving forward.",
       "tooShort": "No speech caught — try again.",
       "decodeError": "Could not read that recording — tap Read back and try again.",
+      "busyError": "The recitation checker is busy. Wait a few seconds and try again.",
+      "tooLongError": "That recording is too long. Record a shorter part and try again.",
       "speaking": "You are speaking",
       "micIdle": "Microphone idle",
       "level": "Voice level",
