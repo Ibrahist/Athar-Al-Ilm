@@ -74,6 +74,7 @@
         :source="block.body.source"
         :lesson-slug="lessonSlug"
         :lesson-title="lessonTitle"
+        :track-slug="trackSlug"
       />
 
       <!-- Quiz -->
@@ -136,6 +137,7 @@ const props = defineProps({
   dir: { type: String, default: 'ltr' },
   lessonSlug: { type: String, default: '' },
   lessonTitle: { type: String, default: '' },
+  trackSlug: { type: String, default: '' },
   // { answers, pending, errors } keyed by block order, owned by the parent.
   // The server is the only source of the correct answer.
   quiz: {

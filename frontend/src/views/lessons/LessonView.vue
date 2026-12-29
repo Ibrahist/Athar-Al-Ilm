@@ -122,6 +122,7 @@
           :dir="contentDir"
           :lesson-slug="lesson.slug"
           :lesson-title="lesson.title"
+          :track-slug="lesson.track_slug"
           :quiz="quiz"
           :can-answer="canAnswerQuiz"
           @quiz-answer="onQuizAnswer"
