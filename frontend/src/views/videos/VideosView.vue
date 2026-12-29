@@ -3,7 +3,7 @@
   <div class="min-h-screen" style="background:#020205;">
 
     <!-- ── Page header ──────────────────────────────────────────────── -->
-    <div class="max-w-7xl mx-auto px-4 pt-8 pb-6 sm:pt-12 sm:pb-8">
+    <div class="max-w-7xl mx-auto px-4 pt-2 pb-6 sm:pt-4 sm:pb-8">
       <p class="section-eyebrow text-brand-light mb-4">
         <span class="w-4 h-px bg-brand-light inline-block align-middle me-2"></span>
         Videos
@@ -11,13 +11,13 @@
       <h1 class="text-3xl sm:text-4xl lg:text-5xl font-semibold text-white tracking-tight mb-3">
         From Our Channel
       </h1>
-      <p class="text-white/40 text-base sm:text-lg max-w-xl">
+      <p class="text-white/60 text-base sm:text-lg max-w-xl">
         Lectures, lessons, and talks — all in one place.
       </p>
     </div>
 
     <!-- ── Video grid ────────────────────────────────────────────────── -->
-    <div class="max-w-7xl mx-auto px-4 pb-20">
+    <div class="max-w-7xl mx-auto px-4 pb-10">
 
       <!-- Loading -->
       <div v-if="loading && videos.length === 0"
@@ -37,13 +37,13 @@
       <div v-else-if="notConfigured"
            class="text-center py-24 px-4">
         <div class="mb-4 flex justify-center">
-          <svg class="w-16 h-16 text-white/20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg class="w-16 h-16 text-white/40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
             <path d="M15.91 11.672a.375.375 0 010 .656l-5.603 3.113a.375.375 0 01-.557-.328V8.887c0-.286.307-.466.557-.327l5.603 3.112z"/>
           </svg>
         </div>
         <h2 class="text-white font-semibold text-xl mb-2">YouTube not connected yet</h2>
-        <p class="text-white/35 text-sm max-w-sm mx-auto">
+        <p class="text-white/55 text-sm max-w-sm mx-auto">
           Set <code class="text-brand-light">YOUTUBE_API_KEY</code> and
           <code class="text-brand-light">YOUTUBE_CHANNEL_ID</code> in the server environment to enable this page.
         </p>
@@ -61,7 +61,7 @@
         aria-labelledby="videos-empty-title"
       >
         <h2 id="videos-empty-title" class="text-white font-semibold text-base mb-1.5">No videos yet</h2>
-        <p class="text-white/40 text-sm max-w-md mx-auto mb-5">
+        <p class="text-white/60 text-sm max-w-md mx-auto mb-5">
           Channel lectures will appear here once the YouTube feed is connected.
         </p>
         <RouterLink
@@ -122,14 +122,14 @@
               {{ video.title }}
             </h3>
             <p v-if="video.description"
-               class="text-white/30 text-xs leading-relaxed line-clamp-2 mb-3">
+               class="text-white/50 text-xs leading-relaxed line-clamp-2 mb-3">
               {{ video.description }}
             </p>
             <div class="mt-auto flex items-center gap-2">
-              <svg class="w-3 h-3 text-white/20 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+              <svg class="w-3 h-3 text-white/40 shrink-0" fill="currentColor" viewBox="0 0 24 24">
                 <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814z"/>
               </svg>
-              <span class="text-white/25 text-xs">{{ video.channel_title }}</span>
+              <span class="text-white/50 text-xs">{{ video.channel_title }}</span>
             </div>
           </div>
         </RouterLink>
