@@ -65,6 +65,16 @@
     "readMore": "Read more",
     "readLess": "Show less",
     "noTranslation": "No {language} translation for this narration. The Arabic text is shown.",
+    "searchTopics": "Search topics and narrations",
+    "searchBooks": "Find a book, or type: bukhari 52",
+    "filterNarrations": "Filter this topic",
+    "narrationResults": "Narrations",
+    "searching": "Searching…",
+    "noResults": "Nothing found.",
+    "searchMore": "Showing {shown} of {total}. Add a word to narrow it.",
+    "goToNumber": "Narration number",
+    "openReference": "Open {book}, narration {n}",
+    "noSuchNarration": "The source has no text for narration {n} of this book.",
     "noExplanation": "No {language} explanation for this narration yet."
   },
   "quran": {

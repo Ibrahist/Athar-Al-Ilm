@@ -65,6 +65,16 @@
     "readMore": "Soma zaidi",
     "readLess": "Onyesha machache",
     "noTranslation": "Hakuna tafsiri ya {language} kwa hadithi hii. Maandishi ya Kiarabu yanaonyeshwa.",
+    "searchTopics": "Tafuta mada na hadithi",
+    "searchBooks": "Tafuta kitabu, au andika: bukhari 52",
+    "filterNarrations": "Chuja mada hii",
+    "narrationResults": "Hadithi",
+    "searching": "Inatafuta…",
+    "noResults": "Hakuna kilichopatikana.",
+    "searchMore": "Zinaonyeshwa {shown} kati ya {total}. Ongeza neno ili kupunguza.",
+    "goToNumber": "Namba ya hadithi",
+    "openReference": "Fungua {book}, hadithi {n}",
+    "noSuchNarration": "Chanzo hakina maandishi ya hadithi namba {n} ya kitabu hiki.",
     "noExplanation": "Bado hakuna maelezo ya {language} kwa hadithi hii."
   },
   "quran": {

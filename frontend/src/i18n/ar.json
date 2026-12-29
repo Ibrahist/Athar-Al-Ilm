@@ -65,6 +65,16 @@
     "readMore": "اقرأ المزيد",
     "readLess": "عرض أقل",
     "noTranslation": "لا توجد ترجمة بـ{language} لهذا الحديث. يُعرض النص العربي.",
+    "searchTopics": "ابحث في المواضيع والأحاديث",
+    "searchBooks": "ابحث عن كتاب، أو اكتب: البخاري 52",
+    "filterNarrations": "تصفية هذا الموضوع",
+    "narrationResults": "الأحاديث",
+    "searching": "جارٍ البحث…",
+    "noResults": "لا توجد نتائج.",
+    "searchMore": "يُعرض {shown} من {total}. أضف كلمة لتضييق البحث.",
+    "goToNumber": "رقم الحديث",
+    "openReference": "افتح {book}، الحديث {n}",
+    "noSuchNarration": "لا يوفّر المصدر نصًّا للحديث رقم {n} في هذا الكتاب.",
     "noExplanation": "لا يوجد شرح بـ{language} لهذا الحديث بعد."
   },
   "quran": {
