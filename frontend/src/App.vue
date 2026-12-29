@@ -43,8 +43,11 @@ useHead(() => (route.meta.noindex ? { meta: [{ name: 'robots', content: 'noindex
 
 onMounted(() => {
   // Restore session from localStorage on app load
+  // Only a rejected token ends the session; a network/5xx failure keeps it.
   if (auth.token) {
-    auth.fetchUser().catch(() => auth.logout())
+    auth.fetchUser().catch((err) => {
+      if (err?.response?.status === 401) auth.logout()
+    })
   }
   // Load the effective feature-flag map (works for anonymous users too).
   features.loadFlags()
