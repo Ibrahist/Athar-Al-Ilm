@@ -30,7 +30,7 @@
            transition-colors touch-manipulation;
   }
   .athar-chip {
-    @apply inline-flex items-center min-h-11 px-3 rounded-xl border border-gray-200 text-sm font-semibold
+    @apply inline-flex items-center justify-center min-h-11 min-w-11 px-3 rounded-xl border border-gray-200 text-sm font-semibold
            text-gray-600 hover:border-brand/30 transition-colors touch-manipulation;
   }
   .athar-chip--on {

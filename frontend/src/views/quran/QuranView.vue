@@ -21,7 +21,7 @@
         </div>
         <RouterLink
           to="/quran/dua"
-          class="shrink-0 text-sm font-medium text-brand/80 hover:text-brand min-h-11 inline-flex items-center"
+          class="shrink-0 text-sm font-medium text-brand/80 hover:text-brand min-h-11 min-w-11 justify-center inline-flex items-center"
         >
           {{ t('quran.dua.nav') }}
         </RouterLink>
@@ -37,7 +37,7 @@
           :key="exp.key"
           type="button"
           role="tab"
-          class="flex-1 inline-flex items-center justify-center min-h-10 px-2 sm:px-3 rounded-lg text-sm font-medium
+          class="flex-1 inline-flex items-center justify-center min-h-11 px-2 sm:px-3 rounded-lg text-sm font-medium
                  transition-colors duration-150 touch-manipulation"
           :class="experience === exp.key
             ? 'bg-white text-gray-900 shadow-sm'
@@ -173,7 +173,7 @@
                     max="30"
                     inputmode="numeric"
                     :placeholder="t('quran.juz')"
-                    class="athar-control text-sm min-h-10"
+                    class="athar-control text-sm min-h-11"
                     @keydown.enter.prevent="goJuz"
                   />
                 </label>
@@ -186,7 +186,7 @@
                     max="604"
                     inputmode="numeric"
                     :placeholder="t('quran.page')"
-                    class="athar-control text-sm min-h-10"
+                    class="athar-control text-sm min-h-11"
                     @keydown.enter.prevent="goPage"
                   />
                 </label>
@@ -290,7 +290,7 @@
             >
               <div class="flex items-center justify-between gap-2 mb-2">
                 <span class="text-xs font-semibold text-brand/70 tabular-nums">{{ selectedChapter }}:{{ ayah.verse }}</span>
-                <button type="button" class="text-xs font-semibold text-gray-400 hover:text-brand" @click="copyShare(ayah.verse)">
+                <button type="button" class="inline-flex min-h-11 min-w-11 items-center justify-center text-xs font-semibold text-gray-500 hover:text-brand" @click="copyShare(ayah.verse)">
                   {{ t('quran.share') }}
                 </button>
               </div>
@@ -331,7 +331,7 @@
                 <div class="flex items-center gap-0.5">
                   <button
                     type="button"
-                    class="text-xs text-gray-400 hover:text-brand px-2 min-h-10 opacity-70 hover:opacity-100"
+                    class="text-xs text-gray-400 hover:text-brand px-2 min-h-11 opacity-70 hover:opacity-100"
                     @click="copyShare(ayah.verse)"
                   >
                     {{ t('quran.share') }}
@@ -397,7 +397,7 @@
                 <button
                   v-else
                   type="button"
-                  class="text-sm font-semibold text-brand hover:underline"
+                  class="inline-flex min-h-11 items-center text-sm font-semibold text-brand hover:underline"
                   @click="loadTafsir(ayah.verse)"
                 >
                   {{ t('quran.tafsir.show') }}
@@ -506,7 +506,7 @@
 
         <button
           type="button"
-          class="inline-flex items-center justify-center min-h-10 min-w-10 px-2 rounded-lg
+          class="inline-flex items-center justify-center min-h-11 min-w-11 px-2 rounded-lg
                  text-sm font-medium tabular-nums text-gray-600 touch-manipulation shrink-0
                  hover:bg-gray-100"
           :aria-label="t('quran.speedLabel')"
@@ -517,7 +517,7 @@
 
         <button
           type="button"
-          class="inline-flex items-center justify-center min-h-10 min-w-10 rounded-lg text-gray-500
+          class="inline-flex items-center justify-center min-h-11 min-w-11 rounded-lg text-gray-500
                  touch-manipulation shrink-0 hover:bg-gray-100"
           :class="dockToolsOpen ? 'bg-gray-100 text-gray-800' : ''"
           :aria-expanded="dockToolsOpen ? 'true' : 'false'"
@@ -538,7 +538,7 @@
       >
         <button
           type="button"
-          class="inline-flex items-center justify-center min-h-10 px-3 rounded-lg text-xs font-semibold touch-manipulation"
+          class="inline-flex items-center justify-center min-h-11 px-3 rounded-lg text-xs font-semibold touch-manipulation"
           :class="abLoop.start ? 'bg-brand-muted text-brand' : 'bg-gray-100 text-gray-600'"
           :aria-label="abLabel"
           @click="setAbMarker"
@@ -547,7 +547,7 @@
         </button>
         <button
           type="button"
-          class="inline-flex items-center justify-center min-h-10 px-3 rounded-lg bg-gray-100
+          class="inline-flex items-center justify-center min-h-11 px-3 rounded-lg bg-gray-100
                  text-xs font-semibold text-gray-600 touch-manipulation"
           :aria-label="sleepLabel"
           @click="cycleSleep"
