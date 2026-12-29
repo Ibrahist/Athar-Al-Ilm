@@ -3,7 +3,7 @@
   <div class="max-w-7xl mx-auto px-4 py-6 sm:py-12">
 
     <!-- Breadcrumb -->
-    <nav class="text-sm text-gray-400 mb-8 flex items-center gap-2">
+    <nav class="text-sm text-gray-500 mb-8 flex items-center gap-2">
       <RouterLink to="/learn" class="hover:text-emerald-700 transition-colors">{{ t('nav.learn') }}</RouterLink>
       <span>/</span>
       <span class="text-gray-600">{{ track?.title || '…' }}</span>
@@ -31,7 +31,7 @@
 
           <!-- Available translation languages -->
           <div v-if="track.languages?.length && features.isEnabled('ai_translation')" class="flex items-center gap-2 mt-3 flex-wrap">
-            <span class="text-xs text-gray-400">{{ t('track.availableIn') }}</span>
+            <span class="text-xs text-gray-500">{{ t('track.availableIn') }}</span>
             <TrackLanguages :languages="track.languages" :max="6" />
           </div>
         </div>
@@ -47,17 +47,18 @@
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
             </svg>
-            {{ progress.enrolling ? t('track.enrolling') : t('track.enroll') }}
+            {{ progress.enrolling ? t('track.enrolling') : (enrollError ? t('track.retry') : t('track.enroll')) }}
           </button>
           <div
             v-else
             class="flex items-center gap-2 bg-emerald-50 text-emerald-700 border border-emerald-200 px-5 py-2.5 rounded-xl text-sm font-semibold"
           >
-            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
               <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
             </svg>
             {{ t('track.enrolled') }}
           </div>
+          <p v-if="enrollError" role="alert" class="mt-2 text-sm text-red-700 max-w-xs">{{ enrollError }}</p>
         </div>
         <RouterLink
           v-else
@@ -71,7 +72,7 @@
       <!-- Subjects -->
       <h2 class="text-lg font-semibold text-gray-700 mb-5">{{ t('track.subjects') }}</h2>
 
-      <div v-if="track.subjects?.length === 0" class="text-gray-400 text-sm">
+      <div v-if="track.subjects?.length === 0" class="text-gray-500 text-sm">
         {{ t('track.noSubjects') }}
       </div>
 
@@ -126,7 +127,7 @@
             class="mb-4"
           >
             <div class="flex items-center justify-between mb-1">
-              <span class="text-xs text-gray-400">
+              <span class="text-xs text-gray-500">
                 {{ subjectData(subject.slug).completed_lessons }}/{{ subjectData(subject.slug).total_lessons }} {{ t('track.lessons') }}
               </span>
               <span class="text-xs font-medium"
@@ -167,7 +168,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onServerPrefetch } from 'vue'
+import { ref, watch, onMounted, onServerPrefetch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { curriculumApi } from '@/api/curriculum'
@@ -192,6 +193,9 @@ const track = ref(ssr.get(ssrKey))
 const loading = ref(track.value == null)
 const error = ref('')
 const trackProgressData = ref(null)
+const enrollError = ref('')
+// Bumped on every load so a slow response for a previous track is dropped.
+let loadSeq = 0
 
 const showEnrollModal = ref(false)
 const languages = ref([])
@@ -245,6 +249,7 @@ function subjectStatus(slug) {
 }
 
 async function handleEnroll() {
+  enrollError.value = ''
   // Offer a language choice when translations are available; otherwise enroll directly.
   if (features.isEnabled('ai_translation') && !languagesLoaded.value) {
     try { languages.value = await curriculumApi.getLanguages() } catch { languages.value = [] }
@@ -253,31 +258,61 @@ async function handleEnroll() {
   if (features.isEnabled('ai_translation') && languages.value.length) {
     showEnrollModal.value = true
   } else {
-    await progress.enrollTrack(track.value.slug)
+    await enrollWith()
+  }
+}
+
+// An undefined language keeps the learner's saved track language (see the progress store).
+async function enrollWith(language) {
+  try {
+    await progress.enrollTrack(track.value.slug, language)
+  } catch {
+    enrollError.value = t('track.enrollError')
   }
 }
 
 async function confirmEnroll(language) {
-  await progress.enrollTrack(track.value.slug, language)
+  await enrollWith(language)
   showEnrollModal.value = false
 }
 
-onMounted(async () => {
+async function loadTrack(slug) {
+  const seq = ++loadSeq
+  error.value = ''
   try {
-    // Keep the prerendered/hydrated track; only fetch if we have nothing yet.
-    if (!track.value) {
-      track.value = await curriculumApi.getTrack(route.params.trackSlug)
+    // Keep the prerendered/hydrated track; only fetch if we have nothing for this slug.
+    if (!track.value || track.value.slug !== slug) {
+      const next = await curriculumApi.getTrack(slug)
+      if (seq !== loadSeq) return
+      track.value = next
     }
+    loading.value = false
     if (auth.isLoggedIn) {
       await progress.fetchProgress()
+      if (seq !== loadSeq) return
       // Always fetch fresh — don't serve a stale cached 0% result
-      delete progress.trackProgressCache[route.params.trackSlug]
-      trackProgressData.value = await progress.fetchTrackProgress(route.params.trackSlug)
+      delete progress.trackProgressCache[slug]
+      const data = await progress.fetchTrackProgress(slug)
+      if (seq !== loadSeq) return
+      trackProgressData.value = data
     }
   } catch (e) {
+    if (seq !== loadSeq) return
     error.value = e.response?.status === 404 ? t('track.notFound') : t('track.loadError')
   } finally {
-    loading.value = false
+    if (seq === loadSeq) loading.value = false
   }
+}
+
+watch(() => route.params.trackSlug, (slug) => {
+  if (!slug) return
+  track.value = null
+  trackProgressData.value = null
+  showEnrollModal.value = false
+  enrollError.value = ''
+  loading.value = true
+  loadTrack(slug)
 })
+
+onMounted(() => loadTrack(route.params.trackSlug))
 </script>

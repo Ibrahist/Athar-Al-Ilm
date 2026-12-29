@@ -7,7 +7,7 @@
         <p class="text-gray-700 leading-relaxed text-[1.05rem] whitespace-pre-line">
           {{ stripSiteBrand(block.body.text) }}
         </p>
-        <p v-if="stripSiteBrand(block.body.source)" class="text-xs text-gray-400 mt-1.5">
+        <p v-if="stripSiteBrand(block.body.source)" class="text-xs text-gray-500 mt-1.5">
           — {{ stripSiteBrand(block.body.source) }}
         </p>
       </div>
@@ -41,7 +41,7 @@
       <!-- Image -->
       <figure v-else-if="block.type === 'image'" class="rounded-2xl overflow-hidden">
         <img :src="block.body.url" :alt="block.body.caption || ''" class="w-full object-cover" />
-        <figcaption v-if="block.body.caption" class="text-xs text-center text-gray-400 mt-2 px-2">
+        <figcaption v-if="block.body.caption" class="text-xs text-center text-gray-500 mt-2 px-2">
           {{ block.body.caption }}
         </figcaption>
       </figure>
@@ -60,7 +60,7 @@
         <video v-else controls class="w-full aspect-video">
           <source :src="block.body.url" />
         </video>
-        <p v-if="block.body.caption" class="text-xs text-center text-gray-400 py-2 px-4">
+        <p v-if="block.body.caption" class="text-xs text-center text-gray-500 py-2 px-4">
           {{ block.body.caption }}
         </p>
       </div>
@@ -79,24 +79,43 @@
       <!-- Quiz -->
       <div v-else-if="block.type === 'quiz'" class="border border-gray-200 rounded-2xl overflow-hidden">
         <div class="bg-gray-50 px-5 py-4 border-b border-gray-200">
-          <p class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">{{ t('lesson.quickCheck') }}</p>
-          <p class="font-medium text-gray-900">{{ block.body.question }}</p>
+          <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">{{ t('lesson.quickCheck') }}</p>
+          <p :id="`quiz-question-${block.order}`" class="font-medium text-gray-900">{{ block.body.question }}</p>
         </div>
-        <div class="p-4 space-y-2">
+        <div class="p-4 space-y-2" role="group" :aria-labelledby="`quiz-question-${block.order}`">
           <button
             v-for="(option, idx) in block.body.options"
             :key="idx"
-            :disabled="quizSubmitted[block.order]"
-            @click="submitQuiz(block.order, idx, block.body.correct)"
-            class="w-full text-start px-4 py-3 rounded-xl border text-sm transition-all"
-            :class="quizOptionClass(block.order, idx, block.body.correct)"
+            type="button"
+            :disabled="quizLocked(block.order)"
+            :aria-pressed="quiz.answers[block.order]?.selected_index === idx ? 'true' : 'false'"
+            @click="chooseQuiz(block.order, idx)"
+            class="w-full text-start px-4 py-3 rounded-xl border text-sm transition-all min-h-11"
+            :class="quizOptionClass(block.order, idx)"
           >
             <span class="font-medium me-2">{{ ['A', 'B', 'C', 'D'][idx] }}.</span>
             {{ option }}
           </button>
         </div>
+        <p
+          class="px-5 pb-3 text-sm font-medium"
+          :class="quizStatusClass(block.order)"
+          role="status"
+          aria-live="polite"
+        >
+          <template v-if="quiz.pending[block.order]">{{ t('lesson.quizSaving') }}</template>
+          <template v-else-if="quiz.errors[block.order]">{{ t('lesson.quizSaveError') }}</template>
+          <template v-else-if="quiz.answers[block.order]">
+            <i
+              :class="quiz.answers[block.order].is_correct ? 'pi pi-check-circle' : 'pi pi-times-circle'"
+              aria-hidden="true"
+            />
+            {{ quiz.answers[block.order].is_correct ? t('lesson.quizCorrect') : t('lesson.quizIncorrect') }}
+          </template>
+          <template v-else-if="!canAnswer">{{ t('lesson.quizSignInHint') }}</template>
+        </p>
         <div
-          v-if="quizSubmitted[block.order] && block.body.explanation"
+          v-if="quiz.answers[block.order] && block.body.explanation"
           class="px-5 py-3 bg-blue-50 border-t border-blue-100 text-sm text-blue-800"
         >
           <span class="font-semibold">{{ t('lesson.explanation') }}: </span>{{ block.body.explanation }}
@@ -108,23 +127,26 @@
 </template>
 
 <script setup>
-import { reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
 import LessonAudioPlayer from '@/components/blocks/LessonAudioPlayer.vue'
 import { stripSiteBrand } from '@/utils/stripSiteBrand'
 
-defineProps({
+const props = defineProps({
   blocks: { type: Array, default: () => [] },
   dir: { type: String, default: 'ltr' },
   lessonSlug: { type: String, default: '' },
   lessonTitle: { type: String, default: '' },
+  // { answers, pending, errors } keyed by block order, owned by the parent.
+  // The server is the only source of the correct answer.
+  quiz: {
+    type: Object,
+    default: () => ({ answers: {}, pending: {}, errors: {} }),
+  },
+  canAnswer: { type: Boolean, default: false },
 })
 const emit = defineEmits(['quiz-answer'])
 
 const { t } = useI18n()
-
-const quizSelected = reactive({})
-const quizSubmitted = reactive({})
 
 function youtubeId(url) {
   if (!url) return null
@@ -132,18 +154,31 @@ function youtubeId(url) {
   return match ? match[1] : null
 }
 
-function submitQuiz(blockOrder, selectedIdx, correctIdx) {
-  quizSelected[blockOrder] = selectedIdx
-  quizSubmitted[blockOrder] = true
-  emit('quiz-answer', { blockOrder, selectedIndex: selectedIdx, correctIndex: correctIdx })
+function quizLocked(blockOrder) {
+  return !props.canAnswer || !!props.quiz.answers[blockOrder] || !!props.quiz.pending[blockOrder]
 }
 
-function quizOptionClass(blockOrder, idx, correctIdx) {
-  if (!quizSubmitted[blockOrder]) {
+function chooseQuiz(blockOrder, selectedIndex) {
+  if (quizLocked(blockOrder)) return
+  emit('quiz-answer', { blockOrder, selectedIndex })
+}
+
+function quizOptionClass(blockOrder, idx) {
+  const result = props.quiz.answers[blockOrder]
+  if (!result) {
+    if (!props.canAnswer) return 'border-gray-200 text-gray-700 cursor-default'
+    if (props.quiz.pending[blockOrder]) return 'border-gray-200 text-gray-500 cursor-wait'
     return 'border-gray-200 hover:border-emerald-300 hover:bg-emerald-50 text-gray-700 cursor-pointer'
   }
-  if (idx === correctIdx) return 'border-emerald-500 bg-emerald-50 text-emerald-800 cursor-default'
-  if (idx === quizSelected[blockOrder]) return 'border-red-400 bg-red-50 text-red-700 cursor-default'
-  return 'border-gray-100 text-gray-400 cursor-default'
+  if (idx === result.correct_index) return 'border-emerald-500 bg-emerald-50 text-emerald-800 cursor-default'
+  if (idx === result.selected_index) return 'border-red-400 bg-red-50 text-red-700 cursor-default'
+  return 'border-gray-100 text-gray-500 cursor-default'
+}
+
+function quizStatusClass(blockOrder) {
+  if (props.quiz.errors[blockOrder]) return 'text-red-700'
+  const result = props.quiz.answers[blockOrder]
+  if (!result) return 'text-gray-500'
+  return result.is_correct ? 'text-emerald-700' : 'text-red-700'
 }
 </script>

@@ -3,12 +3,12 @@
   <div class="max-w-4xl mx-auto px-4 py-6 sm:py-12">
 
     <!-- Breadcrumb -->
-    <nav class="text-sm text-gray-400 mb-8 flex items-center gap-2 flex-wrap">
+    <nav class="text-sm text-gray-500 mb-8 flex items-center gap-2 flex-wrap">
       <RouterLink to="/learn" class="hover:text-emerald-700 transition-colors">{{ t('nav.learn') }}</RouterLink>
       <span>/</span>
       <RouterLink
         v-if="subject"
-        :to="{ name: 'track', params: { trackSlug: $route.params.trackSlug } }"
+        :to="{ name: 'track', params: { trackSlug: subject.track_slug || $route.params.trackSlug } }"
         class="hover:text-emerald-700 transition-colors"
       >
         {{ subject.track_title }}
@@ -52,13 +52,13 @@
             :style="{ width: progressPercent + '%' }"
           />
         </div>
-        <p class="mt-1.5 text-xs text-gray-400">{{ Math.round(progressPercent) }}% {{ t('subject.percentComplete') }}</p>
+        <p class="mt-1.5 text-xs text-gray-500">{{ Math.round(progressPercent) }}% {{ t('subject.percentComplete') }}</p>
       </div>
 
       <!-- Lesson list -->
       <h2 class="text-lg font-semibold text-gray-700 mb-4">{{ t('subject.lessons') }}</h2>
 
-      <div v-if="subject.lessons?.length === 0" class="text-gray-400 text-sm">
+      <div v-if="subject.lessons?.length === 0" class="text-gray-500 text-sm">
         {{ t('subject.noLessons') }}
       </div>
 
@@ -105,7 +105,7 @@
               <p
                 class="font-medium transition-colors truncate"
                 :class="isCompleted(lesson.slug)
-                  ? 'text-gray-400 group-hover:text-emerald-600'
+                  ? 'text-gray-500 group-hover:text-emerald-600'
                   : 'text-gray-900 group-hover:text-emerald-700'"
               >
                 {{ lesson.title }}
@@ -123,10 +123,10 @@
                 {{ t('subject.statusInProgress') }}
               </span>
             </div>
-            <p v-if="stripSiteBrand(lesson.summary)" class="text-xs text-gray-400 truncate mt-0.5">{{ stripSiteBrand(lesson.summary) }}</p>
+            <p v-if="stripSiteBrand(lesson.summary)" class="text-xs text-gray-500 truncate mt-0.5">{{ stripSiteBrand(lesson.summary) }}</p>
           </div>
 
-          <span v-if="lesson.estimated_minutes" class="flex-shrink-0 text-xs text-gray-400 whitespace-nowrap">
+          <span v-if="lesson.estimated_minutes" class="flex-shrink-0 text-xs text-gray-500 whitespace-nowrap">
             {{ lesson.estimated_minutes }} {{ t('subject.min') }}
           </span>
         </RouterLink>
@@ -137,7 +137,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onServerPrefetch } from 'vue'
+import { ref, computed, watch, onMounted, onServerPrefetch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { curriculumApi } from '@/api/curriculum'
@@ -157,6 +157,8 @@ const ssrKey = `subject:${route.params.subjectSlug}`
 const subject = ref(ssr.get(ssrKey))
 const loading = ref(subject.value == null)
 const error = ref('')
+// Bumped on every load so a slow response for a previous subject is dropped.
+let loadSeq = 0
 
 // Prerender the public subject so its lesson list + SEO meta render statically.
 onServerPrefetch(async () => {
@@ -215,16 +217,31 @@ function isInProgress(slug) {
     && !progress.isCompleted(slug)
 }
 
-onMounted(async () => {
+async function loadSubject(slug) {
+  const seq = ++loadSeq
+  error.value = ''
   try {
-    if (!subject.value) {
-      subject.value = await curriculumApi.getSubject(route.params.subjectSlug)
+    if (!subject.value || subject.value.slug !== slug) {
+      const next = await curriculumApi.getSubject(slug)
+      if (seq !== loadSeq) return
+      subject.value = next
     }
+    loading.value = false
     if (auth.isLoggedIn) await progress.fetchProgress()
   } catch (e) {
+    if (seq !== loadSeq) return
     error.value = e.response?.status === 404 ? t('subject.notFound') : t('subject.loadError')
   } finally {
-    loading.value = false
+    if (seq === loadSeq) loading.value = false
   }
+}
+
+watch(() => [route.params.trackSlug, route.params.subjectSlug], ([, slug]) => {
+  if (!slug) return
+  subject.value = null
+  loading.value = true
+  loadSubject(slug)
 })
+
+onMounted(() => loadSubject(route.params.subjectSlug))
 </script>

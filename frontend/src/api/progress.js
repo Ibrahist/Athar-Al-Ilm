@@ -3,7 +3,9 @@ import client from './client'
 export const progressApi = {
   getProgress: () => client.get('/progress/').then(r => r.data),
   markComplete: (slug) => client.post(`/progress/complete/${slug}/`).then(r => r.data),
+  uncompleteLesson: (slug) => client.post(`/progress/uncomplete/${slug}/`).then(r => r.data),
   saveQuizAnswer: (lessonSlug, payload) => client.post(`/progress/quiz/${lessonSlug}/`, payload).then(r => r.data),
+  getQuizAnswers: (lessonSlug) => client.get(`/progress/quiz/${lessonSlug}/`).then(r => r.data),
   enrollTrack: (trackSlug, language) => client.post(`/progress/enroll/${trackSlug}/`, { language: language || '' }).then(r => r.data),
   unenrollTrack: (trackSlug) => client.delete(`/progress/enroll/${trackSlug}/`).then(r => r.data),
   setTrackLanguage: (trackSlug, language) => client.post(`/progress/track-language/${trackSlug}/`, { language: language || '' }).then(r => r.data),

@@ -104,7 +104,7 @@
                 {{ lastActivityLabel }}
               </div>
               <div class="text-xs text-gray-500 mt-1">{{ t('dashboard.lastActivity') }}</div>
-              <div v-if="lastActivityDate" class="text-xs text-gray-400 mt-1">{{ lastActivityDate }}</div>
+              <div v-if="lastActivityDate" class="text-xs text-gray-500 mt-1">{{ lastActivityDate }}</div>
               <div v-else class="text-xs text-[#0B3D2E] mt-1">{{ t('dashboard.noActivityYet') }}</div>
             </div>
           </div>
@@ -118,7 +118,7 @@
                   <RouterLink
                     v-for="subj in trackStats[slug].subjects"
                     :key="subj.subject_slug"
-                    :to="{ name: 'track', params: { trackSlug: slug } }"
+                    :to="{ name: 'subject', params: { trackSlug: slug, subjectSlug: subj.subject_slug } }"
                     class="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm hover:border-[#0B3D2E]/40 hover:shadow-md transition-all"
                   >
                     <p class="text-xs text-[#0B3D2E] font-semibold uppercase tracking-wide mb-1.5 truncate">{{ trackStats[slug].track_title }}</p>
@@ -127,7 +127,7 @@
                       <div class="bg-[#0B3D2E] h-1.5 rounded-full transition-all duration-500" :style="{ width: subj.percent + '%' }" />
                     </div>
                     <div class="flex items-center justify-between">
-                      <span class="text-xs text-gray-400">{{ subj.completed_lessons }}/{{ subj.total_lessons }} {{ t('dashboard.lessons') }}</span>
+                      <span class="text-xs text-gray-500">{{ subj.completed_lessons }}/{{ subj.total_lessons }} {{ t('dashboard.lessons') }}</span>
                       <span class="text-xs font-semibold text-[#0B3D2E]">{{ subj.percent }}%</span>
                     </div>
                   </RouterLink>
@@ -178,7 +178,7 @@
               {{ progress.currentStreak }}
             </div>
             <div class="text-sm text-gray-500 mt-1">{{ t('dashboard.dayStreak') }}</div>
-            <div v-if="progress.longestStreak > 1" class="text-xs text-gray-400 mt-1">
+            <div v-if="progress.longestStreak > 1" class="text-xs text-gray-500 mt-1">
               {{ t('dashboard.bestStreak', { count: progress.longestStreak }) }}
             </div>
             <div class="text-xs font-medium mt-2"
@@ -189,7 +189,7 @@
 
           <!-- Badges earned -->
           <div v-if="features.isEnabled('badges')" class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
-            <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-4">{{ t('badges.earned') }}</p>
+            <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-4">{{ t('badges.earned') }}</p>
             <div v-if="badges.earned.length" class="grid grid-cols-4 gap-3">
               <div v-for="b in badges.earned" :key="b.id" :title="b.name" class="flex flex-col items-center gap-1">
                 <div class="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center overflow-hidden">
@@ -199,36 +199,36 @@
                 <span class="text-xs text-gray-500 text-center leading-tight line-clamp-2">{{ b.name }}</span>
               </div>
             </div>
-            <p v-else class="text-xs text-gray-400">{{ t('badges.noBadges') }}</p>
+            <p v-else class="text-xs text-gray-500">{{ t('badges.noBadges') }}</p>
           </div>
 
           <!-- Quick links -->
           <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
-            <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-4">Explore</p>
+            <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-4">{{ t('dashboard.exploreLabel') }}</p>
             <div class="space-y-1">
               <RouterLink to="/learn" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-gray-50 text-gray-700 hover:text-[#0B3D2E] transition-colors group">
                 <div class="w-8 h-8 rounded-lg bg-[#0B3D2E]/10 flex items-center justify-center group-hover:bg-[#0B3D2E]/20 transition-colors">
-                  <svg class="w-4 h-4 text-[#0B3D2E]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg class="w-4 h-4 text-[#0B3D2E]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
                   </svg>
                 </div>
-                <span class="text-sm font-medium">Browse Curriculum</span>
+                <span class="text-sm font-medium">{{ t('dashboard.browseCurriculum') }}</span>
               </RouterLink>
               <RouterLink to="/library" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-gray-50 text-gray-700 hover:text-[#0B3D2E] transition-colors group">
                 <div class="w-8 h-8 rounded-lg bg-purple-50 flex items-center justify-center group-hover:bg-purple-100 transition-colors">
-                  <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z"/>
                   </svg>
                 </div>
-                <span class="text-sm font-medium">Open Library</span>
+                <span class="text-sm font-medium">{{ t('dashboard.openLibrary') }}</span>
               </RouterLink>
               <RouterLink to="/videos" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-gray-50 text-gray-700 hover:text-[#0B3D2E] transition-colors group">
                 <div class="w-8 h-8 rounded-lg bg-red-50 flex items-center justify-center group-hover:bg-red-100 transition-colors">
-                  <svg class="w-4 h-4 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg class="w-4 h-4 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.723v6.554a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
                   </svg>
                 </div>
-                <span class="text-sm font-medium">Watch Videos</span>
+                <span class="text-sm font-medium">{{ t('dashboard.watchVideos') }}</span>
               </RouterLink>
             </div>
           </div>

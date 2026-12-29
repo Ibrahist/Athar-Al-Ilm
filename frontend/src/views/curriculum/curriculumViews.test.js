@@ -1,0 +1,148 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { reactive } from 'vue'
+import { mount, flushPromises } from '@vue/test-utils'
+import { createI18n } from 'vue-i18n'
+import { createPinia, setActivePinia } from 'pinia'
+import en from '@/i18n/en.json'
+import TrackView from './TrackView.vue'
+import SubjectView from './SubjectView.vue'
+
+const { mockCurriculum, mockProgressApi, mockAuth } = vi.hoisted(() => ({
+  mockCurriculum: {},
+  mockProgressApi: {},
+  mockAuth: { isLoggedIn: true },
+}))
+
+const mockRoute = reactive({ params: {}, query: {}, fullPath: '/learn' })
+
+vi.mock('vue-router', () => ({
+  useRoute: () => mockRoute,
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+}))
+vi.mock('@/api/curriculum', () => ({ curriculumApi: mockCurriculum }))
+vi.mock('@/api/progress', () => ({ progressApi: mockProgressApi }))
+vi.mock('@/stores/auth', () => ({ useAuthStore: () => mockAuth }))
+vi.mock('@/stores/features', () => ({ useFeaturesStore: () => ({ isEnabled: () => false }) }))
+vi.mock('@/composables/useSeo', () => ({ useSeo: () => {}, SEO_ORIGIN: 'https://example.test' }))
+
+function deferred() {
+  let resolve
+  const promise = new Promise((res) => { resolve = res })
+  return { promise, resolve }
+}
+
+const mounted = []
+
+function mountView(View, params) {
+  mockRoute.params = params
+  const wrapper = mount(View, {
+    global: {
+      plugins: [createI18n({ legacy: false, locale: 'en', messages: { en } })],
+      stubs: {
+        RouterLink: { name: 'RouterLinkStub', props: ['to'], template: '<a><slot /></a>' },
+        TrackLanguages: true,
+        EnrollLanguageModal: true,
+      },
+      mocks: { $route: mockRoute },
+    },
+  })
+  mounted.push(wrapper)
+  return wrapper
+}
+
+afterEach(() => {
+  while (mounted.length) mounted.pop().unmount()
+})
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+  mockAuth.isLoggedIn = true
+  mockRoute.params = {}
+  for (const k of Object.keys(mockCurriculum)) delete mockCurriculum[k]
+  for (const k of Object.keys(mockProgressApi)) delete mockProgressApi[k]
+  Object.assign(mockCurriculum, {
+    getTrack: vi.fn(async (slug) => ({ slug, title: `Track ${slug}`, description: '', subjects: [] })),
+    getSubject: vi.fn(async (slug) => ({ slug, title: `Subject ${slug}`, track_slug: 'track-a', track_title: 'Track A', lessons: [] })),
+    getLanguages: vi.fn().mockResolvedValue([]),
+  })
+  Object.assign(mockProgressApi, {
+    getProgress: vi.fn().mockResolvedValue({
+      completed_lessons: [], total_lessons_completed: 0, enrolled_tracks: [], track_languages: { 'track-a': 'sw' },
+    }),
+    getTrackProgress: vi.fn().mockResolvedValue({ subjects: [] }),
+    getTracksProgress: vi.fn().mockResolvedValue({}),
+    enrollTrack: vi.fn().mockResolvedValue({ language: 'sw' }),
+  })
+})
+
+describe('TrackView', () => {
+  it('drops a slow response for the previous track when the route changes', async () => {
+    const slow = deferred()
+    mockCurriculum.getTrack.mockImplementation((slug) => (
+      slug === 'track-a' ? slow.promise : Promise.resolve({ slug, title: 'Track B', subjects: [] })
+    ))
+    const wrapper = mountView(TrackView, { trackSlug: 'track-a' })
+    await flushPromises()
+
+    mockRoute.params = { trackSlug: 'track-b' }
+    await flushPromises()
+    expect(wrapper.text()).toContain('Track B')
+
+    slow.resolve({ slug: 'track-a', title: 'Track A', subjects: [] })
+    await flushPromises()
+    expect(wrapper.text()).toContain('Track B')
+    expect(wrapper.text()).not.toContain('Track A')
+  })
+
+  it('shows an enroll error with a retry button instead of failing silently', async () => {
+    mockProgressApi.enrollTrack.mockRejectedValueOnce(new Error('boom'))
+    const wrapper = mountView(TrackView, { trackSlug: 'track-a' })
+    await flushPromises()
+
+    await wrapper.findAll('button').find(b => b.text() === 'Enroll in Track').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[role="alert"]').text()).toContain('Could not enroll in this track')
+    expect(wrapper.findAll('button').some(b => b.text() === 'Try again')).toBe(true)
+  })
+
+  it('enrolls without a language argument so the saved track language is kept', async () => {
+    const wrapper = mountView(TrackView, { trackSlug: 'track-a' })
+    await flushPromises()
+
+    await wrapper.findAll('button').find(b => b.text() === 'Enroll in Track').trigger('click')
+    await flushPromises()
+
+    expect(mockProgressApi.enrollTrack).toHaveBeenCalledWith('track-a', 'sw')
+  })
+})
+
+describe('SubjectView', () => {
+  it('links back to the real track slug from the subject payload', async () => {
+    const wrapper = mountView(SubjectView, { trackSlug: '_', subjectSlug: 'subject-1' })
+    await flushPromises()
+
+    const links = wrapper.findAllComponents({ name: 'RouterLinkStub' }).map(c => c.props('to'))
+    expect(links).toContainEqual({ name: 'track', params: { trackSlug: 'track-a' } })
+    expect(links.some(to => to?.params?.trackSlug === '_')).toBe(false)
+  })
+
+  it('drops a slow response for the previous subject when the route changes', async () => {
+    const slow = deferred()
+    mockCurriculum.getSubject.mockImplementation((slug) => (
+      slug === 'subject-1' ? slow.promise : Promise.resolve({ slug, title: 'Subject Two', track_slug: 'track-a', lessons: [] })
+    ))
+    const wrapper = mountView(SubjectView, { trackSlug: 'track-a', subjectSlug: 'subject-1' })
+    await flushPromises()
+
+    mockRoute.params = { trackSlug: 'track-a', subjectSlug: 'subject-2' }
+    await flushPromises()
+    expect(wrapper.text()).toContain('Subject Two')
+
+    slow.resolve({ slug: 'subject-1', title: 'Subject One', track_slug: 'track-a', lessons: [] })
+    await flushPromises()
+    expect(wrapper.text()).toContain('Subject Two')
+    expect(wrapper.text()).not.toContain('Subject One')
+  })
+})
