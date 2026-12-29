@@ -1,4 +1,5 @@
 import { useAuthStore } from '@/stores/auth'
+import { isStandalonePwa, pwaStartTarget } from '@/auth/pwaLaunch'
 
 // vite-ssg creates the router (and chooses history mode) itself, so this module
 // only exports the route table + a guard installer. See main.js.
@@ -206,6 +207,13 @@ export function setupRouterGuards(router) {
   router.beforeEach(async (to, _from, next) => {
     if (import.meta.env.SSR) return next()
     const auth = useAuthStore()
+
+    // Installed PWA opening on the home page goes straight to learning or login.
+    // Deep links (e.g. a shared Quran link) are left alone.
+    if (!_from.name && isStandalonePwa()) {
+      const target = pwaStartTarget(to.path, auth.isLoggedIn)
+      if (target) return next(target)
+    }
 
     // On a hard load/refresh the token exists but the profile (and its sections)
     // isn't fetched yet — load it before deciding, so admin refreshes and

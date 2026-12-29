@@ -227,7 +227,9 @@
       "label": "Reading view",
       "cards": "Ayah cards",
       "mushaf": "Mushaf"
-    }
+    },
+    "fullScreen": "Full screen",
+    "exitFullScreen": "Exit full screen"
   },
   "home": {
     "verseTranslation": "\"And say: My Lord, increase me in knowledge.\" — Quran 20:114",

@@ -227,7 +227,9 @@
       "label": "Mtazamo",
       "cards": "Kadi za aya",
       "mushaf": "Mushaf"
-    }
+    },
+    "fullScreen": "Skrini nzima",
+    "exitFullScreen": "Ondoka skrini nzima"
   },
   "home": {
     "verseTranslation": "\"Na sema: Ee Mola wangu, niongezee elimu.\" — Qurani 20:114",
