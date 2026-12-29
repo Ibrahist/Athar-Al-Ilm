@@ -72,6 +72,21 @@ class TrackDetailView(APIView):
         return Response(TrackDetailSerializer(track, context={'request': request}).data)
 
 
+def _audio_context(user, track):
+    """Lesson audio gate for the subject list, mirroring LessonDetailView:
+    anonymous -> 'login', signed in but not enrolled -> 'enroll'."""
+    if not (user and user.is_authenticated):
+        return {'audio_access': 'login'}
+    from apps.progress.models import UserProgress
+    up = UserProgress.objects(user=user).first()
+    if not (up and track.slug in (up.enrolled_tracks or [])):
+        return {'audio_access': 'enroll'}
+    return {
+        'audio_access': 'ok',
+        'track_language': (up.track_languages or {}).get(track.slug, ''),
+    }
+
+
 class SubjectDetailView(APIView):
     permission_classes = [AllowAny]
 
@@ -80,7 +95,7 @@ class SubjectDetailView(APIView):
         subject = Subject.objects(slug=slug, is_published=True).first()
         if not subject or not (subject.track and subject.track.is_visible_to(request.user)):
             return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
-        return Response(SubjectDetailSerializer(subject).data)
+        return Response(SubjectDetailSerializer(subject, context=_audio_context(request.user, subject.track)).data)
 
 
 # ── Admin: list all content (incl. drafts) ───────────────────────────────────

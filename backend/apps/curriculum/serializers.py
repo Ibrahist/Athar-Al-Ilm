@@ -127,9 +127,13 @@ class SubjectDetailSerializer(SubjectListSerializer):
     track_slug = serializers.SerializerMethodField()
     is_beta = serializers.SerializerMethodField()
     lessons = serializers.SerializerMethodField()
+    audio_access = serializers.SerializerMethodField()
     meta_title = serializers.CharField(default='')
     meta_description = serializers.CharField(default='')
     og_image = serializers.CharField(default='')
+
+    def get_audio_access(self, obj):
+        return self.context.get('audio_access', 'login')
 
     def get_track_id(self, obj):
         return str(obj.track.id)
@@ -146,5 +150,41 @@ class SubjectDetailSerializer(SubjectListSerializer):
     def get_lessons(self, obj):
         from apps.lessons.serializers import LessonListSerializer
         from apps.lessons.models import Lesson
-        lessons = Lesson.objects(subject=obj, status='published').order_by('order')
-        return LessonListSerializer(lessons, many=True).data
+        lessons = list(Lesson.objects(subject=obj, status='published').order_by('order'))
+        rows = LessonListSerializer(lessons, many=True).data
+        access = self.context.get('audio_access', 'login')
+        track_language = self.context.get('track_language', '')
+        out = []
+        for lesson, row in zip(lessons, rows):
+            out.append({**row, 'audio': _lesson_audio(lesson, access, track_language)})
+        return out
+
+
+def _lesson_audio(lesson, access, track_language):
+    """First audio block of the lesson, mirroring LessonDetailView's gate:
+    only enrolled learners get audio. Uses the learner's preferred translation
+    the same way the lesson page does."""
+    if access != 'ok':
+        return None
+    blocks = lesson.content_blocks
+    translation = (lesson.translations or {}).get(track_language) if track_language else None
+    if translation is not None:
+        blocks = [
+            {'type': b.get('type'), 'order': b.get('order', 0), 'body': b.get('body') or {}}
+            for b in translation.get('content_blocks', [])
+        ]
+    else:
+        blocks = [{'type': b.type, 'order': b.order, 'body': b.body or {}} for b in blocks]
+    for block in sorted(blocks, key=lambda b: b['order'] or 0):
+        if block['type'] != 'audio':
+            continue
+        body = block['body']
+        url = body.get('url')
+        if not url:
+            continue
+        return {
+            'url': url,
+            'speaker': body.get('speaker') or '',
+            'caption': body.get('caption') or '',
+        }
+    return None
