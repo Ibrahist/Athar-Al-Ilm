@@ -1878,8 +1878,13 @@ async function loadInfo() {
   }
 }
 
+let ayahRequest = 0
+
 async function loadAyahs() {
-  if (!selectedChapter.value) return
+  const chapter = selectedChapter.value
+  if (!chapter) return
+  const request = ++ayahRequest
+  const isCurrent = () => request === ayahRequest && selectedChapter.value === chapter
   stopAudio()
   chapterTiming.value = null
   tafsirMap.value = {}
@@ -1887,13 +1892,14 @@ async function loadAyahs() {
   ayahError.value = ''
   try {
     const requests = [
-      quranApi.getChapter(QURAN_EDITIONS.ar.id, selectedChapter.value),
+      quranApi.getChapter(QURAN_EDITIONS.ar.id, chapter),
     ]
     if (showTranslation.value) {
       const edition = QURAN_EDITIONS[translationLang.value] || QURAN_EDITIONS.en
-      requests.push(quranApi.getChapter(edition.id, selectedChapter.value))
+      requests.push(quranApi.getChapter(edition.id, chapter))
     }
     const [ar, tr] = await Promise.all(requests)
+    if (!isCurrent()) return
     arabicMap.value = chapterToMap(ar)
     translationMap.value = tr ? chapterToMap(tr) : {}
 
@@ -1905,19 +1911,21 @@ async function loadAyahs() {
     pendingScrollVerse.value = null
     if (scrollTo) {
       await nextTick()
+      if (!isCurrent()) return
       scrollToVerse(scrollTo)
-      savePosition(selectedChapter.value, scrollTo)
+      savePosition(chapter, scrollTo)
       if (modes.tafsir) loadTafsir(scrollTo)
     } else {
-      savePosition(selectedChapter.value, 1)
+      savePosition(chapter, 1)
       if (modes.tafsir) loadTafsir(1)
     }
   } catch {
+    if (!isCurrent()) return
     ayahError.value = t('quran.loadError')
     arabicMap.value = {}
     translationMap.value = {}
   } finally {
-    ayahLoading.value = false
+    if (request === ayahRequest) ayahLoading.value = false
   }
 }
 
