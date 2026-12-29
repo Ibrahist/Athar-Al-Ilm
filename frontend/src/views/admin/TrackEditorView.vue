@@ -26,7 +26,7 @@
         </div>
         <button
           type="button"
-          :disabled="saving"
+          :disabled="saving || !!loadError"
           @click="save"
           class="bg-[#0B3D2E] hover:bg-[#1a3ba8] disabled:opacity-60 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
         >
@@ -48,6 +48,21 @@
       <div class="lg:col-span-2 bg-gray-100 rounded-2xl h-64" />
       <div class="bg-gray-100 rounded-2xl h-48" />
     </div>
+
+    <EmptyState
+      v-else-if="loadError"
+      title="Nothing to edit here"
+      :description="loadError"
+    >
+      <template #action>
+        <RouterLink
+          to="/admin"
+          class="inline-flex items-center justify-center min-h-11 px-4 rounded-xl bg-[#0B3D2E] text-white text-sm font-semibold"
+        >
+          Back to admin
+        </RouterLink>
+      </template>
+    </EmptyState>
 
     <form v-else @submit.prevent="save">
       <div v-if="apiError" class="mb-6 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm">
@@ -290,6 +305,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { adminApi } from '@/api/admin'
 import { useFeaturesStore } from '@/stores/features'
 import { useFieldErrors } from '@/composables/useFieldErrors'
+import EmptyState from '@/components/common/EmptyState.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -304,6 +320,8 @@ const form = ref({
   meta_title: '', meta_description: '', og_image: '',
 })
 const loadingTrack = ref(false)
+const loadError = ref('')
+const storedSlug = ref(route.params.slug || '')
 const saving = ref(false)
 const saved = ref(false)
 const apiError = ref('')
@@ -395,7 +413,15 @@ function regenerateSlug() {
   slugWasEdited = false
 }
 
+function adoptSlug(newSlug) {
+  const next = (newSlug || '').trim()
+  if (!next || next === storedSlug.value) return
+  storedSlug.value = next
+  router.replace({ name: 'admin-track-edit', params: { slug: next } })
+}
+
 async function save() {
+  if (loadError.value) return
   apiError.value = ''
   clearAll()
   validateTitle()
@@ -405,7 +431,8 @@ async function save() {
   saving.value = true
   try {
     if (isEdit.value) {
-      await adminApi.updateTrack(route.params.slug, { ...form.value })
+      await adminApi.updateTrack(storedSlug.value, { ...form.value })
+      adoptSlug(form.value.slug)
       saved.value = true
       setTimeout(() => { saved.value = false }, 2500)
     } else {
@@ -413,7 +440,7 @@ async function save() {
       slugWasEdited = true
       saved.value = true
       setTimeout(() => { saved.value = false }, 2500)
-      if (created?.slug) router.replace({ name: 'admin-track-edit', params: { slug: created.slug } })
+      adoptSlug(created?.slug)
     }
   } catch (e) {
     const data = e.response?.data
@@ -431,7 +458,7 @@ onMounted(async () => {
   if (!isEdit.value) return
   loadingTrack.value = true
   try {
-    const data = await adminApi.getTrack(route.params.slug)
+    const data = await adminApi.getTrack(storedSlug.value)
     form.value = {
       title: data.title,
       slug: data.slug,
@@ -454,6 +481,10 @@ onMounted(async () => {
         users.forEach(u => { userCache[u.id] = u })
       } catch { /* labels just show as … */ }
     }
+  } catch (e) {
+    loadError.value = e.response?.status === 404
+      ? 'Track not found.'
+      : 'Could not load this track. Refresh the page and try again.'
   } finally {
     loadingTrack.value = false
   }
