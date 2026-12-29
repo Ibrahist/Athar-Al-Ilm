@@ -51,6 +51,8 @@
       <button
         v-for="cat in categoryTabs"
         :key="cat.slug"
+        type="button"
+        :aria-pressed="activeCategory === cat.slug ? 'true' : 'false'"
         @click="activeCategory = cat.slug"
         :class="activeCategory === cat.slug
           ? 'bg-emerald-700 text-white border-emerald-700'
@@ -72,6 +74,7 @@
     <div v-if="activeCategory !== 'all' && levelOptions.length" class="mb-4">
       <select
         v-model="activeLevel"
+        :aria-label="t('curriculum.levelLabel')"
         class="text-sm bg-white border border-gray-200 rounded-xl px-3 py-2.5
                focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400
                text-gray-700 cursor-pointer transition-all"
@@ -87,7 +90,7 @@
       <!-- Search input -->
       <div class="relative flex-1">
         <span class="absolute left-3 rtl:left-auto rtl:right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-          <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0"/>
           </svg>
@@ -95,18 +98,21 @@
         <input
           v-model="searchQuery"
           type="search"
+          :aria-label="t('curriculum.searchLabel')"
           :placeholder="t('curriculum.searchPlaceholder')"
           class="w-full pl-9 pr-9 py-2.5 text-sm bg-white border border-gray-200 rounded-xl
                  focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400
-                 placeholder-gray-400 transition-all"
+                 placeholder-gray-500 transition-all"
         />
         <button
           v-if="searchQuery"
+          type="button"
+          :aria-label="t('curriculum.clearSearch')"
           @click="searchQuery = ''"
-          class="absolute right-3 rtl:right-auto rtl:left-3 top-1/2 -translate-y-1/2
-                 text-gray-400 hover:text-gray-600 transition-colors"
+          class="absolute right-3 rtl:right-auto rtl:left-3 top-1/2 -translate-y-1/2 min-h-11 min-w-11 flex items-center justify-center
+                 text-gray-500 hover:text-gray-600 transition-colors"
         >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
           </svg>
         </button>
@@ -116,6 +122,7 @@
       <div class="flex items-center gap-2 shrink-0">
         <select
           v-model="sortOrder"
+          :aria-label="t('curriculum.sortLabel')"
           class="text-sm bg-white border border-gray-200 rounded-xl px-3 py-2.5
                  focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400
                  text-gray-700 cursor-pointer transition-all"
@@ -132,7 +139,7 @@
 
             :aria-label="t('curriculum.viewIcon')"
             :aria-pressed="viewMode === 'icon' ? 'true' : 'false'"
-            :class="viewMode === 'icon' ? 'bg-white text-gray-800 shadow-sm' : 'text-gray-400 hover:text-gray-600'"
+            :class="viewMode === 'icon' ? 'bg-white text-gray-800 shadow-sm' : 'text-gray-500 hover:text-gray-600'"
             class="w-11 h-11 inline-flex items-center justify-center rounded-lg transition-all"
           >
             <!-- 2×2 grid (icon view) -->
@@ -148,7 +155,7 @@
 
             :aria-label="t('curriculum.viewCard')"
             :aria-pressed="viewMode === 'card' ? 'true' : 'false'"
-            :class="viewMode === 'card' ? 'bg-white text-gray-800 shadow-sm' : 'text-gray-400 hover:text-gray-600'"
+            :class="viewMode === 'card' ? 'bg-white text-gray-800 shadow-sm' : 'text-gray-500 hover:text-gray-600'"
             class="w-11 h-11 inline-flex items-center justify-center rounded-lg transition-all"
           >
             <!-- Card with image header (card view) -->
@@ -168,6 +175,8 @@
       <button
         v-for="f in filterOptions"
         :key="f.value"
+        type="button"
+        :aria-pressed="filterMode === f.value ? 'true' : 'false'"
         @click="filterMode = f.value"
         :class="filterMode === f.value
           ? 'bg-emerald-700 text-white border-emerald-700'
