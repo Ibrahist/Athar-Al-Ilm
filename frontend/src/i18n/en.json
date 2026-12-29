@@ -440,7 +440,7 @@
     "loadError": "Could not load subject.",
     "progressLabel": "Your Progress",
     "lessonsCompleted": "completed",
-    "percentComplete": "complete",
+    "progressOf": "{done} of {total} lessons",
     "statusCompleted": "Completed",
     "statusInProgress": "In Progress",
     "playAll": "Play all",
