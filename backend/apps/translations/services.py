@@ -26,10 +26,11 @@ class GeminiError(Exception):
 
 # Per block type: which keys inside `body` hold translatable text. Quiz `options`
 # (a list) are handled separately. Anything not listed here is preserved as-is.
+# Verse and hadith blocks are deliberately absent: their text is religious source
+# material (docs/ENGINEERING_CONTRACTS.md C-SRC) and must never be sent to the AI,
+# so their original body is kept in every translation.
 TRANSLATABLE_BLOCK_FIELDS = {
     'text':   ['text'],
-    'verse':  ['translation'],
-    'hadith': ['text', 'source', 'narrator'],
     'image':  ['caption'],
     'video':  ['caption'],
     'audio':  ['caption', 'speaker'],

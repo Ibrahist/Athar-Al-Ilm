@@ -7,7 +7,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.common.cache import cache_anonymous_get
+from apps.common.cache import bump_content_generation, cache_anonymous_get
 from apps.common.permissions import section_required
 from .models import TranslationSettings, Language
 
@@ -121,4 +121,6 @@ class TranslationSettingsView(APIView):
 
         s.updated_at = datetime.now(timezone.utc)
         s.save()
+        # The offered-language list is embedded in cached public responses.
+        bump_content_generation()
         return Response(_settings_payload(s))

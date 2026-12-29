@@ -1,4 +1,3 @@
-import re
 from datetime import datetime, timezone
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -7,27 +6,59 @@ from rest_framework.permissions import AllowAny
 
 from apps.common.cache import cache_anonymous_get
 from apps.common.permissions import section_required
+from apps.curriculum.fields import _new_slug, _is_valid_slug, _required_text, _whole_number
 from apps.curriculum.models import Subject
+from apps.curriculum.slug_migration import migrate_lesson_slug
 from apps.curriculum.visibility import lesson_is_visible_to
-from config.redirects import record_slug_redirect
+from config.redirects import record_slug_redirect, clear_slug_redirect
 from .models import Lesson, ContentBlock, LessonView
 from .serializers import LessonDetailSerializer, LessonListSerializer
 
-BLOCK_TYPES = ('text', 'verse', 'hadith', 'image', 'video', 'quiz')
+BLOCK_TYPES = ('text', 'verse', 'hadith', 'image', 'video', 'audio', 'quiz')
 
 
-def _slugify(text):
-    return re.sub(r'[^a-z0-9]+', '-', text.lower()).strip('-')
+def _content_fingerprint(lesson):
+    """What a translation copies from the original. A change here makes the
+    existing translations outdated; edits to status, order or slug do not."""
+    return (
+        lesson.title, lesson.summary, lesson.meta_title, lesson.meta_description,
+        [(b.type, b.order, dict(b.body or {})) for b in lesson.content_blocks],
+    )
+
+
+def _block_body_error(block_type, body):
+    if block_type == 'quiz':
+        options = body.get('options')
+        if not isinstance(options, list):
+            return 'quiz "options" must be a list.'
+        correct = body.get('correct')
+        if isinstance(correct, bool) or not isinstance(correct, int) or not 0 <= correct < len(options):
+            return 'quiz "correct" must be an index into "options".'
+    return None
 
 
 def _normalize_blocks(raw_list):
     """Validate incoming content blocks; returns (list_of_dicts, error_message)."""
+    if raw_list is None:
+        raw_list = []
+    if not isinstance(raw_list, list):
+        return None, 'content_blocks must be a list.'
     blocks = []
-    for i, raw in enumerate(raw_list or []):
-        block_type = (raw.get('type') or '')
-        if block_type not in BLOCK_TYPES:
+    for i, raw in enumerate(raw_list):
+        if not isinstance(raw, dict):
+            return None, f'Block at index {i} must be an object.'
+        block_type = raw.get('type') or ''
+        if not isinstance(block_type, str) or block_type not in BLOCK_TYPES:
             return None, f'Invalid block type "{block_type}" at index {i}.'
-        blocks.append({'type': block_type, 'order': i, 'body': raw.get('body', {}) or {}})
+        body = raw.get('body')
+        if body is None:
+            body = {}
+        if not isinstance(body, dict):
+            return None, f'Block body at index {i} must be an object.'
+        error = _block_body_error(block_type, body)
+        if error:
+            return None, f'Block at index {i}: {error}'
+        blocks.append({'type': block_type, 'order': i, 'body': body})
     return blocks, None
 
 
@@ -122,8 +153,8 @@ class AdminLessonListView(APIView):
         return Response(AdminLessonListSerializer(lessons, many=True).data)
 
     def post(self, request):
-        subject_slug = (request.data.get('subject_slug') or '').strip()
-        title = (request.data.get('title') or '').strip()
+        subject_slug = _required_text(request.data.get('subject_slug'))
+        title = _required_text(request.data.get('title'))
         if not subject_slug or not title:
             return Response({'detail': 'subject_slug and title are required.'}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -131,9 +162,18 @@ class AdminLessonListView(APIView):
         if not subject:
             return Response({'subject_slug': 'Subject not found.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        slug = (request.data.get('slug') or _slugify(title)).strip()
+        slug = _new_slug(request.data.get('slug'), title)
+        if not slug:
+            return Response({'slug': 'Use lowercase letters, digits, dots and hyphens.'}, status=status.HTTP_400_BAD_REQUEST)
         if Lesson.objects(slug=slug).first():
             return Response({'slug': 'A lesson with this slug already exists.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        order = _whole_number(request.data.get('order', 0))
+        if order is None:
+            return Response({'order': 'Must be a whole number.'}, status=status.HTTP_400_BAD_REQUEST)
+        estimated_minutes = _whole_number(request.data.get('estimated_minutes', 0))
+        if estimated_minutes is None:
+            return Response({'estimated_minutes': 'Must be a whole number.'}, status=status.HTTP_400_BAD_REQUEST)
 
         raw_status = request.data.get('status', 'draft')
         lesson_status = raw_status if raw_status in ('draft', 'published') else 'draft'
@@ -148,8 +188,8 @@ class AdminLessonListView(APIView):
             title=title,
             slug=slug,
             summary=request.data.get('summary', ''),
-            order=int(request.data.get('order', 0)),
-            estimated_minutes=int(request.data.get('estimated_minutes', 0)),
+            order=order,
+            estimated_minutes=estimated_minutes,
             status=lesson_status,
             content_blocks=blocks,
             meta_title=request.data.get('meta_title', ''),
@@ -159,6 +199,7 @@ class AdminLessonListView(APIView):
             updated_at=datetime.now(timezone.utc),
         )
         lesson.save()
+        clear_slug_redirect(f'/lesson/{slug}')
         return Response(AdminLessonSerializer(lesson).data, status=status.HTTP_201_CREATED)
 
 
@@ -176,20 +217,37 @@ class AdminLessonDetailView(APIView):
         if not lesson:
             return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
 
-        for field in ('title', 'summary', 'meta_title', 'meta_description', 'og_image'):
+        content_before = _content_fingerprint(lesson)
+        for field in ('summary', 'meta_title', 'meta_description', 'og_image'):
             if field in request.data:
                 setattr(lesson, field, request.data[field])
+        if 'title' in request.data:
+            title = _required_text(request.data['title'])
+            if not title:
+                return Response({'title': 'This field is required.'}, status=status.HTTP_400_BAD_REQUEST)
+            lesson.title = title
         if 'estimated_minutes' in request.data:
-            lesson.estimated_minutes = int(request.data['estimated_minutes'])
+            estimated_minutes = _whole_number(request.data['estimated_minutes'])
+            if estimated_minutes is None:
+                return Response({'estimated_minutes': 'Must be a whole number.'}, status=status.HTTP_400_BAD_REQUEST)
+            lesson.estimated_minutes = estimated_minutes
         if 'order' in request.data:
-            lesson.order = int(request.data['order'])
+            order = _whole_number(request.data['order'])
+            if order is None:
+                return Response({'order': 'Must be a whole number.'}, status=status.HTTP_400_BAD_REQUEST)
+            lesson.order = order
         if 'status' in request.data and request.data['status'] in ('draft', 'published'):
             lesson.status = request.data['status']
         old_slug = lesson.slug
         if 'slug' in request.data:
-            new_slug = request.data['slug'].strip()
-            if new_slug != slug and Lesson.objects(slug=new_slug).first():
-                return Response({'slug': 'A lesson with this slug already exists.'}, status=status.HTTP_400_BAD_REQUEST)
+            raw_slug = request.data['slug']
+            new_slug = raw_slug.strip() if isinstance(raw_slug, str) else ''
+            # Only a changed slug is validated: legacy slugs stay editable as-is.
+            if new_slug != slug:
+                if not _is_valid_slug(new_slug):
+                    return Response({'slug': 'Use lowercase letters, digits, dots and hyphens.'}, status=status.HTTP_400_BAD_REQUEST)
+                if Lesson.objects(slug=new_slug).first():
+                    return Response({'slug': 'A lesson with this slug already exists.'}, status=status.HTTP_400_BAD_REQUEST)
             lesson.slug = new_slug
 
         # Replace entire content_blocks list when provided
@@ -201,11 +259,13 @@ class AdminLessonDetailView(APIView):
                 ContentBlock(type=b['type'], order=b['order'], body=b['body']) for b in normalized
             ]
 
-        lesson.updated_at = datetime.now(timezone.utc)
+        if _content_fingerprint(lesson) != content_before:
+            lesson.updated_at = datetime.now(timezone.utc)
         lesson.save()
 
         if lesson.slug != old_slug:
             record_slug_redirect(f'/lesson/{old_slug}', f'/lesson/{lesson.slug}')
+            migrate_lesson_slug(old_slug, lesson.slug)
 
         return Response(AdminLessonSerializer(lesson).data)
 

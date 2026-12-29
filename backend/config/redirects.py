@@ -35,6 +35,11 @@ def record_slug_redirect(old_path, new_path):
         SlugRedirect(old_path=old_path, new_path=new_path).save()
 
 
+def clear_slug_redirect(path):
+    """Drop a redirect whose old address is live content again."""
+    SlugRedirect.objects(old_path=path).delete()
+
+
 @require_GET
 def resolve_redirect(request):
     """Called by nginx (frontend/nginx.frontend.conf's `@redirect_check`) for

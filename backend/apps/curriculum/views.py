@@ -1,4 +1,3 @@
-import re
 from datetime import datetime, timezone
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -8,16 +7,15 @@ from rest_framework.permissions import AllowAny
 from apps.common.cache import cache_anonymous_get
 from apps.common.permissions import section_required
 from apps.features.service import feature_enabled
-from config.redirects import record_slug_redirect
+from apps.lessons.models import Lesson
+from config.redirects import record_slug_redirect, clear_slug_redirect
+from .fields import _slugify, _is_valid_slug, _new_slug, _required_text, _whole_number, _audience
 from .models import Track, Subject, Category, Level, LearnPageSettings
 from .serializers import (
     TrackSerializer, TrackDetailSerializer,
     SubjectListSerializer, SubjectDetailSerializer,
 )
-
-
-def _slugify(text):
-    return re.sub(r'[^a-z0-9]+', '-', text.lower()).strip('-')
+from .slug_migration import migrate_track_slug, migrate_subject_slug
 
 
 def _category_row(c):
@@ -95,13 +93,22 @@ class AdminTrackListView(APIView):
         return Response(TrackSerializer(tracks, many=True, context={'admin': True}).data)
 
     def post(self, request):
-        title = (request.data.get('title') or '').strip()
+        title = _required_text(request.data.get('title'))
         if not title:
             return Response({'title': 'This field is required.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        slug = (request.data.get('slug') or _slugify(title)).strip()
+        slug = _new_slug(request.data.get('slug'), title)
+        if not slug:
+            return Response({'slug': 'Use lowercase letters, digits, dots and hyphens.'}, status=status.HTTP_400_BAD_REQUEST)
         if Track.objects(slug=slug).first():
             return Response({'slug': 'A track with this slug already exists.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        order = _whole_number(request.data.get('order', 0))
+        if order is None:
+            return Response({'order': 'Must be a whole number.'}, status=status.HTTP_400_BAD_REQUEST)
+        audience = _audience(request.data.get('audience'))
+        if audience is None:
+            return Response({'audience': 'Must be "all" or "selected".'}, status=status.HTTP_400_BAD_REQUEST)
 
         category = None
         category_slug = (request.data.get('category_slug') or '').strip()
@@ -118,11 +125,11 @@ class AdminTrackListView(APIView):
             slug=slug,
             description=request.data.get('description', ''),
             thumbnail_url=request.data.get('thumbnail_url', ''),
-            order=int(request.data.get('order', 0)),
+            order=order,
             is_published=False,
             category=category,
             level_slug=level_slug,
-            audience=(request.data.get('audience') or 'all').strip(),
+            audience=audience,
             allowed_user_ids=request.data.get('allowed_user_ids') or [],
             meta_title=request.data.get('meta_title', ''),
             meta_description=request.data.get('meta_description', ''),
@@ -131,6 +138,7 @@ class AdminTrackListView(APIView):
             updated_at=datetime.now(timezone.utc),
         )
         track.save()
+        clear_slug_redirect(f'/learn/{slug}')
         return Response(TrackSerializer(track, context={'admin': True}).data, status=status.HTTP_201_CREATED)
 
 
@@ -148,11 +156,19 @@ class AdminTrackDetailView(APIView):
         if not track:
             return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
 
-        for field in ('title', 'description', 'thumbnail_url', 'meta_title', 'meta_description', 'og_image'):
+        for field in ('description', 'thumbnail_url', 'meta_title', 'meta_description', 'og_image'):
             if field in request.data:
                 setattr(track, field, request.data[field])
+        if 'title' in request.data:
+            title = _required_text(request.data['title'])
+            if not title:
+                return Response({'title': 'This field is required.'}, status=status.HTTP_400_BAD_REQUEST)
+            track.title = title
         if 'order' in request.data:
-            track.order = int(request.data['order'])
+            order = _whole_number(request.data['order'])
+            if order is None:
+                return Response({'order': 'Must be a whole number.'}, status=status.HTTP_400_BAD_REQUEST)
+            track.order = order
         if 'is_published' in request.data:
             track.is_published = bool(request.data['is_published'])
         if 'category_slug' in request.data or 'level_slug' in request.data:
@@ -166,14 +182,22 @@ class AdminTrackDetailView(APIView):
             track.category = category
             track.level_slug = level_slug
         if 'audience' in request.data:
-            track.audience = (request.data.get('audience') or 'all').strip()
+            audience = _audience(request.data.get('audience'))
+            if audience is None:
+                return Response({'audience': 'Must be "all" or "selected".'}, status=status.HTTP_400_BAD_REQUEST)
+            track.audience = audience
         if 'allowed_user_ids' in request.data:
             track.allowed_user_ids = request.data.get('allowed_user_ids') or []
         old_slug = track.slug
         if 'slug' in request.data:
-            new_slug = request.data['slug'].strip()
-            if new_slug != slug and Track.objects(slug=new_slug).first():
-                return Response({'slug': 'A track with this slug already exists.'}, status=status.HTTP_400_BAD_REQUEST)
+            raw_slug = request.data['slug']
+            new_slug = raw_slug.strip() if isinstance(raw_slug, str) else ''
+            # Only a changed slug is validated: legacy slugs stay editable as-is.
+            if new_slug != slug:
+                if not _is_valid_slug(new_slug):
+                    return Response({'slug': 'Use lowercase letters, digits, dots and hyphens.'}, status=status.HTTP_400_BAD_REQUEST)
+                if Track.objects(slug=new_slug).first():
+                    return Response({'slug': 'A track with this slug already exists.'}, status=status.HTTP_400_BAD_REQUEST)
             track.slug = new_slug
 
         track.updated_at = datetime.now(timezone.utc)
@@ -188,6 +212,7 @@ class AdminTrackDetailView(APIView):
                     f'/learn/{old_slug}/{subject.slug}',
                     f'/learn/{track.slug}/{subject.slug}',
                 )
+            migrate_track_slug(old_slug, track.slug)
 
         return Response(TrackSerializer(track, context={'admin': True}).data)
 
@@ -195,6 +220,11 @@ class AdminTrackDetailView(APIView):
         track = Track.objects(slug=slug).first()
         if not track:
             return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
+        if Subject.objects(track=track).count():
+            return Response(
+                {'detail': 'This track still has subjects — delete or move them first.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         track.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -212,8 +242,8 @@ class AdminSubjectListView(APIView):
         return Response(SubjectListSerializer(qs.order_by('order'), many=True, context={'admin': True}).data)
 
     def post(self, request):
-        track_slug = (request.data.get('track_slug') or '').strip()
-        title = (request.data.get('title') or '').strip()
+        track_slug = _required_text(request.data.get('track_slug'))
+        title = _required_text(request.data.get('title'))
         if not track_slug or not title:
             return Response({'detail': 'track_slug and title are required.'}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -221,9 +251,15 @@ class AdminSubjectListView(APIView):
         if not track:
             return Response({'track_slug': 'Track not found.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        slug = (request.data.get('slug') or _slugify(title)).strip()
+        slug = _new_slug(request.data.get('slug'), title)
+        if not slug:
+            return Response({'slug': 'Use lowercase letters, digits, dots and hyphens.'}, status=status.HTTP_400_BAD_REQUEST)
         if Subject.objects(slug=slug).first():
             return Response({'slug': 'A subject with this slug already exists.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        order = _whole_number(request.data.get('order', 0))
+        if order is None:
+            return Response({'order': 'Must be a whole number.'}, status=status.HTTP_400_BAD_REQUEST)
 
         subject = Subject(
             track=track,
@@ -231,7 +267,7 @@ class AdminSubjectListView(APIView):
             slug=slug,
             description=request.data.get('description', ''),
             thumbnail_url=request.data.get('thumbnail_url', ''),
-            order=int(request.data.get('order', 0)),
+            order=order,
             is_published=False,
             meta_title=request.data.get('meta_title', ''),
             meta_description=request.data.get('meta_description', ''),
@@ -240,6 +276,7 @@ class AdminSubjectListView(APIView):
             updated_at=datetime.now(timezone.utc),
         )
         subject.save()
+        clear_slug_redirect(f'/learn/{track.slug}/{slug}')
         return Response(SubjectListSerializer(subject, context={'admin': True}).data, status=status.HTTP_201_CREATED)
 
 
@@ -257,18 +294,31 @@ class AdminSubjectDetailView(APIView):
         if not subject:
             return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
 
-        for field in ('title', 'description', 'thumbnail_url', 'meta_title', 'meta_description', 'og_image'):
+        for field in ('description', 'thumbnail_url', 'meta_title', 'meta_description', 'og_image'):
             if field in request.data:
                 setattr(subject, field, request.data[field])
+        if 'title' in request.data:
+            title = _required_text(request.data['title'])
+            if not title:
+                return Response({'title': 'This field is required.'}, status=status.HTTP_400_BAD_REQUEST)
+            subject.title = title
         if 'order' in request.data:
-            subject.order = int(request.data['order'])
+            order = _whole_number(request.data['order'])
+            if order is None:
+                return Response({'order': 'Must be a whole number.'}, status=status.HTTP_400_BAD_REQUEST)
+            subject.order = order
         if 'is_published' in request.data:
             subject.is_published = bool(request.data['is_published'])
         old_slug = subject.slug
         if 'slug' in request.data:
-            new_slug = request.data['slug'].strip()
-            if new_slug != slug and Subject.objects(slug=new_slug).first():
-                return Response({'slug': 'A subject with this slug already exists.'}, status=status.HTTP_400_BAD_REQUEST)
+            raw_slug = request.data['slug']
+            new_slug = raw_slug.strip() if isinstance(raw_slug, str) else ''
+            # Only a changed slug is validated: legacy slugs stay editable as-is.
+            if new_slug != slug:
+                if not _is_valid_slug(new_slug):
+                    return Response({'slug': 'Use lowercase letters, digits, dots and hyphens.'}, status=status.HTTP_400_BAD_REQUEST)
+                if Subject.objects(slug=new_slug).first():
+                    return Response({'slug': 'A subject with this slug already exists.'}, status=status.HTTP_400_BAD_REQUEST)
             subject.slug = new_slug
 
         subject.updated_at = datetime.now(timezone.utc)
@@ -277,6 +327,7 @@ class AdminSubjectDetailView(APIView):
         if subject.slug != old_slug:
             track_slug = subject.track.slug
             record_slug_redirect(f'/learn/{track_slug}/{old_slug}', f'/learn/{track_slug}/{subject.slug}')
+            migrate_subject_slug(old_slug, subject.slug)
 
         return Response(SubjectListSerializer(subject, context={'admin': True}).data)
 
@@ -284,6 +335,11 @@ class AdminSubjectDetailView(APIView):
         subject = Subject.objects(slug=slug).first()
         if not subject:
             return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
+        if Lesson.objects(subject=subject).count():
+            return Response(
+                {'detail': 'This subject still has lessons — delete or move them first.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         subject.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
