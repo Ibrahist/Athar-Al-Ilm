@@ -70,7 +70,14 @@
               {{ t('quran.dua.openInReader') }}
             </RouterLink>
           </div>
-          <div class="space-y-3" dir="rtl" lang="ar">
+          <p
+            v-if="item.missing"
+            role="alert"
+            class="text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2"
+          >
+            {{ t('quran.dua.verseMissing') }}
+          </p>
+          <div v-else class="space-y-3" dir="rtl" lang="ar">
             <p
               v-for="(line, i) in item.lines"
               :key="i"
@@ -179,7 +186,8 @@ onMounted(async () => {
           translation: pack?.en[v] || '',
         })
       }
-      return { ...item, lines }
+      const missing = lines.some(line => !line.arabic)
+      return { ...item, lines, missing }
     })
   } catch {
     error.value = t('quran.loadError')

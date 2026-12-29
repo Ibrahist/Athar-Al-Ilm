@@ -101,7 +101,8 @@
         "knowledge": "Knowledge",
         "ease": "Ease",
         "trust": "Trust"
-      }
+      },
+      "verseMissing": "This verse could not be loaded from the Quran text source. Open it in the reader instead."
     },
     "experience": {
       "label": "Experience",
