@@ -60,7 +60,7 @@
     </div>
 
     <!-- Toolbar row: search + sort -->
-    <div class="mb-3 flex min-w-0 items-center gap-2">
+    <div class="flex min-w-0 items-center gap-2" :class="hasFilterRow ? 'mb-3' : 'mb-6'">
       <div class="relative min-w-0 flex-1">
         <span class="absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none">
           <i class="pi pi-search text-sm text-gray-500" aria-hidden="true" />
@@ -87,21 +87,46 @@
         </button>
       </div>
 
-      <select
-        v-model="sortOrder"
-        :aria-label="t('curriculum.sortLabel')"
-        class="shrink-0 min-h-11 w-[9.5rem] sm:w-44 text-sm whitespace-nowrap bg-white border border-gray-200 rounded-xl px-3
-               focus:outline-none focus:ring-2 focus:ring-brand/10 focus:border-brand/50
-               text-gray-700 cursor-pointer transition-colors"
-      >
-        <option value="default">{{ t('curriculum.sortDefault') }}</option>
-        <option value="az">{{ t('curriculum.sortAZ') }}</option>
-        <option value="za">{{ t('curriculum.sortZA') }}</option>
-      </select>
+      <div class="relative h-11 w-11 shrink-0 sm:w-44">
+        <span class="pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 peer-focus:border-brand/50 sm:hidden" aria-hidden="true">
+          <i class="pi pi-sort-alt text-sm" />
+        </span>
+        <select
+          v-model="sortOrder"
+          :aria-label="t('curriculum.sortLabel')"
+          class="absolute inset-0 h-11 w-full cursor-pointer whitespace-nowrap rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-700 opacity-0 transition-colors focus:border-brand/50 focus-visible:ring-brand/40 focus:outline-none focus:ring-2 focus:ring-brand/10 sm:opacity-100"
+        >
+          <option value="default">{{ t('curriculum.sortDefault') }}</option>
+          <option value="az">{{ t('curriculum.sortAZ') }}</option>
+          <option value="za">{{ t('curriculum.sortZA') }}</option>
+        </select>
+      </div>
+
+      <!-- View mode toggle -->
+      <div class="shrink-0 flex items-center bg-gray-100 rounded-xl p-1 gap-0.5">
+        <button v-tooltip.top="t('curriculum.viewIcon')"
+          @click="viewMode = 'icon'"
+          :aria-label="t('curriculum.viewIcon')"
+          :aria-pressed="viewMode === 'icon' ? 'true' : 'false'"
+          :class="viewMode === 'icon' ? 'bg-white text-gray-800 shadow-sm' : 'text-gray-500 hover:text-gray-700'"
+          class="w-11 h-11 inline-flex items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+        >
+          <i class="pi pi-th-large text-sm" aria-hidden="true" />
+        </button>
+        <button v-tooltip.top="t('curriculum.viewCard')"
+          @click="viewMode = 'card'"
+          :aria-label="t('curriculum.viewCard')"
+          :aria-pressed="viewMode === 'card' ? 'true' : 'false'"
+          :class="viewMode === 'card' ? 'bg-white text-gray-800 shadow-sm' : 'text-gray-500 hover:text-gray-700'"
+          class="w-11 h-11 inline-flex items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+        >
+          <i class="pi pi-id-card text-sm" aria-hidden="true" />
+        </button>
+      </div>
     </div>
 
-    <!-- Filter row: level + enrolment chips scroll on one line; view toggle stays pinned -->
-    <div class="mb-6 flex min-w-0 items-center gap-2">
+    <!-- Filter row: level + enrolment chips scroll on one line -->
+    <div v-if="hasFilterRow" class="mb-6 flex min-w-0 items-center gap-2">
       <div class="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto whitespace-nowrap py-1 -my-1 px-1 -mx-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <select
           v-if="activeCategory !== 'all' && levelOptions.length"
@@ -132,27 +157,6 @@
         </template>
       </div>
 
-      <!-- View mode toggle -->
-      <div class="shrink-0 flex items-center bg-gray-100 rounded-xl p-1 gap-0.5">
-        <button v-tooltip.top="t('curriculum.viewIcon')"
-          @click="viewMode = 'icon'"
-          :aria-label="t('curriculum.viewIcon')"
-          :aria-pressed="viewMode === 'icon' ? 'true' : 'false'"
-          :class="viewMode === 'icon' ? 'bg-white text-gray-800 shadow-sm' : 'text-gray-500 hover:text-gray-700'"
-          class="w-11 h-11 inline-flex items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
-        >
-          <i class="pi pi-th-large text-sm" aria-hidden="true" />
-        </button>
-        <button v-tooltip.top="t('curriculum.viewCard')"
-          @click="viewMode = 'card'"
-          :aria-label="t('curriculum.viewCard')"
-          :aria-pressed="viewMode === 'card' ? 'true' : 'false'"
-          :class="viewMode === 'card' ? 'bg-white text-gray-800 shadow-sm' : 'text-gray-500 hover:text-gray-700'"
-          class="w-11 h-11 inline-flex items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
-        >
-          <i class="pi pi-id-card text-sm" aria-hidden="true" />
-        </button>
-      </div>
     </div>
 
     <!-- Loading skeleton -->
@@ -378,6 +382,9 @@ const filterOptions = computed(() => [
 
 // Tabs are derived from the tracks actually returned — a category with no
 // published tracks never gets a stray tab, and no separate API call is needed.
+const hasFilterRow = computed(() =>
+  auth.isLoggedIn || (activeCategory.value !== 'all' && levelOptions.value.length > 0))
+
 const categoryTabs = computed(() => {
   const seen = new Map()
   for (const track of tracks.value) {
