@@ -67,6 +67,35 @@ def _get_user(user_id):
         return None
 
 
+def _is_superadmin(user):
+    return getattr(user, 'role', None) == 'admin'
+
+
+def _role_sections(name):
+    """Sections a role name grants, resolved the same way User.get_sections does."""
+    if name == 'admin':
+        return set(SECTIONS)
+    role = Role.objects(name=name).first()
+    if role:
+        return set(role.sections or [])
+    return set(_SYSTEM_ROLE_SECTIONS.get(name, []))
+
+
+def _can_grant(actor, sections):
+    """Only hand out sections the actor holds (superadmin may grant anything)."""
+    return _is_superadmin(actor) or set(sections) <= set(actor.get_sections())
+
+
+def _can_manage_user(actor, target):
+    """Admin accounts are superadmin-only. Other accounts can be managed only if
+    they hold no section the actor lacks (so a Users holder cannot reach a Roles holder)."""
+    if _is_superadmin(actor):
+        return True
+    if target.role == 'admin':
+        return False
+    return set(target.get_sections()) <= set(actor.get_sections())
+
+
 # ── Users ──────────────────────────────────────────────────────────────────
 
 class AdminUserListView(APIView):
@@ -173,11 +202,17 @@ class AdminUserDetailView(APIView):
             return Response({'detail': 'User not found.'}, status=status.HTTP_404_NOT_FOUND)
 
         is_self = str(u.id) == str(request.user.id)
+        if not _can_manage_user(request.user, u):
+            return Response({'detail': 'You cannot modify this account.'}, status=status.HTTP_403_FORBIDDEN)
 
         if 'role' in request.data:
             new_role = (request.data['role'] or '').strip()
             if not _role_is_valid(new_role):
                 return Response({'role': 'Unknown role.'}, status=status.HTTP_400_BAD_REQUEST)
+            if new_role == 'admin' and not _is_superadmin(request.user):
+                return Response({'role': 'Only an admin can assign the admin role.'}, status=status.HTTP_403_FORBIDDEN)
+            if not _can_grant(request.user, _role_sections(new_role)):
+                return Response({'role': 'You cannot assign a role with sections you do not hold.'}, status=status.HTTP_403_FORBIDDEN)
             # Guard: don't strip the last admin's access by reassigning them.
             losing_users = 'users' in u.get_sections() and 'users' not in (
                 list(SECTIONS) if new_role == 'admin' else
@@ -205,6 +240,8 @@ class AdminUserDetailView(APIView):
             return Response({'detail': 'User not found.'}, status=status.HTTP_404_NOT_FOUND)
         if str(u.id) == str(request.user.id):
             return Response({'detail': 'You cannot delete your own account.'}, status=status.HTTP_400_BAD_REQUEST)
+        if not _can_manage_user(request.user, u):
+            return Response({'detail': 'You cannot delete this account.'}, status=status.HTTP_403_FORBIDDEN)
         if 'users' in u.get_sections() and _count_active_section_holders('users', exclude_id=u.id) == 0:
             return Response({'detail': 'Cannot delete the last user with Users access.'}, status=status.HTTP_400_BAD_REQUEST)
         u.delete()
@@ -218,6 +255,8 @@ class AdminUserPasswordView(APIView):
         u = _get_user(user_id)
         if not u:
             return Response({'detail': 'User not found.'}, status=status.HTTP_404_NOT_FOUND)
+        if not _can_manage_user(request.user, u):
+            return Response({'detail': 'You cannot reset this password.'}, status=status.HTTP_403_FORBIDDEN)
         password = request.data.get('password') or ''
         if len(password) < 8:
             return Response({'password': 'Password must be at least 8 characters.'}, status=status.HTTP_400_BAD_REQUEST)
@@ -306,11 +345,14 @@ class RoleListView(APIView):
             return Response({'name': 'Use 2–50 chars: lowercase letters, numbers, hyphen or underscore.'}, status=status.HTTP_400_BAD_REQUEST)
         if name in _SYSTEM_ROLE_SECTIONS or Role.objects(name=name).first():
             return Response({'name': 'A role with this name already exists.'}, status=status.HTTP_400_BAD_REQUEST)
+        requested = _clean_sections(request.data.get('sections'))
+        if not _can_grant(request.user, requested):
+            return Response({'sections': 'You cannot grant sections you do not hold.'}, status=status.HTTP_403_FORBIDDEN)
         role = Role(
             name=name,
             label=(request.data.get('label') or name.capitalize()).strip(),
             description=(request.data.get('description') or '').strip(),
-            sections=_clean_sections(request.data.get('sections')),
+            sections=requested,
             is_system=False,
         )
         role.save()
@@ -332,6 +374,10 @@ class RoleDetailView(APIView):
             return Response({'detail': 'Role not found.'}, status=status.HTTP_404_NOT_FOUND)
         if role.is_system:
             return Response({'detail': 'Built-in roles cannot be edited.'}, status=status.HTTP_403_FORBIDDEN)
+        if not _can_grant(request.user, role.sections or []):
+            return Response({'detail': 'You cannot edit a role that grants sections you do not hold.'}, status=status.HTTP_403_FORBIDDEN)
+        if 'sections' in request.data and not _can_grant(request.user, _clean_sections(request.data['sections'])):
+            return Response({'sections': 'You cannot grant sections you do not hold.'}, status=status.HTTP_403_FORBIDDEN)
         if 'label' in request.data:
             role.label = (request.data['label'] or '').strip()
         if 'description' in request.data:
@@ -347,6 +393,8 @@ class RoleDetailView(APIView):
             return Response({'detail': 'Role not found.'}, status=status.HTTP_404_NOT_FOUND)
         if role.is_system:
             return Response({'detail': 'Built-in roles cannot be deleted.'}, status=status.HTTP_403_FORBIDDEN)
+        if not _can_grant(request.user, role.sections or []):
+            return Response({'detail': 'You cannot delete a role that grants sections you do not hold.'}, status=status.HTTP_403_FORBIDDEN)
         in_use = User.objects(role=role.name).count()
         if in_use:
             return Response(
