@@ -35,21 +35,6 @@
       <ResumeCard />
     </div>
 
-    <RouterLink
-      v-if="lastLesson"
-      :to="{ name: 'lesson', params: { lessonSlug: lastLesson.slug } }"
-      class="mb-6 flex items-center gap-3 rounded-xl border border-brand/15 bg-brand/[0.04] px-4 py-3 transition-colors hover:border-brand/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
-    >
-      <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-white" aria-hidden="true">
-        <i class="pi pi-play text-sm" />
-      </span>
-      <span class="min-w-0">
-        <span class="block text-xs font-semibold uppercase tracking-wide text-brand">{{ t('lesson.continueListening') }}</span>
-        <span class="block truncate text-sm text-gray-800">{{ lastLesson.title }}</span>
-      </span>
-      <span class="ms-auto shrink-0 text-sm tabular-nums text-brand">{{ formatAudioTime(lastLesson.position) }}</span>
-    </RouterLink>
-
     <!-- Category tabs: one scrollable row, never wrapping -->
     <div class="mb-4 flex min-w-0 items-center gap-2 overflow-x-auto whitespace-nowrap py-1 -my-1 px-1 -mx-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       <button
@@ -298,7 +283,6 @@ import TrackLanguages from '@/components/TrackLanguages.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import ProgressBar from '@/components/common/ProgressBar.vue'
 import ResumeCard from '@/components/audio/ResumeCard.vue'
-import { formatAudioTime, loadLastLesson } from '@/utils/lessonAudio'
 import { stripSiteBrand } from '@/utils/stripSiteBrand'
 import { iconForCurriculum } from './curriculumIcons'
 
@@ -379,7 +363,6 @@ useSeo(() => ({
     : undefined,
 }))
 
-const lastLesson = ref(null)
 const viewMode = ref('card')      // 'icon' | 'card' — default to card view
 const searchQuery = ref('')
 const sortOrder = ref('default')  // 'default' | 'az' | 'za'
@@ -491,7 +474,6 @@ function iconFor(track) {
 }
 
 onMounted(async () => {
-  lastLesson.value = loadLastLesson()
   try {
     // The prerendered/cached list is always built anonymously, so a track
     // scoped to specific testers (audience: 'selected') is never in it — a
