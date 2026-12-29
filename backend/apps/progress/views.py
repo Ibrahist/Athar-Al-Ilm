@@ -4,6 +4,8 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
+from mongoengine.errors import NotUniqueError
+from pymongo.errors import DuplicateKeyError
 
 from apps.lessons.models import Lesson
 from apps.curriculum.models import Track, Subject
@@ -15,12 +17,22 @@ from .completion import track_is_complete, track_completion
 logger = logging.getLogger(__name__)
 
 
+def _retry_on_duplicate(write):
+    """Concurrent first writes race on a unique index; the retry finds the winner's row."""
+    try:
+        return write()
+    except (DuplicateKeyError, NotUniqueError):
+        return write()
+
+
 def _get_or_create_user_progress(user):
-    up = UserProgress.objects(user=user).first()
-    if not up:
-        up = UserProgress(user=user, enrolled_tracks=[], updated_at=datetime.now(timezone.utc))
-        up.save()
-    return up
+    now = datetime.now(timezone.utc)
+    return _retry_on_duplicate(lambda: UserProgress.objects(user=user).modify(
+        upsert=True,
+        new=True,
+        set_on_insert__enrolled_tracks=[],
+        set_on_insert__updated_at=now,
+    ))
 
 
 def _valid_language(code):
@@ -58,20 +70,19 @@ class MarkCompleteView(APIView):
         subject_slug = lesson.subject.slug
         track_slug = lesson.subject.track.slug if lesson.subject.track else ''
 
-        lp = LessonProgress.objects(user=request.user, lesson=lesson).first()
-        if not lp:
-            lp = LessonProgress(
-                user=request.user,
-                lesson=lesson,
-                lesson_slug=slug,
-                subject_slug=subject_slug,
-                track_slug=track_slug,
-            )
-
-        already_done = lp.completed
-        lp.completed = True
-        lp.completed_at = datetime.now(timezone.utc)
-        lp.save()
+        # Atomic upsert: `prev` is the row before this request (None when it was created here).
+        prev = _retry_on_duplicate(lambda: LessonProgress.objects(
+            user=request.user, lesson=lesson,
+        ).modify(
+            upsert=True,
+            new=False,
+            set__completed=True,
+            set__completed_at=datetime.now(timezone.utc),
+            set_on_insert__lesson_slug=slug,
+            set_on_insert__subject_slug=subject_slug,
+            set_on_insert__track_slug=track_slug,
+        ))
+        already_done = bool(prev and prev.completed)
 
         if not already_done:
             up = _get_or_create_user_progress(request.user)

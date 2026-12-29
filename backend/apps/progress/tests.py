@@ -382,3 +382,43 @@ class TestUncomplete:
         _auth(client, learner)
         r = client.post('/api/v1/progress/uncomplete/vis-lesson/')
         assert r.status_code == 404
+
+
+@pytest.mark.django_db
+class TestFirstCompletionRace:
+
+    def test_retry_on_duplicate_runs_write_again(self):
+        from mongoengine.errors import NotUniqueError
+        from .views import _retry_on_duplicate
+        calls = []
+
+        def write():
+            calls.append(1)
+            if len(calls) == 1:
+                raise NotUniqueError('dup')
+            return 'ok'
+
+        assert _retry_on_duplicate(write) == 'ok'
+        assert len(calls) == 2
+
+    def test_parallel_first_completion_never_500(self, learner, published_lesson, monkeypatch):
+        import threading
+        from concurrent.futures import ThreadPoolExecutor
+        monkeypatch.setattr('apps.badges.awards.evaluate_awards', lambda *a, **k: None)
+        monkeypatch.setattr('apps.automations.engine.handle_trigger', lambda *a, **k: None)
+        token = generate_tokens(learner)['access']
+        workers = 6
+        barrier = threading.Barrier(workers)
+
+        def hit(_):
+            c = APIClient()
+            c.credentials(HTTP_AUTHORIZATION=f'Bearer {token}')
+            barrier.wait()
+            return c.post(f'/api/v1/progress/complete/{published_lesson.slug}/').status_code
+
+        with ThreadPoolExecutor(max_workers=workers) as ex:
+            codes = list(ex.map(hit, range(workers)))
+
+        assert codes == [200] * workers
+        assert LessonProgress.objects(user=learner, lesson=published_lesson).count() == 1
+        assert UserProgress.objects(user=learner).count() == 1
