@@ -457,6 +457,7 @@
   },
   "lesson": {
     "minRead": "د قراءة",
+    "minListen": "دقيقة استماع",
     "completed": "مكتمل",
     "quickCheck": "اختبار سريع",
     "explanation": "التفسير",

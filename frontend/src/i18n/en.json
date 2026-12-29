@@ -457,6 +457,7 @@
   },
   "lesson": {
     "minRead": "min read",
+    "minListen": "min listen",
     "completed": "Completed",
     "quickCheck": "Quick Check",
     "explanation": "Explanation",

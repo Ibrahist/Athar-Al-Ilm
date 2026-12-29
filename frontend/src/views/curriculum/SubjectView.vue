@@ -115,7 +115,7 @@
 
             <div class="flex-1 min-w-0">
               <p
-                class="font-medium truncate transition-colors"
+                class="font-medium line-clamp-2 leading-snug transition-colors"
                 :class="isCompleted(lesson.slug) ? 'text-gray-600 group-hover:text-emerald-700' : 'text-gray-900 group-hover:text-emerald-700'"
               >
                 {{ lesson.title }}

@@ -91,7 +91,9 @@
         <ProgressBar size="md" :value="trackPercent" :label="t('curriculum.progressLabel')" />
       </div>
 
-      <ResumeCard />
+      <div class="mb-6 empty:hidden">
+        <ResumeCard />
+      </div>
 
       <!-- Subjects -->
       <h2 class="text-lg font-semibold text-gray-900 mb-4">{{ t('track.subjects') }}</h2>

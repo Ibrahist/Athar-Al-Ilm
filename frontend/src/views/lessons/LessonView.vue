@@ -70,7 +70,7 @@
           <ul class="mt-4 flex items-center gap-x-5 gap-y-2 text-sm text-gray-500 flex-wrap ps-1">
             <li v-if="lesson.estimated_minutes" class="flex items-center gap-1.5">
               <i class="pi pi-clock text-xs" aria-hidden="true" />
-              {{ lesson.estimated_minutes }} {{ t('lesson.minRead') }}
+              {{ lesson.estimated_minutes }} {{ t(hasAudio ? 'lesson.minListen' : 'lesson.minRead') }}
             </li>
             <li v-if="activeLangObj" class="flex items-center gap-1.5">
               <i class="pi pi-globe text-xs" aria-hidden="true" />
@@ -360,6 +360,7 @@ const currentLang = computed(() => lesson.value?.active_lang || '')
 const activeLangObj = computed(() =>
   (lesson.value?.available_languages || []).find(l => l.code === currentLang.value) || null
 )
+const hasAudio = computed(() => !!lesson.value?.content_blocks?.some(b => b.type === 'audio'))
 const contentDir = computed(() => (activeLangObj.value?.rtl ? 'rtl' : 'ltr'))
 
 async function changeLanguage(code) {
