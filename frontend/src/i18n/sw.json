@@ -294,7 +294,11 @@
     "beta": "Beta",
     "emptyTitle": "Bado hakuna njia",
     "emptyCta": "Fungua Quran",
-    "noResultsHint": "Jaribu neno pana zaidi au futa vichujio."
+    "noResultsHint": "Jaribu neno pana zaidi au futa vichujio.",
+    "searchLabel": "Tafuta njia",
+    "clearSearch": "Futa utafutaji",
+    "sortLabel": "Panga njia",
+    "levelLabel": "Chuja kwa kiwango"
   },
   "track": {
     "availableIn": "Inapatikana kwa:",
@@ -309,7 +313,9 @@
     "loadError": "Imeshindikana kupakia njia.",
     "lessons": "masomo",
     "subjectCompleted": "Imekamilika",
-    "subjectInProgress": "Inaendelea"
+    "subjectInProgress": "Inaendelea",
+    "enrollError": "Haikuweza kujiandikisha kwenye njia hii. Jaribu tena.",
+    "retry": "Jaribu tena"
   },
   "enroll": {
     "title": "Chagua lugha yako",
@@ -387,7 +393,22 @@
     "seek": "Mahali pa somo",
     "playbackSpeed": "Kasi ya kusikiliza",
     "resumedAt": "Inaendelea kutoka {time}",
-    "continueListening": "Endelea kusikiliza"
+    "continueListening": "Endelea kusikiliza",
+    "markCompleteError": "Haikuweza kuweka somo hili kuwa limekamilika.",
+    "undoComplete": "Ondoa alama ya kukamilika",
+    "undoError": "Haikuweza kusasisha somo. Jaribu tena.",
+    "retry": "Jaribu tena",
+    "enrollError": "Haikuweza kujiandikisha kwenye njia hii. Jaribu tena.",
+    "quizCorrect": "Sahihi",
+    "quizIncorrect": "Si sahihi kabisa",
+    "quizSaving": "Inahifadhi jibu lako…",
+    "quizSaveError": "Haikuweza kuhifadhi jibu lako. Chagua tena ujaribu.",
+    "quizSignInHint": "Ingia ili kuangalia jibu lako.",
+    "endOfSubjectTitle": "Umemaliza sehemu hii",
+    "endOfSubjectDesc": "Endelea na sehemu inayofuata, au rudi kwenye njia.",
+    "nextSubject": "Sehemu inayofuata",
+    "backToTrack": "Rudi kwenye njia",
+    "goDashboard": "Nenda kwenye dashibodi"
   },
   "dashboard": {
     "welcome": "Karibu tena",
@@ -412,7 +433,10 @@
     "streakAtRisk": "Jifunze leo kuihifadhi!",
     "streakActive": "Endelea hivyo!",
     "noActivityYet": "Kamilisha somo kuanza",
-    "lessons": "masomo"
+    "lessons": "masomo",
+    "exploreLabel": "Gundua",
+    "openLibrary": "Fungua maktaba",
+    "watchVideos": "Tazama video"
   },
   "auth": {
     "login": {

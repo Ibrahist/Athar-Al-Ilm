@@ -294,7 +294,11 @@
     "beta": "تجريبي",
     "emptyTitle": "لا مسارات بعد",
     "emptyCta": "افتح القرآن",
-    "noResultsHint": "جرّب مصطلحًا أوسع أو أعد ضبط المرشحات."
+    "noResultsHint": "جرّب مصطلحًا أوسع أو أعد ضبط المرشحات.",
+    "searchLabel": "البحث في المسارات",
+    "clearSearch": "مسح البحث",
+    "sortLabel": "ترتيب المسارات",
+    "levelLabel": "تصفية حسب المستوى"
   },
   "track": {
     "availableIn": "متاح بـ:",
@@ -309,7 +313,9 @@
     "loadError": "تعذّر تحميل المسار.",
     "lessons": "دروس",
     "subjectCompleted": "مكتمل",
-    "subjectInProgress": "جارٍ"
+    "subjectInProgress": "جارٍ",
+    "enrollError": "تعذّر التسجيل في هذا المسار. حاول مرة أخرى.",
+    "retry": "حاول مرة أخرى"
   },
   "enroll": {
     "title": "اختر لغتك",
@@ -387,7 +393,22 @@
     "seek": "موضع الدرس",
     "playbackSpeed": "سرعة التشغيل",
     "resumedAt": "يتابع من {time}",
-    "continueListening": "تابع الاستماع"
+    "continueListening": "تابع الاستماع",
+    "markCompleteError": "تعذّر تحديد الدرس كمكتمل.",
+    "undoComplete": "إلغاء وضع علامة الإكمال",
+    "undoError": "تعذّر تحديث الدرس. حاول مرة أخرى.",
+    "retry": "حاول مرة أخرى",
+    "enrollError": "تعذّر التسجيل في هذا المسار. حاول مرة أخرى.",
+    "quizCorrect": "إجابة صحيحة",
+    "quizIncorrect": "ليست الإجابة الصحيحة",
+    "quizSaving": "جارٍ حفظ إجابتك…",
+    "quizSaveError": "تعذّر حفظ إجابتك. اختر إجابة مرة أخرى للمحاولة.",
+    "quizSignInHint": "سجّل الدخول للتحقق من إجابتك.",
+    "endOfSubjectTitle": "أتممت هذه المادة",
+    "endOfSubjectDesc": "تابع مع المادة التالية، أو عُد إلى المسار.",
+    "nextSubject": "المادة التالية",
+    "backToTrack": "العودة إلى المسار",
+    "goDashboard": "الذهاب إلى لوحة التحكم"
   },
   "dashboard": {
     "welcome": "أهلاً وسهلاً",
@@ -412,7 +433,10 @@
     "streakAtRisk": "ادرس اليوم للحفاظ على سلسلتك!",
     "streakActive": "أحسنت، واصل!",
     "noActivityYet": "أكمل درسًا للبدء",
-    "lessons": "دروس"
+    "lessons": "دروس",
+    "exploreLabel": "استكشف",
+    "openLibrary": "فتح المكتبة",
+    "watchVideos": "مشاهدة الفيديوهات"
   },
   "auth": {
     "login": {

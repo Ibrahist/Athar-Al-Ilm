@@ -294,7 +294,11 @@
     "allTracks": "All Tracks",
     "allLevels": "All levels",
     "completed": "Completed",
-    "beta": "Beta"
+    "beta": "Beta",
+    "searchLabel": "Search tracks",
+    "clearSearch": "Clear search",
+    "sortLabel": "Sort tracks",
+    "levelLabel": "Filter by level"
   },
   "track": {
     "availableIn": "Available in:",
@@ -309,7 +313,9 @@
     "loadError": "Could not load track.",
     "lessons": "lessons",
     "subjectCompleted": "Completed",
-    "subjectInProgress": "In Progress"
+    "subjectInProgress": "In Progress",
+    "enrollError": "Could not enroll in this track. Try again.",
+    "retry": "Try again"
   },
   "enroll": {
     "title": "Choose your language",
@@ -387,7 +393,22 @@
     "seek": "Lecture position",
     "playbackSpeed": "Playback speed",
     "resumedAt": "Continues from {time}",
-    "continueListening": "Continue listening"
+    "continueListening": "Continue listening",
+    "markCompleteError": "Could not mark this lesson as complete.",
+    "undoComplete": "Mark as not complete",
+    "undoError": "Could not update this lesson. Try again.",
+    "retry": "Try again",
+    "enrollError": "Could not enroll in this track. Try again.",
+    "quizCorrect": "Correct",
+    "quizIncorrect": "Not quite",
+    "quizSaving": "Saving your answer…",
+    "quizSaveError": "Could not save your answer. Choose an option again to retry.",
+    "quizSignInHint": "Log in to check your answer.",
+    "endOfSubjectTitle": "You finished this subject",
+    "endOfSubjectDesc": "Continue with the next subject, or go back to the track.",
+    "nextSubject": "Next subject",
+    "backToTrack": "Back to track",
+    "goDashboard": "Go to dashboard"
   },
   "dashboard": {
     "welcome": "Welcome back",
@@ -412,7 +433,10 @@
     "streakAtRisk": "Study today to keep it!",
     "streakActive": "Keep it up!",
     "noActivityYet": "Complete a lesson to start",
-    "lessons": "lessons"
+    "lessons": "lessons",
+    "exploreLabel": "Explore",
+    "openLibrary": "Open library",
+    "watchVideos": "Watch videos"
   },
   "auth": {
     "login": {
