@@ -61,15 +61,21 @@
               </button>
             </div>
           </div>
-          <div class="h-56">
-            <Line :data="signupsData" :options="lineOptions" />
+          <div class="relative h-56">
+            <Line v-if="signupsHasData" :data="signupsData" :options="lineOptions" />
+            <p v-else class="absolute inset-0 flex items-center justify-center text-sm text-gray-500 text-center px-4">
+              No signups in the last {{ days }} days yet.
+            </p>
           </div>
         </div>
 
         <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
           <h2 class="text-sm font-semibold text-gray-900 mb-4">Readers, last 7 days</h2>
-          <div class="h-56">
-            <Bar :data="readersData" :options="barOptions" />
+          <div class="relative h-56">
+            <Bar v-if="readersHasData" :data="readersData" :options="barOptions" />
+            <p v-else class="absolute inset-0 flex items-center justify-center text-sm text-gray-500 text-center px-4">
+              No lessons read in the last 7 days yet.
+            </p>
           </div>
         </div>
       </div>
@@ -102,7 +108,7 @@ import {
   LineElement, BarElement, Tooltip, Filler,
 } from 'chart.js'
 import { adminApi } from '@/api/admin'
-import { formatChartDay } from '@/utils/datetime'
+import { seriesChartData, hasSeriesValues, chartOptions } from '@/utils/chartData'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, Tooltip, Filler)
 
@@ -113,62 +119,19 @@ const days = ref(30)
 
 const BRAND = '#0B3D2E'
 
-function shortDate(iso) {
-  return formatChartDay(iso)
-}
+const signupsHasData = computed(() => hasSeriesValues(stats.value?.signups_series))
+const readersHasData = computed(() => hasSeriesValues(stats.value?.readers_series))
 
-const signupsData = computed(() => {
-  const series = stats.value?.signups_series || []
-  return {
-    labels: series.map(p => shortDate(p.date)),
-    datasets: [{
-      label: 'Signups',
-      data: series.map(p => p.count),
-      borderColor: BRAND,
-      backgroundColor: `${BRAND}22`,
-      fill: true,
-      tension: 0.35,
-      pointRadius: 0,
-      pointHoverRadius: 4,
-    }],
-  }
-})
+const signupsData = computed(() =>
+  seriesChartData(stats.value?.signups_series, { label: 'Signups', color: BRAND, type: 'line' })
+)
 
-const readersData = computed(() => {
-  const series = stats.value?.readers_series || []
-  return {
-    labels: series.map(p => shortDate(p.date)),
-    datasets: [{
-      label: 'Readers',
-      data: series.map(p => p.count),
-      backgroundColor: BRAND,
-      borderRadius: 6,
-      maxBarThickness: 28,
-    }],
-  }
-})
+const readersData = computed(() =>
+  seriesChartData(stats.value?.readers_series, { label: 'Readers', color: BRAND })
+)
 
-const commonOptions = {
-  responsive: true,
-  maintainAspectRatio: false,
-  interaction: { mode: 'index', intersect: false },
-  plugins: {
-    legend: { display: false },
-    tooltip: {
-      backgroundColor: '#0c0c0e',
-      padding: 10,
-      cornerRadius: 8,
-      titleFont: { size: 12 },
-      bodyFont: { size: 12 },
-    },
-  },
-  scales: {
-    x: { grid: { display: false }, ticks: { font: { size: 11 }, color: '#9ca3af' } },
-    y: { beginAtZero: true, ticks: { precision: 0, font: { size: 11 }, color: '#9ca3af' }, grid: { color: '#f3f4f6' } },
-  },
-}
-const lineOptions = commonOptions
-const barOptions = commonOptions
+const lineOptions = chartOptions()
+const barOptions = chartOptions()
 
 async function load() {
   loading.value = true

@@ -140,11 +140,11 @@
                     <div
                       class="h-2 rounded-full transition-all duration-500"
                       :class="Number(idx) === quiz.correct_index ? 'bg-emerald-500' : 'bg-gray-300'"
-                      :style="{ width: barWidth(count, quiz.total_attempts) + '%' }"
+                      :style="{ width: fillWidth(percentOf(count, quiz.total_attempts)) }"
                     />
                   </div>
                   <span class="text-xs text-gray-500 w-12 text-end">
-                    {{ count }} <span class="text-gray-300">({{ barWidth(count, quiz.total_attempts) }}%)</span>
+                    {{ count }} <span class="text-gray-300">({{ Math.round(percentOf(count, quiz.total_attempts)) }}%)</span>
                   </span>
                 </div>
               </div>
@@ -160,6 +160,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { progressApi } from '@/api/progress'
+import { percentOf, fillWidth } from '@/utils/chartData'
 
 const stats = ref([])
 const loading = ref(true)
@@ -177,11 +178,6 @@ function answerDistribution(quiz) {
     result[i] = dist[String(i)] || 0
   }
   return result
-}
-
-function barWidth(count, total) {
-  if (!total) return 0
-  return Math.round(count / total * 100)
 }
 
 async function loadDetail(slug) {

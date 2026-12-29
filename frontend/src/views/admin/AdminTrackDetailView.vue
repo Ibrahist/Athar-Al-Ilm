@@ -381,8 +381,11 @@
 
           <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
             <h3 class="text-sm font-semibold text-gray-900 mb-4">Readers, last {{ statsDays }} days</h3>
-            <div class="h-56">
-              <Bar :data="readersData" :options="chartOptions" />
+            <div class="relative h-56">
+              <Bar v-if="readersHasData" :data="readersData" :options="readersChartOptions" />
+              <p v-else class="absolute inset-0 flex items-center justify-center text-sm text-gray-500 text-center px-4">
+                No one has read this track in the last {{ statsDays }} days yet.
+              </p>
             </div>
           </div>
         </template>
@@ -435,7 +438,8 @@ import {
 } from 'chart.js'
 import { adminApi } from '@/api/admin'
 import { useFeaturesStore } from '@/stores/features'
-import { formatChartDay, formatDateTime } from '@/utils/datetime'
+import { formatDateTime } from '@/utils/datetime'
+import { seriesChartData, hasSeriesValues, chartOptions } from '@/utils/chartData'
 import { numberOrUndefined } from '@/composables/useUnsavedChanges'
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip)
@@ -465,33 +469,13 @@ const trackStats = ref(null)
 const loadingStats = ref(true)
 const statsDays = ref(30)
 
-const readersData = computed(() => {
-  const series = trackStats.value?.readers_series || []
-  return {
-    labels: series.map(p => formatChartDay(p.date)),
-    datasets: [{
-      label: 'Readers',
-      data: series.map(p => p.count),
-      backgroundColor: '#0B3D2E',
-      borderRadius: 6,
-      maxBarThickness: 28,
-    }],
-  }
-})
+const readersHasData = computed(() => hasSeriesValues(trackStats.value?.readers_series))
 
-const chartOptions = {
-  responsive: true,
-  maintainAspectRatio: false,
-  interaction: { mode: 'index', intersect: false },
-  plugins: {
-    legend: { display: false },
-    tooltip: { backgroundColor: '#0c0c0e', padding: 10, cornerRadius: 8, titleFont: { size: 12 }, bodyFont: { size: 12 } },
-  },
-  scales: {
-    x: { grid: { display: false }, ticks: { font: { size: 11 }, color: '#9ca3af' } },
-    y: { beginAtZero: true, ticks: { precision: 0, font: { size: 11 }, color: '#9ca3af' }, grid: { color: '#f3f4f6' } },
-  },
-}
+const readersData = computed(() =>
+  seriesChartData(trackStats.value?.readers_series, { label: 'Readers', color: '#0B3D2E' })
+)
+
+const readersChartOptions = chartOptions()
 
 function formatLastOpened(iso) {
   return formatDateTime(iso, { year: undefined })
