@@ -1,16 +1,34 @@
 <!-- One real mushaf page as a printed book page. Arabic text comes verbatim from the source edition. -->
 <template>
-  <div class="space-y-4">
+  <div
+    ref="rootRef"
+    class="space-y-4"
+    :class="[
+      isFullscreen && cssFullscreen ? 'fixed inset-0 z-[100] overflow-y-auto bg-[#ece6d6] p-3 sm:p-6' : '',
+      isFullscreen ? 'mushaf-fullscreen' : '',
+    ]"
+  >
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <button
-        type="button"
-        class="athar-chip"
-        :class="withTranslation ? 'athar-chip--on' : ''"
-        :aria-pressed="withTranslation ? 'true' : 'false'"
-        @click="withTranslation = !withTranslation"
-      >
-        {{ t('quran.showTranslation') }}
-      </button>
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          class="athar-chip"
+          :class="withTranslation ? 'athar-chip--on' : ''"
+          :aria-pressed="withTranslation ? 'true' : 'false'"
+          @click="withTranslation = !withTranslation"
+        >
+          {{ t('quran.showTranslation') }}
+        </button>
+        <button
+          type="button"
+          class="athar-btn-secondary !min-h-11 gap-2 text-xs"
+          :aria-pressed="isFullscreen ? 'true' : 'false'"
+          @click="toggleFullscreen"
+        >
+          <i :class="['pi text-xs', isFullscreen ? 'pi-window-minimize' : 'pi-window-maximize']" aria-hidden="true" />
+          {{ t(isFullscreen ? 'quran.exitFullScreen' : 'quran.fullScreen') }}
+        </button>
+      </div>
 
       <label class="flex items-center gap-2 text-xs text-gray-500">
         <span>{{ t('quran.page') }}</span>
@@ -61,10 +79,10 @@
                 <p
                   dir="rtl"
                   lang="ar"
-                  class="mushaf-arabic font-arabic leading-[2.4] text-gray-900 break-words"
+                  class="mushaf-arabic leading-[2.4] text-gray-900 break-words"
                   :class="sizeClass"
                   
-                >{{ groupText(group) }}</p>
+                ><span v-for="v in group.verses" :key="v.verse" class="verse-run">{{ v.arabic + " " + "\u200F" + "(" + toArabicDigits(v.verse) + ")" + "\u200F" }} </span></p>
 
                 <div v-if="withTranslation" class="mt-4 space-y-2.5 border-t border-brand/10 pt-4">
                   <p v-for="v in group.verses" :key="v.verse" class="text-sm leading-relaxed text-gray-700" :dir="translationLang === 'ar' ? 'rtl' : 'ltr'" :lang="translationLang || 'en'">
@@ -184,7 +202,57 @@ function onTouchEnd(e) {
   emit('update:page', dx > 0 ? props.page + 1 : props.page - 1)
 }
 
+const rootRef = ref(null)
+const isFullscreen = ref(false)
+const cssFullscreen = ref(false)
+
+// Native Fullscreen API where available; CSS overlay fallback for iOS Safari.
+async function toggleFullscreen() {
+  if (isFullscreen.value) {
+    isFullscreen.value = false
+    cssFullscreen.value = false
+    if (document.fullscreenElement) {
+      try { await document.exitFullscreen() } catch { /* already exiting */ }
+    }
+    return
+  }
+  isFullscreen.value = true
+  cssFullscreen.value = true
+  try {
+    if (document.fullscreenEnabled && rootRef.value?.requestFullscreen) {
+      await rootRef.value.requestFullscreen()
+      cssFullscreen.value = false
+    }
+  } catch {
+    cssFullscreen.value = true
+  }
+}
+
+function onFullscreenChange() {
+  if (document.fullscreenElement) {
+    isFullscreen.value = true
+    cssFullscreen.value = false
+  } else if (!cssFullscreen.value) {
+    isFullscreen.value = false
+  }
+}
+
+let prevBodyOverflow = ''
+watch(isFullscreen, (on) => {
+  if (on) {
+    prevBodyOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+  } else {
+    document.body.style.overflow = prevBodyOverflow
+  }
+})
+
 function onKey(e) {
+  if (e.key === 'Escape' && isFullscreen.value && cssFullscreen.value) {
+    isFullscreen.value = false
+    cssFullscreen.value = false
+    return
+  }
   if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return
   if (e.target?.closest?.('input, textarea, select, [contenteditable]')) return
   e.preventDefault()
@@ -198,7 +266,26 @@ watch([() => props.page, withTranslation, () => props.translationLang], () => {
   load()
 }, { immediate: true })
 
-onMounted(() => window.addEventListener('keydown', onKey))
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+onMounted(() => {
+  window.addEventListener('keydown', onKey)
+  document.addEventListener('fullscreenchange', onFullscreenChange)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKey)
+  document.removeEventListener('fullscreenchange', onFullscreenChange)
+  document.body.style.overflow = prevBodyOverflow
+})
 </script>
 
+
+<style>
+.mushaf-fullscreen:fullscreen { background: #ece6d6; overflow-y: auto; padding: 1rem 1.25rem 1.5rem; }
+.mushaf-fullscreen:fullscreen .mushaf-sheet { max-width: 56rem; }
+</style>
+<style scoped>
+.verse-run {
+  display: inline;
+  unicode-bidi: isolate;
+  font-family: 'Al Majeed Quranic', 'Traditional Arabic', serif;
+}
+</style>
