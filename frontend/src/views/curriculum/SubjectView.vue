@@ -58,7 +58,7 @@
 
       <p v-if="enrollFailed" role="alert" class="-mt-3 mb-6 text-sm text-red-700">{{ t('subject.enrollError') }}</p>
 
-      <div v-if="auth.isLoggedIn && completedCount > 0" class="mb-8 max-w-md">
+      <div v-if="auth.isLoggedIn && completedCount > 0" class="mb-8">
         <ProgressBar :value="progressPercent" :label="progressLabel" />
         <p class="mt-2 text-sm tabular-nums text-gray-600">{{ progressLabel }}</p>
       </div>
@@ -77,7 +77,7 @@
           >
             <RouterLink
               :to="{ name: 'lesson', params: { lessonSlug: lesson.slug } }"
-              class="group flex min-w-0 flex-1 items-center gap-3 px-4 py-3 hover:bg-gray-50 touch-manipulation sm:px-5"
+              class="group flex min-w-0 flex-1 items-center gap-2 py-3 pe-1 ps-2 hover:bg-gray-50 touch-manipulation sm:gap-3 sm:px-5"
             >
               <span class="flex h-8 w-8 shrink-0 items-center justify-center text-sm tabular-nums text-gray-500" aria-hidden="true">
                 <i v-if="isCompleted(lesson.slug)" class="pi pi-check-circle text-lg text-emerald-700" />
@@ -92,12 +92,15 @@
                   {{ lesson.title }}
                 </p>
                 <p v-if="rowSummary(lesson)" class="mt-0.5 line-clamp-1 text-sm text-gray-500">{{ rowSummary(lesson) }}</p>
+                <p v-if="lesson.estimated_minutes" class="mt-0.5 text-sm tabular-nums text-gray-500 sm:hidden">
+                  {{ lesson.estimated_minutes }} {{ t('subject.min') }}
+                </p>
                 <div v-if="listenedFor(lesson) > 0" class="mt-2 max-w-xs">
                   <ProgressBar :value="listenedFor(lesson)" :label="t('subject.listened', { percent: listenedFor(lesson) })" />
                 </div>
               </div>
 
-              <span v-if="lesson.estimated_minutes" class="shrink-0 whitespace-nowrap text-sm tabular-nums text-gray-500">
+              <span v-if="lesson.estimated_minutes" class="hidden shrink-0 whitespace-nowrap text-sm tabular-nums text-gray-500 sm:inline">
                 {{ lesson.estimated_minutes }} {{ t('subject.min') }}
               </span>
             </RouterLink>
