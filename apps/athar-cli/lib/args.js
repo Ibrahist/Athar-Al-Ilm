@@ -1,6 +1,16 @@
 /**
  * Tiny flag parser — no deps. Supports --flag, --flag=value, --flag value, --no-flag.
+ * Boolean flags never consume the next token, so `--json status` keeps `status`.
  */
+export const BOOLEAN_FLAGS = new Set(["json", "dry-run", "help", "yes", "stdin"]);
+
+export class UsageError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "UsageError";
+  }
+}
+
 export function parseArgs(argv) {
   const out = { _: [], flags: {} };
   for (let i = 0; i < argv.length; i += 1) {
@@ -19,6 +29,10 @@ export function parseArgs(argv) {
       const key = a.slice(2);
       if (key.startsWith("no-")) {
         out.flags[key.slice(3)] = false;
+        continue;
+      }
+      if (BOOLEAN_FLAGS.has(key)) {
+        out.flags[key] = true;
         continue;
       }
       const next = argv[i + 1];
@@ -52,8 +66,30 @@ export function flagStr(flags, name, fallback = "") {
   return String(flags[name]);
 }
 
-export function flagNum(flags, name, fallback) {
-  if (!(name in flags) || flags[name] === true) return fallback;
-  const n = Number(flags[name]);
-  return Number.isFinite(n) ? n : fallback;
+/** Whole-number flag. Absent → fallback; present but invalid → UsageError. */
+export function flagInt(flags, name, { fallback = null, min = -Infinity, max = Infinity } = {}) {
+  if (!(name in flags)) return fallback;
+  const raw = typeof flags[name] === "string" ? flags[name].trim() : "";
+  if (!/^-?\d+$/.test(raw)) {
+    throw new UsageError(`--${name} must be a whole number.`);
+  }
+  const n = Number(raw);
+  if (n < min || n > max) {
+    throw new UsageError(`--${name} must be between ${min} and ${max}.`);
+  }
+  return n;
+}
+
+/** Decimal flag. Absent → fallback; present but invalid → UsageError. */
+export function flagFloat(flags, name, { fallback = null, min = -Infinity, max = Infinity } = {}) {
+  if (!(name in flags)) return fallback;
+  const raw = typeof flags[name] === "string" ? flags[name].trim() : "";
+  if (!/^-?\d+(\.\d+)?$/.test(raw)) {
+    throw new UsageError(`--${name} must be a number.`);
+  }
+  const n = Number(raw);
+  if (n < min || n > max) {
+    throw new UsageError(`--${name} must be between ${min} and ${max}.`);
+  }
+  return n;
 }
