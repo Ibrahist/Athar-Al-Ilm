@@ -3,7 +3,7 @@
 Binding for every screen, alongside `.ux-profile.md` and `.agents/skills/`.
 
 1. **One container.** `PageShell` (`list` 1152px, `detail` 896px, `reading` 768px). No other page widths or page padding.
-2. **One header.** `PageHeader`: back button, title, one line, one primary action. No breadcrumbs, eyebrows or hand-built headings.
+2. **One header.** `PageHeader`: title, one line, one primary action. No back buttons, breadcrumbs, eyebrows or hand-built headings.
 3. **One primary action per screen** (`athar-btn-primary`). Everything else is `athar-btn-secondary` or a text link. One verb per action: "Start", "Continue", "Play all".
 4. **Say each thing once.** One status per item, one progress display per screen section, no repeated figures or repeated sentences on every row.
 5. **One card** (`athar-card`); rows in a list share one frame with hairline dividers. No decorative bands, gradients or nested boxes.
@@ -13,3 +13,19 @@ Binding for every screen, alongside `.ux-profile.md` and `.agents/skills/`.
 9. **Colour:** `brand` tokens only, on `#f7faf8`. No blue.
 
 Kept on purpose: per-lesson play buttons and subject icons.
+
+## Spacing
+
+One scale, the same on every screen. No other margins, paddings or gaps between blocks.
+
+| Where | Class |
+|---|---|
+| Page padding | from `PageShell` only; pages add none |
+| Header to content | from `PageHeader` only (`mb-6`) |
+| Between page sections | `space-y-8` |
+| Section heading to its content | `mb-3` |
+| Between cards or grid items | `gap-4` |
+| Inside a card | `athar-card` (`p-4 sm:p-5`); inside it `gap-2` or `gap-3` |
+| Empty or loading blocks | `py-12` |
+
+Say the speaker's name once per screen.
