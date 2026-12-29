@@ -3,7 +3,7 @@
   <div class="max-w-7xl mx-auto px-4 py-6 sm:py-12">
 
     <!-- Breadcrumb -->
-    <nav class="text-sm text-gray-400 mb-8 flex items-center gap-2">
+    <nav class="text-sm text-gray-500 mb-8 flex items-center gap-2">
       <RouterLink to="/learn" class="hover:text-emerald-700 transition-colors">{{ t('nav.learn') }}</RouterLink>
       <span>/</span>
       <span class="text-gray-600">{{ track?.title || '…' }}</span>
@@ -31,7 +31,7 @@
 
           <!-- Available translation languages -->
           <div v-if="track.languages?.length && features.isEnabled('ai_translation')" class="flex items-center gap-2 mt-3 flex-wrap">
-            <span class="text-xs text-gray-400">{{ t('track.availableIn') }}</span>
+            <span class="text-xs text-gray-500">{{ t('track.availableIn') }}</span>
             <TrackLanguages :languages="track.languages" :max="6" />
           </div>
         </div>
@@ -72,7 +72,7 @@
       <!-- Subjects -->
       <h2 class="text-lg font-semibold text-gray-700 mb-5">{{ t('track.subjects') }}</h2>
 
-      <div v-if="track.subjects?.length === 0" class="text-gray-400 text-sm">
+      <div v-if="track.subjects?.length === 0" class="text-gray-500 text-sm">
         {{ t('track.noSubjects') }}
       </div>
 
@@ -127,7 +127,7 @@
             class="mb-4"
           >
             <div class="flex items-center justify-between mb-1">
-              <span class="text-xs text-gray-400">
+              <span class="text-xs text-gray-500">
                 {{ subjectData(subject.slug).completed_lessons }}/{{ subjectData(subject.slug).total_lessons }} {{ t('track.lessons') }}
               </span>
               <span class="text-xs font-medium"

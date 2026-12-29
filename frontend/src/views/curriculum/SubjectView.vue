@@ -3,7 +3,7 @@
   <div class="max-w-4xl mx-auto px-4 py-6 sm:py-12">
 
     <!-- Breadcrumb -->
-    <nav class="text-sm text-gray-400 mb-8 flex items-center gap-2 flex-wrap">
+    <nav class="text-sm text-gray-500 mb-8 flex items-center gap-2 flex-wrap">
       <RouterLink to="/learn" class="hover:text-emerald-700 transition-colors">{{ t('nav.learn') }}</RouterLink>
       <span>/</span>
       <RouterLink
@@ -52,13 +52,13 @@
             :style="{ width: progressPercent + '%' }"
           />
         </div>
-        <p class="mt-1.5 text-xs text-gray-400">{{ Math.round(progressPercent) }}% {{ t('subject.percentComplete') }}</p>
+        <p class="mt-1.5 text-xs text-gray-500">{{ Math.round(progressPercent) }}% {{ t('subject.percentComplete') }}</p>
       </div>
 
       <!-- Lesson list -->
       <h2 class="text-lg font-semibold text-gray-700 mb-4">{{ t('subject.lessons') }}</h2>
 
-      <div v-if="subject.lessons?.length === 0" class="text-gray-400 text-sm">
+      <div v-if="subject.lessons?.length === 0" class="text-gray-500 text-sm">
         {{ t('subject.noLessons') }}
       </div>
 
@@ -105,7 +105,7 @@
               <p
                 class="font-medium transition-colors truncate"
                 :class="isCompleted(lesson.slug)
-                  ? 'text-gray-400 group-hover:text-emerald-600'
+                  ? 'text-gray-500 group-hover:text-emerald-600'
                   : 'text-gray-900 group-hover:text-emerald-700'"
               >
                 {{ lesson.title }}
@@ -123,10 +123,10 @@
                 {{ t('subject.statusInProgress') }}
               </span>
             </div>
-            <p v-if="stripSiteBrand(lesson.summary)" class="text-xs text-gray-400 truncate mt-0.5">{{ stripSiteBrand(lesson.summary) }}</p>
+            <p v-if="stripSiteBrand(lesson.summary)" class="text-xs text-gray-500 truncate mt-0.5">{{ stripSiteBrand(lesson.summary) }}</p>
           </div>
 
-          <span v-if="lesson.estimated_minutes" class="flex-shrink-0 text-xs text-gray-400 whitespace-nowrap">
+          <span v-if="lesson.estimated_minutes" class="flex-shrink-0 text-xs text-gray-500 whitespace-nowrap">
             {{ lesson.estimated_minutes }} {{ t('subject.min') }}
           </span>
         </RouterLink>

@@ -12,7 +12,7 @@
     <div class="max-w-3xl mx-auto px-4 py-6 sm:py-12">
 
       <!-- Breadcrumb -->
-      <nav class="text-sm text-gray-400 mb-8 flex items-center gap-2 flex-wrap">
+      <nav class="text-sm text-gray-500 mb-8 flex items-center gap-2 flex-wrap">
         <RouterLink to="/learn" class="hover:text-emerald-700 transition-colors">{{ t('nav.learn') }}</RouterLink>
         <span>/</span>
         <span class="text-gray-600 truncate max-w-[140px] sm:max-w-[200px]">{{ lesson?.subject_title || '…' }}</span>
@@ -224,7 +224,7 @@
             :to="{ name: 'lesson', params: { lessonSlug: lesson.prev_lesson.slug } }"
             class="group flex flex-col gap-1 p-4 border border-gray-100 rounded-xl hover:border-emerald-200 hover:shadow-sm transition-all"
           >
-            <span class="text-xs text-gray-400 flex items-center gap-1">
+            <span class="text-xs text-gray-500 flex items-center gap-1">
               <svg class="w-3.5 h-3.5 icon-dir" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
               </svg>
@@ -241,7 +241,7 @@
             :to="{ name: 'lesson', params: { lessonSlug: lesson.next_lesson.slug } }"
             class="group flex flex-col gap-1 p-4 border border-gray-100 rounded-xl hover:border-emerald-200 hover:shadow-sm transition-all text-end col-start-2"
           >
-            <span class="text-xs text-gray-400 flex items-center gap-1 justify-end">
+            <span class="text-xs text-gray-500 flex items-center gap-1 justify-end">
               {{ t('lesson.next') }}
               <svg class="w-3.5 h-3.5 icon-dir" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>

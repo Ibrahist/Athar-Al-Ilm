@@ -7,7 +7,7 @@
         <p class="text-gray-700 leading-relaxed text-[1.05rem] whitespace-pre-line">
           {{ stripSiteBrand(block.body.text) }}
         </p>
-        <p v-if="stripSiteBrand(block.body.source)" class="text-xs text-gray-400 mt-1.5">
+        <p v-if="stripSiteBrand(block.body.source)" class="text-xs text-gray-500 mt-1.5">
           — {{ stripSiteBrand(block.body.source) }}
         </p>
       </div>
@@ -41,7 +41,7 @@
       <!-- Image -->
       <figure v-else-if="block.type === 'image'" class="rounded-2xl overflow-hidden">
         <img :src="block.body.url" :alt="block.body.caption || ''" class="w-full object-cover" />
-        <figcaption v-if="block.body.caption" class="text-xs text-center text-gray-400 mt-2 px-2">
+        <figcaption v-if="block.body.caption" class="text-xs text-center text-gray-500 mt-2 px-2">
           {{ block.body.caption }}
         </figcaption>
       </figure>
@@ -60,7 +60,7 @@
         <video v-else controls class="w-full aspect-video">
           <source :src="block.body.url" />
         </video>
-        <p v-if="block.body.caption" class="text-xs text-center text-gray-400 py-2 px-4">
+        <p v-if="block.body.caption" class="text-xs text-center text-gray-500 py-2 px-4">
           {{ block.body.caption }}
         </p>
       </div>
