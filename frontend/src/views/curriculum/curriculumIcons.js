@@ -1,11 +1,11 @@
 // PrimeIcons class per track or subject, matched on slug/title keywords (EN + AR).
 const RULES = [
-  { icon: 'pi-clock', words: ['prayer', 'salah', 'salat', 'صلاة'] },
-  { icon: 'pi-wallet', words: ['zakat', 'zakah', 'زكاة'] },
+  { icon: 'pi-clock', words: ['prayer', 'swala', 'salah', 'salat', 'صلاة'] },
+  { icon: 'pi-wallet', words: ['zakat', 'zaka', 'zakah', 'زكاة'] },
   { icon: 'pi-heart', words: ['janaza', 'janazah', 'funeral', 'جنازة'] },
   { icon: 'pi-comment', words: ['dua', 'supplication', 'دعاء', 'أدعية'] },
   { icon: 'pi-users', words: ['manners', 'adab', 'etiquette', 'آداب', 'أدب'] },
-  { icon: 'pi-moon', words: ['fasting', 'sawm', 'siyam', 'ramadan', 'صيام', 'رمضان'] },
+  { icon: 'pi-moon', words: ['fasting', 'saum', 'swaum', 'sawm', 'siyam', 'ramadan', 'صيام', 'رمضان'] },
   { icon: 'pi-compass', words: ['seerah', 'sirah', 'سيرة'] },
   { icon: 'pi-shield', words: ['aqeedah', 'aqidah', 'creed', 'عقيدة'] },
   { icon: 'pi-bookmark', words: ['hadith', 'hadeeth', 'حديث'] },
