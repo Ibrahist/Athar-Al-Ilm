@@ -22,7 +22,7 @@ from .serializers import (
     ForgotPasswordSerializer, ResetPasswordSerializer, VerifyEmailSerializer,
 )
 from .utils import (
-    generate_tokens, decode_refresh_token,
+    generate_tokens, decode_refresh_token, assert_refresh_not_revoked, revoke_refresh_token,
     generate_action_token, decode_action_token, assert_token_version,
 )
 
@@ -203,6 +203,7 @@ class TokenRefreshView(APIView):
 
         try:
             payload = decode_refresh_token(serializer.validated_data['refresh'])
+            assert_refresh_not_revoked(payload)
             user = User.objects.get(id=payload['user_id'])
             if not user.is_active:
                 return Response(
@@ -227,6 +228,31 @@ class TokenRefreshView(APIView):
                 {'error': 'Invalid refresh token.'},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
+
+
+class LogoutView(APIView):
+    """Revoke the given refresh token. Public on purpose: the access token may
+    already be expired when the user logs out."""
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        serializer = TokenRefreshSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            payload = decode_refresh_token(serializer.validated_data['refresh'])
+        except jwt.ExpiredSignatureError:
+            return Response(status=status.HTTP_204_NO_CONTENT)
+        except jwt.InvalidTokenError:
+            return Response({'error': 'Invalid refresh token.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if not revoke_refresh_token(payload):
+            return Response(
+                {'error': 'This session predates logout revocation and cannot be revoked. It expires on its own.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class ProfileView(APIView):

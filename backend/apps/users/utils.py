@@ -1,6 +1,11 @@
+import uuid
+
 import jwt
 from datetime import datetime, timedelta, timezone
 from django.conf import settings
+from mongoengine.errors import NotUniqueError
+
+from .models import RevokedToken
 
 
 def token_version(user):
@@ -26,6 +31,7 @@ def generate_tokens(user):
         'exp': now + timedelta(days=30),
         'iat': now,
         'type': 'refresh',
+        'jti': uuid.uuid4().hex,
     }
 
     return {
@@ -40,6 +46,31 @@ def decode_refresh_token(token):
     if payload.get('type') != 'refresh':
         raise jwt.InvalidTokenError('Not a refresh token.')
     return payload
+
+
+def assert_refresh_not_revoked(payload):
+    """Reject refresh tokens revoked by logout. Tokens minted before jti existed
+    have no jti and are never in the revocation list, so they keep working."""
+    jti = payload.get('jti')
+    if jti and RevokedToken.objects(jti=jti).first():
+        raise jwt.InvalidTokenError('Refresh token has been revoked.')
+
+
+def revoke_refresh_token(payload):
+    """Revoke a decoded refresh token. Returns False when it has no jti and so
+    cannot be revoked individually."""
+    jti = payload.get('jti')
+    if not jti:
+        return False
+    try:
+        RevokedToken(
+            jti=jti,
+            user_id=str(payload['user_id']),
+            expires_at=datetime.fromtimestamp(payload['exp'], tz=timezone.utc),
+        ).save()
+    except NotUniqueError:
+        pass
+    return True
 
 
 def generate_action_token(user, action, minutes):
