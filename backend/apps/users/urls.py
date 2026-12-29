@@ -1,6 +1,6 @@
 from django.urls import path
 from .views import (
-    RegisterView, LoginView, GoogleConfigView, GoogleLoginView, TokenRefreshView, ProfileView,
+    RegisterView, LoginView, GoogleConfigView, GoogleLoginView, TokenRefreshView, LogoutView, ProfileView,
     VerifyEmailView, ResendVerificationView, ForgotPasswordView, ResetPasswordView,
 )
 from .admin_views import (
@@ -14,6 +14,7 @@ urlpatterns = [
     path('google/config/', GoogleConfigView.as_view(), name='auth-google-config'),
     path('google/', GoogleLoginView.as_view(), name='auth-google'),
     path('token/refresh/', TokenRefreshView.as_view(), name='auth-token-refresh'),
+    path('logout/', LogoutView.as_view(), name='auth-logout'),
     path('profile/', ProfileView.as_view(), name='auth-profile'),
     path('verify-email/', VerifyEmailView.as_view(), name='auth-verify-email'),
     path('resend-verification/', ResendVerificationView.as_view(), name='auth-resend-verification'),

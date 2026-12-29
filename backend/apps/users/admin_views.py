@@ -14,6 +14,7 @@ from rest_framework import status
 from apps.common.permissions import SECTIONS, section_required, any_section_required
 from apps.progress.models import LessonProgress, QuizAttempt, UserProgress
 from .models import User, Role, _SYSTEM_ROLE_SECTIONS
+from .utils import parse_strict_bool
 
 SECTION_LABELS = {
     'curriculum': 'Curriculum',
@@ -130,20 +131,26 @@ class AdminUserListView(APIView):
         start = (page - 1) * page_size
         users = list(qs.order_by('-created_at').skip(start).limit(page_size))
 
-        # Two aggregate passes (raw ids, no per-user dereference) instead of N queries.
-        completions = {
-            str(r['_id']): r['c']
-            for r in LessonProgress.objects.aggregate([
-                {'$match': {'completed': True}},
-                {'$group': {'_id': '$user', 'c': {'$sum': 1}}},
-            ])
-        }
-        streaks = {
-            str(r['user']): r
-            for r in UserProgress.objects.aggregate(
-                [{'$project': {'user': 1, 'current_streak_days': 1, 'last_activity_date': 1}}]
-            )
-        }
+        # Two aggregate passes (raw ids, no per-user dereference) instead of N queries,
+        # scoped to this page's users so cost follows page size, not total users.
+        user_ids = [u.id for u in users]
+        completions = {}
+        streaks = {}
+        if user_ids:
+            completions = {
+                str(r['_id']): r['c']
+                for r in LessonProgress.objects.aggregate([
+                    {'$match': {'completed': True, 'user': {'$in': user_ids}}},
+                    {'$group': {'_id': '$user', 'c': {'$sum': 1}}},
+                ])
+            }
+            streaks = {
+                str(r['user']): r
+                for r in UserProgress.objects.aggregate([
+                    {'$match': {'user': {'$in': user_ids}}},
+                    {'$project': {'user': 1, 'current_streak_days': 1, 'last_activity_date': 1}},
+                ])
+            }
 
         data = []
         for u in users:
@@ -223,7 +230,10 @@ class AdminUserDetailView(APIView):
             u.role = new_role
 
         if 'is_active' in request.data:
-            new_active = bool(request.data['is_active'])
+            try:
+                new_active = parse_strict_bool(request.data['is_active'])
+            except ValueError:
+                return Response({'is_active': 'Must be true or false.'}, status=status.HTTP_400_BAD_REQUEST)
             if not new_active:
                 if is_self:
                     return Response({'is_active': 'You cannot deactivate your own account.'}, status=status.HTTP_400_BAD_REQUEST)

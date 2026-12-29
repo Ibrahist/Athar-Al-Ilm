@@ -33,6 +33,19 @@ class Role(Document):
         return self.name
 
 
+class RevokedToken(Document):
+    """Refresh tokens explicitly revoked by logout. Rows expire with the token
+    itself (TTL on expires_at), so the collection never grows unbounded."""
+    jti = StringField(required=True, unique=True, max_length=64)
+    user_id = StringField(required=True, max_length=64)
+    expires_at = DateTimeField(required=True)
+
+    meta = {
+        'collection': 'revoked_tokens',
+        'indexes': [{'fields': ['expires_at'], 'expireAfterSeconds': 0}],
+    }
+
+
 class UserProfile(EmbeddedDocument):
     bio = StringField(max_length=500)
     country = StringField(max_length=100)
