@@ -1,7 +1,7 @@
 <template>
   <section
     v-if="last"
-    class="flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3"
+    class="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4 sm:p-5"
     :aria-label="t('player.continueListening')"
   >
     <button
@@ -15,16 +15,16 @@
     </button>
 
     <div class="min-w-0 flex-1">
-      <p class="text-xs font-semibold text-brand">{{ t('player.continueListening') }}</p>
-      <p class="line-clamp-2 text-sm font-semibold leading-snug text-gray-900">{{ last.title }}</p>
-      <p class="text-xs tabular-nums text-gray-500">
+      <p class="text-sm font-semibold text-brand">{{ t('player.continueListening') }}</p>
+      <p class="line-clamp-2 text-base font-semibold leading-snug text-gray-900">{{ last.title }}</p>
+      <p class="text-sm tabular-nums text-gray-600">
         {{ t('player.stoppedAt', { time: formatAudioTime(last.position) }) }}
       </p>
     </div>
 
     <RouterLink
       :to="{ name: 'lesson', params: { lessonSlug: last.slug } }"
-      class="inline-flex min-h-11 shrink-0 items-center px-2 text-sm font-semibold text-brand hover:underline touch-manipulation"
+      class="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap px-2 text-sm font-semibold text-brand hover:underline touch-manipulation"
     >
       {{ t('player.openLesson') }}
     </RouterLink>
