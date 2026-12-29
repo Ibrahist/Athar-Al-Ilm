@@ -1,8 +1,9 @@
 import pytest
 from rest_framework.test import APIClient
 
+from apps.common.permissions import SECTIONS
 from .google import GoogleTokenError, verify_google_id_token
-from .models import User
+from .models import User, Role
 from .utils import generate_action_token, generate_tokens
 
 
@@ -333,3 +334,149 @@ class TestGoogleSignIn:
         claims = verify_google_id_token('tok')
         assert claims['email'] == 'learner@example.com'
         assert claims['name'] == 'A Learner'
+
+
+def _make_user(email, username, role):
+    u = User(email=email, username=username, role=role, is_verified=True, is_active=True)
+    u.set_password('strongpass123')
+    u.save()
+    return u
+
+
+@pytest.fixture
+def escalation_world():
+    Role(name='test-users-only', label='Users only', sections=['users']).save()
+    Role(name='test-roles-only', label='Roles only', sections=['roles']).save()
+    Role(name='test-unused', label='Unused', sections=['users']).save()
+    Role(name='test-everything', label='Everything', sections=list(SECTIONS)).save()
+    world = {
+        'users_actor': _make_user('esc-users@example.com', 'esc_users', 'test-users-only'),
+        'roles_actor': _make_user('esc-roles@example.com', 'esc_roles', 'test-roles-only'),
+        'everything_actor': _make_user('esc-every@example.com', 'esc_every', 'test-everything'),
+        'admin_actor': _make_user('esc-super@example.com', 'esc_super', 'admin'),
+        'admin_target': _make_user('esc-admin@example.com', 'esc_admin', 'admin'),
+        'learner': _make_user('esc-learner@example.com', 'esc_learner', 'learner'),
+        'roles_target': _make_user('esc-rt@example.com', 'esc_rt', 'test-roles-only'),
+    }
+    yield world
+    Role.objects(name__startswith='test-').delete()
+
+
+def _patch_user(client, actor, target, data):
+    client.force_authenticate(user=actor)
+    return client.patch(f'/api/v1/auth/admin/users/{target.id}/', data, format='json')
+
+
+def _delete_user(client, actor, target):
+    client.force_authenticate(user=actor)
+    return client.delete(f'/api/v1/auth/admin/users/{target.id}/')
+
+
+def _reset_password(client, actor, target, password='newpassword1'):
+    client.force_authenticate(user=actor)
+    return client.post(f'/api/v1/auth/admin/users/{target.id}/password/', {'password': password}, format='json')
+
+
+@pytest.mark.django_db
+class TestAdminPrivilegeEscalation:
+
+    def test_users_holder_cannot_self_assign_admin(self, client, escalation_world):
+        w = escalation_world
+        response = _patch_user(client, w['users_actor'], w['users_actor'], {'role': 'admin'})
+        assert response.status_code == 403
+        w['users_actor'].reload()
+        assert w['users_actor'].role == 'test-users-only'
+
+    def test_users_holder_cannot_assign_admin_to_other(self, client, escalation_world):
+        w = escalation_world
+        response = _patch_user(client, w['users_actor'], w['learner'], {'role': 'admin'})
+        assert response.status_code == 403
+        w['learner'].reload()
+        assert w['learner'].role == 'learner'
+
+    def test_users_holder_cannot_demote_admin(self, client, escalation_world):
+        w = escalation_world
+        response = _patch_user(client, w['users_actor'], w['admin_target'], {'role': 'learner'})
+        assert response.status_code == 403
+        w['admin_target'].reload()
+        assert w['admin_target'].role == 'admin'
+
+    def test_users_holder_cannot_deactivate_admin(self, client, escalation_world):
+        w = escalation_world
+        response = _patch_user(client, w['users_actor'], w['admin_target'], {'is_active': False})
+        assert response.status_code == 403
+        w['admin_target'].reload()
+        assert w['admin_target'].is_active is True
+
+    def test_users_holder_cannot_delete_admin(self, client, escalation_world):
+        w = escalation_world
+        response = _delete_user(client, w['users_actor'], w['admin_target'])
+        assert response.status_code == 403
+        assert User.objects(id=w['admin_target'].id).count() == 1
+
+    def test_users_holder_cannot_reset_admin_password(self, client, escalation_world):
+        w = escalation_world
+        response = _reset_password(client, w['users_actor'], w['admin_target'])
+        assert response.status_code == 403
+        w['admin_target'].reload()
+        assert w['admin_target'].check_password('strongpass123')
+
+    def test_users_holder_cannot_reset_roles_holder_password(self, client, escalation_world):
+        w = escalation_world
+        response = _reset_password(client, w['users_actor'], w['roles_target'])
+        assert response.status_code == 403
+        w['roles_target'].reload()
+        assert w['roles_target'].check_password('strongpass123')
+
+    def test_users_holder_cannot_grant_sections_they_lack(self, client, escalation_world):
+        w = escalation_world
+        response = _patch_user(client, w['users_actor'], w['learner'], {'role': 'test-roles-only'})
+        assert response.status_code == 403
+        w['learner'].reload()
+        assert w['learner'].role == 'learner'
+
+    def test_only_admin_can_assign_admin_role(self, client, escalation_world):
+        w = escalation_world
+        response = _patch_user(client, w['everything_actor'], w['learner'], {'role': 'admin'})
+        assert response.status_code == 403
+        w['learner'].reload()
+        assert w['learner'].role == 'learner'
+
+    def test_roles_holder_cannot_create_role_with_users_section(self, client, escalation_world):
+        client.force_authenticate(user=escalation_world['roles_actor'])
+        response = client.post('/api/v1/auth/admin/roles/', {'name': 'test-escalate', 'sections': ['users']}, format='json')
+        assert response.status_code == 403
+        assert Role.objects(name='test-escalate').count() == 0
+
+    def test_roles_holder_cannot_add_section_to_own_role(self, client, escalation_world):
+        role = Role.objects(name='test-roles-only').first()
+        client.force_authenticate(user=escalation_world['roles_actor'])
+        response = client.patch(f'/api/v1/auth/admin/roles/{role.id}/', {'sections': ['roles', 'users']}, format='json')
+        assert response.status_code == 403
+        role.reload()
+        assert role.sections == ['roles']
+
+    def test_roles_holder_cannot_delete_role_it_cannot_grant(self, client, escalation_world):
+        role = Role.objects(name='test-unused').first()
+        client.force_authenticate(user=escalation_world['roles_actor'])
+        response = client.delete(f'/api/v1/auth/admin/roles/{role.id}/')
+        assert response.status_code == 403
+        assert Role.objects(name='test-unused').count() == 1
+
+    def test_roles_holder_can_still_edit_role_within_own_sections(self, client, escalation_world):
+        role = Role.objects(name='test-roles-only').first()
+        client.force_authenticate(user=escalation_world['roles_actor'])
+        response = client.patch(f'/api/v1/auth/admin/roles/{role.id}/', {'label': 'Renamed', 'sections': ['roles']}, format='json')
+        assert response.status_code == 200
+
+    def test_admin_can_assign_admin_role(self, client, escalation_world):
+        w = escalation_world
+        response = _patch_user(client, w['admin_actor'], w['learner'], {'role': 'admin'})
+        assert response.status_code == 200
+        w['learner'].reload()
+        assert w['learner'].role == 'admin'
+
+    def test_admin_can_reset_admin_password(self, client, escalation_world):
+        w = escalation_world
+        response = _reset_password(client, w['admin_actor'], w['admin_target'])
+        assert response.status_code == 200
