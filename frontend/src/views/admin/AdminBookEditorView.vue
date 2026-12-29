@@ -26,7 +26,7 @@
         </div>
         <button
           type="button"
-          :disabled="saving"
+          :disabled="saving || !!loadError"
           @click="save"
           class="bg-[#0B3D2E] hover:bg-[#1a3ba8] disabled:opacity-60 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
         >
@@ -48,6 +48,21 @@
       <div class="lg:col-span-2 bg-gray-100 rounded-2xl h-96" />
       <div class="bg-gray-100 rounded-2xl h-80" />
     </div>
+
+    <EmptyState
+      v-else-if="loadError"
+      title="Nothing to edit here"
+      :description="loadError"
+    >
+      <template #action>
+        <RouterLink
+          :to="{ name: 'admin-library' }"
+          class="inline-flex items-center justify-center min-h-11 px-4 rounded-xl bg-[#0B3D2E] text-white text-sm font-semibold"
+        >
+          Back to library
+        </RouterLink>
+      </template>
+    </EmptyState>
 
     <div v-else class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
@@ -379,6 +394,7 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { adminApi } from '@/api/admin'
 import { useFieldErrors } from '@/composables/useFieldErrors'
+import EmptyState from '@/components/common/EmptyState.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -406,6 +422,8 @@ const form = ref({
 const tagsInput = ref('')
 
 const loadingBook = ref(false)
+const loadError = ref('')
+const storedSlug = ref(route.params.slug || '')
 const saving = ref(false)
 const saved = ref(false)
 const apiError = ref('')
@@ -494,6 +512,13 @@ function regenerateSlug() {
   slugWasEdited = false
 }
 
+function adoptSlug(newSlug) {
+  const next = (newSlug || '').trim()
+  if (!next || next === storedSlug.value) return
+  storedSlug.value = next
+  router.replace({ name: 'admin-book-edit', params: { slug: next } })
+}
+
 function fileBasename(key) {
   if (!key) return ''
   return key.split('/').pop()
@@ -518,6 +543,7 @@ async function handleUpload(field, folder, event) {
 }
 
 async function save() {
+  if (loadError.value) return
   apiError.value = ''
   clearAll()
   validateTitle()
@@ -544,7 +570,8 @@ async function save() {
         : [],
     }
     if (isEdit.value) {
-      await adminApi.updateBook(route.params.slug, payload)
+      await adminApi.updateBook(storedSlug.value, payload)
+      adoptSlug(form.value.slug)
       saved.value = true
       setTimeout(() => { saved.value = false }, 2500)
     } else {
@@ -552,7 +579,7 @@ async function save() {
       slugWasEdited = true
       saved.value = true
       setTimeout(() => { saved.value = false }, 2500)
-      if (created?.slug) router.replace({ name: 'admin-book-edit', params: { slug: created.slug } })
+      adoptSlug(created?.slug)
     }
   } catch (e) {
     const data = e.response?.data
@@ -568,7 +595,7 @@ onMounted(async () => {
   if (!isEdit.value) return
   loadingBook.value = true
   try {
-    const data = await adminApi.getBook(route.params.slug)
+    const data = await adminApi.getBook(storedSlug.value)
     form.value = {
       title: data.title,
       slug: data.slug,
@@ -594,6 +621,10 @@ onMounted(async () => {
     multiVolume.value = (data.volumes?.length || 0) > 0
     tagsInput.value = (data.tags || []).join(', ')
     slugWasEdited = true
+  } catch (e) {
+    loadError.value = e.response?.status === 404
+      ? 'Book not found.'
+      : 'Could not load this book. Refresh the page and try again.'
   } finally {
     loadingBook.value = false
   }

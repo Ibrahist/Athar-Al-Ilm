@@ -26,7 +26,7 @@
         </div>
         <button
           type="button"
-          :disabled="saving"
+          :disabled="saving || !!loadError"
           @click="save"
           class="bg-[#0B3D2E] hover:bg-[#1a3ba8] disabled:opacity-60 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
         >
@@ -48,6 +48,21 @@
       <div class="lg:col-span-2 bg-gray-100 rounded-2xl h-64" />
       <div class="bg-gray-100 rounded-2xl h-48" />
     </div>
+
+    <EmptyState
+      v-else-if="loadError"
+      title="Nothing to edit here"
+      :description="loadError"
+    >
+      <template #action>
+        <RouterLink
+          to="/admin"
+          class="inline-flex items-center justify-center min-h-11 px-4 rounded-xl bg-[#0B3D2E] text-white text-sm font-semibold"
+        >
+          Back to admin
+        </RouterLink>
+      </template>
+    </EmptyState>
 
     <form v-else @submit.prevent="save">
       <div v-if="apiError" class="mb-6 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm">
@@ -194,6 +209,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { adminApi } from '@/api/admin'
 import { useFieldErrors } from '@/composables/useFieldErrors'
+import EmptyState from '@/components/common/EmptyState.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -213,6 +229,8 @@ const form = ref({
 })
 const tracks = ref([])
 const loadingSubject = ref(false)
+const loadError = ref('')
+const storedSlug = ref(route.params.slug || '')
 const saving = ref(false)
 const saved = ref(false)
 const apiError = ref('')
@@ -232,6 +250,13 @@ function regenerateSlug() {
   slugWasEdited = false
 }
 
+function adoptSlug(newSlug) {
+  const next = (newSlug || '').trim()
+  if (!next || next === storedSlug.value) return
+  storedSlug.value = next
+  router.replace({ name: 'admin-subject-edit', params: { slug: next } })
+}
+
 function validateTitle() {
   required('title', form.value.title, 'Enter a subject title.')
 }
@@ -248,6 +273,7 @@ function onSlugInput() {
 }
 
 async function save() {
+  if (loadError.value) return
   apiError.value = ''
   clearAll()
   validateTitle()
@@ -257,7 +283,7 @@ async function save() {
   saving.value = true
   try {
     if (isEdit.value) {
-      await adminApi.updateSubject(route.params.slug, {
+      await adminApi.updateSubject(storedSlug.value, {
         title: form.value.title,
         slug: form.value.slug,
         description: form.value.description,
@@ -267,6 +293,7 @@ async function save() {
         meta_description: form.value.meta_description,
         og_image: form.value.og_image,
       })
+      adoptSlug(form.value.slug)
       saved.value = true
       setTimeout(() => { saved.value = false }, 2500)
     } else {
@@ -274,7 +301,7 @@ async function save() {
       slugWasEdited = true
       saved.value = true
       setTimeout(() => { saved.value = false }, 2500)
-      if (created?.slug) router.replace({ name: 'admin-subject-edit', params: { slug: created.slug } })
+      adoptSlug(created?.slug)
     }
   } catch (e) {
     const data = e.response?.data
@@ -287,11 +314,15 @@ async function save() {
 }
 
 onMounted(async () => {
-  tracks.value = await adminApi.listTracks()
+  try {
+    tracks.value = await adminApi.listTracks()
+  } catch {
+    apiError.value = 'Could not load the track list.'
+  }
   if (!isEdit.value) return
   loadingSubject.value = true
   try {
-    const data = await adminApi.getSubject(route.params.slug)
+    const data = await adminApi.getSubject(storedSlug.value)
     form.value = {
       track_slug: data.track_slug || '',
       title: data.title,
@@ -304,6 +335,10 @@ onMounted(async () => {
       og_image: data.og_image || '',
     }
     slugWasEdited = true
+  } catch (e) {
+    loadError.value = e.response?.status === 404
+      ? 'Subject not found.'
+      : 'Could not load this subject. Refresh the page and try again.'
   } finally {
     loadingSubject.value = false
   }
