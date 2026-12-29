@@ -765,6 +765,8 @@ let practiceAutoRecordTimer = null
 
 const SILENCE_MS = 1200
 const SPEAK_LEVEL = 0.08
+let playToken = 0
+let micRequest = 0
 
 const practiceBlocksNav = computed(() => (
   experience.value === 'practice'
@@ -920,8 +922,13 @@ async function togglePracticeRecord() {
   practiceHeardWords.value = []
   practiceSpokenWord.value = null
   practiceHadSpeech = false
+  const request = ++micRequest
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    if (request !== micRequest) {
+      stream.getTracks().forEach((tr) => tr.stop())
+      return
+    }
     recordChunks = []
     const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
       ? 'audio/webm;codecs=opus'
@@ -1062,17 +1069,30 @@ function stopPracticeRecorder(finalize = false) {
     practiceSilenceTimer = null
   }
   if (!mediaRecorder) return
-  if (finalize && mediaRecorder.state === 'recording') {
-    mediaRecorder.stop()
+  if (finalize) {
+    if (mediaRecorder.state === 'recording') mediaRecorder.stop()
     return
   }
-  stopPracticeSpeechRec()
-  stopPracticeLevelMeter()
-  try {
-    mediaRecorder.stream?.getTracks?.().forEach((tr) => tr.stop())
-  } catch { /* ignore */ }
+  discardPracticeRecorder()
+}
+
+/** Stop and drop the take without uploading: onstop is detached first. */
+function discardPracticeRecorder() {
+  const rec = mediaRecorder
+  micRequest += 1
   mediaRecorder = null
   recordChunks = []
+  stopPracticeSpeechRec()
+  stopPracticeLevelMeter()
+  if (!rec) return
+  rec.onstop = null
+  rec.ondataavailable = null
+  try {
+    if (rec.state !== 'inactive') rec.stop()
+  } catch { /* ignore */ }
+  try {
+    rec.stream?.getTracks?.().forEach((tr) => tr.stop())
+  } catch { /* ignore */ }
 }
 
 async function checkPracticeRecording(blob) {
@@ -1089,6 +1109,7 @@ async function checkPracticeRecording(blob) {
   practiceSpeaking.value = false
   try {
     const result = await quranApi.correctRecitation(blob)
+    if (practicePhase.value !== 'checking' || playingVerse.value !== verse) return
     practiceServerAdvisory.value = result.advisory || ''
     const errors = Array.isArray(result.errors) ? result.errors : []
     const matched = correctionMatchesTarget(result, chapter, verse)
@@ -1123,6 +1144,7 @@ async function checkPracticeRecording(blob) {
       playVerse(next, { queue: false })
     }, 900)
   } catch (err) {
+    if (practicePhase.value !== 'checking' || playingVerse.value !== verse) return
     practicePhase.value = 'awaiting_repeat'
     const raw = String(err?.body?.hint || err?.message || '')
     if (/empty_audio|decode|EncodingError|Unable to decode/i.test(raw)) {
@@ -1398,6 +1420,7 @@ function chapterToMap(payload) {
 }
 
 function stopAudio() {
+  playToken += 1
   const el = audioEl.value
   if (el) {
     el.pause()
@@ -1449,6 +1472,15 @@ async function playVerse(verse, { queue = false } = {}) {
   if (!el || !selectedChapter.value || !modes.player) return
   const target = Number(verse)
   if (!ayahs.value.some(a => a.verse === target)) return
+  const token = ++playToken
+  const chapter = selectedChapter.value
+  const exp = experience.value
+  const stale = () => (
+    token !== playToken
+    || selectedChapter.value !== chapter
+    || experience.value !== exp
+    || !modes.player
+  )
   // Practice never auto-queues forward — clear gate owns advance.
   const allowQueue = experience.value === 'practice' ? false : queue
   audioError.value = ''
@@ -1471,6 +1503,7 @@ async function playVerse(verse, { queue = false } = {}) {
 
   if (modes.wordSync) {
     const timing = await ensureChapterTiming()
+    if (stale()) return
     if (timing?.audioUrl) {
       const vt = timing.verses.find(v => v.verse === target)
       usingChapterAudio.value = true
@@ -1485,16 +1518,19 @@ async function playVerse(verse, { queue = false } = {}) {
           el.addEventListener('loadedmetadata', onMeta)
           el.load()
         })
+        if (stale()) return
       }
       if (vt) el.currentTime = Math.max(0, vt.timestampFrom / 1000)
       try {
         applyPlaybackRate()
         await el.play()
+        if (stale()) return
         isPlaying.value = true
         scrollToVerse(target)
         if (modes.tafsir) loadTafsir(target)
         updateMediaSession()
       } catch {
+        if (stale()) return
         isPlaying.value = false
         audioError.value = t('quran.audioError')
       }
@@ -1508,11 +1544,13 @@ async function playVerse(verse, { queue = false } = {}) {
   try {
     applyPlaybackRate()
     await el.play()
+    if (stale()) return
     isPlaying.value = true
     scrollToVerse(target)
     if (modes.tafsir) loadTafsir(target)
     updateMediaSession()
   } catch {
+    if (stale()) return
     isPlaying.value = false
     audioError.value = t('quran.audioError')
   }
