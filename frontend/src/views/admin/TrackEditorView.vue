@@ -305,6 +305,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { adminApi } from '@/api/admin'
 import { useFeaturesStore } from '@/stores/features'
 import { useFieldErrors } from '@/composables/useFieldErrors'
+import { useUnsavedChanges, numberOrUndefined } from '@/composables/useUnsavedChanges'
 import EmptyState from '@/components/common/EmptyState.vue'
 
 const route = useRoute()
@@ -326,6 +327,7 @@ const saving = ref(false)
 const saved = ref(false)
 const apiError = ref('')
 const { errors: fieldErrors, required, onInput, clearAll } = useFieldErrors()
+const { markClean } = useUnsavedChanges(() => ({ form: form.value }))
 let slugWasEdited = false
 
 function validateTitle() {
@@ -420,6 +422,10 @@ function adoptSlug(newSlug) {
   router.replace({ name: 'admin-track-edit', params: { slug: next } })
 }
 
+function payloadFromForm() {
+  return { ...form.value, order: numberOrUndefined(form.value.order) }
+}
+
 async function save() {
   if (loadError.value) return
   apiError.value = ''
@@ -431,13 +437,15 @@ async function save() {
   saving.value = true
   try {
     if (isEdit.value) {
-      await adminApi.updateTrack(storedSlug.value, { ...form.value })
+      await adminApi.updateTrack(storedSlug.value, payloadFromForm())
+      markClean()
       adoptSlug(form.value.slug)
       saved.value = true
       setTimeout(() => { saved.value = false }, 2500)
     } else {
-      const created = await adminApi.createTrack({ ...form.value })
+      const created = await adminApi.createTrack(payloadFromForm())
       slugWasEdited = true
+      markClean()
       saved.value = true
       setTimeout(() => { saved.value = false }, 2500)
       adoptSlug(created?.slug)
@@ -475,6 +483,7 @@ onMounted(async () => {
       og_image: data.og_image || '',
     }
     slugWasEdited = true
+    markClean()
     if (form.value.allowed_user_ids.length) {
       try {
         const users = await adminApi.resolveFeatureUsers(form.value.allowed_user_ids)

@@ -209,6 +209,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { adminApi } from '@/api/admin'
 import { useFieldErrors } from '@/composables/useFieldErrors'
+import { useUnsavedChanges, numberOrUndefined } from '@/composables/useUnsavedChanges'
 import EmptyState from '@/components/common/EmptyState.vue'
 
 const route = useRoute()
@@ -235,6 +236,7 @@ const saving = ref(false)
 const saved = ref(false)
 const apiError = ref('')
 const { errors: fieldErrors, required, onInput, clearAll } = useFieldErrors()
+const { markClean } = useUnsavedChanges(() => ({ form: form.value }))
 let slugWasEdited = false
 
 function slugify(text) {
@@ -287,18 +289,20 @@ async function save() {
         title: form.value.title,
         slug: form.value.slug,
         description: form.value.description,
-        order: form.value.order,
+        order: numberOrUndefined(form.value.order),
         is_published: form.value.is_published,
         meta_title: form.value.meta_title,
         meta_description: form.value.meta_description,
         og_image: form.value.og_image,
       })
+      markClean()
       adoptSlug(form.value.slug)
       saved.value = true
       setTimeout(() => { saved.value = false }, 2500)
     } else {
-      const created = await adminApi.createSubject({ ...form.value })
+      const created = await adminApi.createSubject({ ...form.value, order: numberOrUndefined(form.value.order) })
       slugWasEdited = true
+      markClean()
       saved.value = true
       setTimeout(() => { saved.value = false }, 2500)
       adoptSlug(created?.slug)
@@ -335,6 +339,7 @@ onMounted(async () => {
       og_image: data.og_image || '',
     }
     slugWasEdited = true
+    markClean()
   } catch (e) {
     loadError.value = e.response?.status === 404
       ? 'Subject not found.'

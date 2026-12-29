@@ -394,6 +394,7 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { adminApi } from '@/api/admin'
 import { useFieldErrors } from '@/composables/useFieldErrors'
+import { useUnsavedChanges, numberOrUndefined, numberOrNull } from '@/composables/useUnsavedChanges'
 import EmptyState from '@/components/common/EmptyState.vue'
 
 const route = useRoute()
@@ -429,6 +430,11 @@ const saved = ref(false)
 const apiError = ref('')
 let slugWasEdited = false
 const { errors: fieldErrors, required, onInput, clearAll } = useFieldErrors()
+const { markClean } = useUnsavedChanges(() => ({
+  form: form.value,
+  tags: tagsInput.value,
+  multiVolume: multiVolume.value,
+}))
 
 function validateTitle() {
   required('title', form.value.title, 'Enter a book title.')
@@ -554,6 +560,9 @@ async function save() {
   try {
     const payload = {
       ...form.value,
+      order: numberOrUndefined(form.value.order),
+      file_size_mb: numberOrNull(form.value.file_size_mb),
+      page_count: numberOrNull(form.value.page_count),
       tags: tagsInput.value.split(',').map(t => t.trim()).filter(Boolean),
       // Only persist volumes that actually have a PDF; clear them when the
       // multi-volume toggle is off so single-PDF books fall back to pdf_key.
@@ -571,12 +580,14 @@ async function save() {
     }
     if (isEdit.value) {
       await adminApi.updateBook(storedSlug.value, payload)
+      markClean()
       adoptSlug(form.value.slug)
       saved.value = true
       setTimeout(() => { saved.value = false }, 2500)
     } else {
       const created = await adminApi.createBook(payload)
       slugWasEdited = true
+      markClean()
       saved.value = true
       setTimeout(() => { saved.value = false }, 2500)
       adoptSlug(created?.slug)
@@ -621,6 +632,7 @@ onMounted(async () => {
     multiVolume.value = (data.volumes?.length || 0) > 0
     tagsInput.value = (data.tags || []).join(', ')
     slugWasEdited = true
+    markClean()
   } catch (e) {
     loadError.value = e.response?.status === 404
       ? 'Book not found.'

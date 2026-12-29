@@ -21,6 +21,7 @@ mockRouter.replace.mockImplementation(loc => {
 vi.mock('vue-router', () => ({
   useRoute: () => mockRoute,
   useRouter: () => mockRouter,
+  onBeforeRouteLeave: () => {},
 }))
 vi.mock('@/api/admin', () => ({ adminApi: mockAdmin }))
 vi.mock('@/api/curriculum', () => ({ curriculumApi: mockCurriculum }))
