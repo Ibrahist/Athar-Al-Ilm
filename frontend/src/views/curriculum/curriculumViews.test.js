@@ -9,6 +9,13 @@ import TrackView from './TrackView.vue'
 import SubjectView from './SubjectView.vue'
 import CurriculumView from './CurriculumView.vue'
 import { iconForCurriculum } from './curriculumIcons'
+import { coverColor } from '@/utils/coverColor'
+
+const rgb = (c) => {
+  const el = document.createElement('div')
+  el.style.backgroundColor = c
+  return el.style.backgroundColor
+}
 
 const { mockCurriculum, mockProgressApi, mockAuth } = vi.hoisted(() => ({
   mockCurriculum: {},
@@ -79,6 +86,21 @@ beforeEach(() => {
 })
 
 describe('TrackView', () => {
+  it('gives each subject card a cover in the track colour, stepped by its position', async () => {
+    mockCurriculum.getTrack.mockResolvedValue({
+      slug: 'track-a', title: 'Track A', description: '',
+      subjects: [
+        { id: '1', slug: 'prayer-basics', title: 'Prayer basics', description: '' },
+        { id: '2', slug: 'wudu', title: 'Wudu', description: '' },
+      ],
+    })
+    const wrapper = mountView(TrackView, { trackSlug: 'track-a' })
+    await flushPromises()
+
+    const covers = wrapper.findAll('.athar-card .h-11')
+    expect(covers[1].element.style.backgroundColor).toBe(rgb(coverColor('track-a', 1)))
+  })
+
   it('has no back link or breadcrumb, and no progress bar at 0%', async () => {
     mockCurriculum.getTrack.mockResolvedValue({
       slug: 'track-a', title: 'Track A', description: '',
@@ -170,6 +192,17 @@ describe('CurriculumView', () => {
 
   beforeEach(() => {
     mockCurriculum.getLearnSettings = vi.fn().mockResolvedValue({})
+  })
+
+  it('puts a banner cover in the track colour on each card and no small icon tile', async () => {
+    mockCurriculum.getTracks = vi.fn().mockResolvedValue(twoTracks)
+    const wrapper = mountView(CurriculumView, {})
+    await flushPromises()
+
+    const cards = wrapper.findAll('a.athar-card')
+    expect(cards).toHaveLength(2)
+    expect(cards[1].find('.h-28 > div').element.style.backgroundColor).toBe(rgb(coverColor('zakat-101', 0)))
+    expect(cards[1].find('.bg-brand\\/10').exists()).toBe(false)
   })
 
   it('shows no progress at 0% and one progress bar with a percent label once a track is started', async () => {

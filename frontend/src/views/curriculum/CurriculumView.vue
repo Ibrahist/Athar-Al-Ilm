@@ -172,24 +172,19 @@
           alt=""
           class="h-32 w-full object-cover"
         />
+        <div v-else class="h-28 shrink-0">
+          <BrandCover :seed="track.slug" :icon="iconFor(track)" />
+        </div>
 
         <div class="flex flex-1 flex-col gap-3 p-4 sm:p-5">
-          <div class="flex items-start gap-3">
-            <span
-              class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand"
-              aria-hidden="true"
-            >
-              <i :class="['pi', iconFor(track), 'text-lg']" />
-            </span>
-            <div class="min-w-0 flex-1">
-              <p v-if="track.is_beta" class="text-xs font-semibold text-amber-900">{{ t('curriculum.beta') }}</p>
-              <h2 class="text-base font-semibold leading-snug text-gray-900 group-hover:text-brand transition-colors line-clamp-2">
-                {{ track.title }}
-              </h2>
-              <p v-if="stripSiteBrand(track.description)" class="mt-1 text-sm text-gray-500 line-clamp-2">
-                {{ stripSiteBrand(track.description) }}
-              </p>
-            </div>
+          <div class="min-w-0">
+            <p v-if="track.is_beta" class="text-xs font-semibold text-amber-900">{{ t('curriculum.beta') }}</p>
+            <h2 class="text-base font-semibold leading-snug text-gray-900 group-hover:text-brand transition-colors line-clamp-2">
+              {{ track.title }}
+            </h2>
+            <p v-if="stripSiteBrand(track.description)" class="mt-1 text-sm text-gray-500 line-clamp-2">
+              {{ stripSiteBrand(track.description) }}
+            </p>
           </div>
 
           <div v-if="auth.isLoggedIn && trackPercent(track.slug) > 0" class="mt-auto flex items-center gap-3">
@@ -215,6 +210,7 @@ import PageShell from '@/components/common/PageShell.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import ProgressBar from '@/components/common/ProgressBar.vue'
+import BrandCover from '@/components/common/BrandCover.vue'
 import ResumeCard from '@/components/audio/ResumeCard.vue'
 import { stripSiteBrand } from '@/utils/stripSiteBrand'
 import { iconForCurriculum } from './curriculumIcons'

@@ -78,19 +78,19 @@
 
           <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <RouterLink
-              v-for="subject in track.subjects"
+              v-for="(subject, index) in track.subjects"
               :key="subject.id"
               :to="{ name: 'subject', params: { trackSlug: $route.params.trackSlug, subjectSlug: subject.slug } }"
               class="athar-card group flex h-full flex-col transition-colors hover:border-brand/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
               :class="subjectState(subject.slug) === 'completed' ? 'border-brand/30' : ''"
             >
               <div class="flex items-start gap-3">
-                <span
-                  class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand"
-                  aria-hidden="true"
-                >
-                  <i :class="['pi', iconForCurriculum(subject.slug, subject.title), 'text-lg']" />
-                </span>
+                <BrandCover
+                  variant="thumb"
+                  :seed="track.slug"
+                  :step="index"
+                  :icon="iconForCurriculum(subject.slug, subject.title)"
+                />
                 <div class="min-w-0 flex-1">
                   <h3 class="font-semibold text-gray-900 group-hover:text-brand transition-colors line-clamp-2">
                     {{ subject.title }}
@@ -146,6 +146,7 @@ import TrackLanguages from '@/components/TrackLanguages.vue'
 import PageShell from '@/components/common/PageShell.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import ProgressBar from '@/components/common/ProgressBar.vue'
+import BrandCover from '@/components/common/BrandCover.vue'
 import ResumeCard from '@/components/audio/ResumeCard.vue'
 import { useSsrDataStore } from '@/stores/ssrData'
 import { useSeo, SEO_ORIGIN } from '@/composables/useSeo'
