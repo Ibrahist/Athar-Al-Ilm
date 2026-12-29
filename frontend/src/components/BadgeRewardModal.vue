@@ -34,7 +34,7 @@
 
         <button
           @click="close"
-          class="mt-6 w-full bg-[#0B3D2E] hover:bg-[#1a3ba8] text-white font-semibold py-3 rounded-xl transition-colors"
+          class="mt-6 w-full bg-[#0B3D2E] hover:bg-brand-dark text-white font-semibold py-3 rounded-xl transition-colors"
         >
           {{ queue.length > 1 ? t('badges.next') : t('badges.close') }}
         </button>

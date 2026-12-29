@@ -20,7 +20,7 @@
           type="button"
           :disabled="saving || !!loadError"
           @click="onSave"
-          class="bg-[#0B3D2E] hover:bg-[#1a3ba8] disabled:opacity-60 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
+          class="bg-[#0B3D2E] hover:bg-brand-dark disabled:opacity-60 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
         >
           {{ saving ? 'Saving…' : saveLabel }}
         </button>

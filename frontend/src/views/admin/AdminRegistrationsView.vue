@@ -58,7 +58,7 @@
         </div>
         <div class="sm:col-span-2 flex flex-wrap items-center gap-3">
           <button @click="saveSettings" :disabled="savingSettings"
-            class="bg-[#0B3D2E] hover:bg-[#1a3ba8] disabled:opacity-60 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors">
+            class="bg-[#0B3D2E] hover:bg-brand-dark disabled:opacity-60 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors">
             {{ savingSettings ? 'Saving…' : 'Save event settings' }}
           </button>
           <span class="text-xs text-gray-400">Preview: <span class="text-gray-600">{{ previewLabel }}</span></span>

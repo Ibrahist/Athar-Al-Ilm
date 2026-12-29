@@ -58,7 +58,7 @@
         <button
           :disabled="!rating || submitting"
           @click="submit"
-          class="bg-[#0B3D2E] hover:bg-[#1a3ba8] disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors"
+          class="bg-[#0B3D2E] hover:bg-brand-dark disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors"
         >
           {{ submitting ? t('feedback.sending') : t('feedback.submit') }}
         </button>

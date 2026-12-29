@@ -13,7 +13,7 @@
       </div>
       <RouterLink
         :to="{ name: 'admin-track-new' }"
-        class="bg-[#0B3D2E] hover:bg-[#1a3ba8] text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors"
+        class="bg-[#0B3D2E] hover:bg-brand-dark text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors"
       >
         + New Track
       </RouterLink>

@@ -10,7 +10,7 @@
           <p class="text-gray-400 text-sm mt-0.5">Condition-based transactional emails triggered by learner activity — separate from marketing campaigns.</p>
         </div>
         <button @click="startNew"
-          class="inline-flex items-center gap-2 bg-[#0B3D2E] hover:bg-[#1a3ba8] text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors shrink-0">
+          class="inline-flex items-center gap-2 bg-[#0B3D2E] hover:bg-brand-dark text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors shrink-0">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
           New workflow
         </button>
@@ -68,7 +68,7 @@
           <button v-if="form.id" @click="deleteTarget = { id: form.id, name: form.name }"
             class="text-sm text-red-500 hover:text-red-600 px-3 py-2 transition-colors">Delete</button>
           <button :disabled="saving" @click="save"
-            class="bg-[#0B3D2E] hover:bg-[#1a3ba8] disabled:opacity-60 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors">
+            class="bg-[#0B3D2E] hover:bg-brand-dark disabled:opacity-60 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors">
             {{ saving ? 'Saving…' : (form.id ? 'Save' : 'Create') }}
           </button>
         </div>

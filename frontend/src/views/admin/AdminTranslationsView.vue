@@ -112,7 +112,7 @@
       <!-- Save bar -->
       <div class="flex flex-wrap items-center gap-3">
         <button @click="save" :disabled="saving"
-          class="bg-[#0B3D2E] hover:bg-[#1a3ba8] disabled:opacity-60 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors">
+          class="bg-[#0B3D2E] hover:bg-brand-dark disabled:opacity-60 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors">
           {{ saving ? 'Saving…' : 'Save changes' }}
         </button>
         <span v-if="saved" class="text-sm text-emerald-600 font-semibold">Saved ✓</span>

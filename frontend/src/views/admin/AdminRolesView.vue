@@ -9,7 +9,7 @@
         <p class="text-gray-400 text-sm mt-0.5">Create roles and grant access to admin sections.</p>
       </div>
       <button @click="openCreate"
-        class="inline-flex items-center gap-2 bg-[#0B3D2E] hover:bg-[#1a3ba8] text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors shadow-sm">
+        class="inline-flex items-center gap-2 bg-[#0B3D2E] hover:bg-brand-dark text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors shadow-sm">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 4v16m8-8H4"/></svg>
         New role
       </button>
@@ -93,7 +93,7 @@
         <div class="flex gap-3 mt-6">
           <button @click="editing = null" class="flex-1 px-4 py-2.5 text-sm text-gray-600 border border-gray-200 rounded-xl hover:text-gray-900 transition-colors">Cancel</button>
           <button :disabled="saving || (!editing.id && !validName)" @click="save"
-            class="flex-1 px-4 py-2.5 bg-[#0B3D2E] hover:bg-[#1a3ba8] disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors">
+            class="flex-1 px-4 py-2.5 bg-[#0B3D2E] hover:bg-brand-dark disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors">
             {{ saving ? 'Saving…' : (editing.id ? 'Save changes' : 'Create role') }}
           </button>
         </div>

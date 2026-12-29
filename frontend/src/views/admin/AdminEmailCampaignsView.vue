@@ -10,7 +10,7 @@
           <p class="text-gray-400 text-sm mt-0.5">Send an email to a segment of your audience.</p>
         </div>
         <button @click="startNew"
-          class="inline-flex items-center gap-2 bg-[#0B3D2E] hover:bg-[#1a3ba8] text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors shrink-0">
+          class="inline-flex items-center gap-2 bg-[#0B3D2E] hover:bg-brand-dark text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors shrink-0">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
           New campaign
         </button>
@@ -166,7 +166,7 @@
                 class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40" />
             </div>
             <button :disabled="sending" @click="confirmSend = true"
-              class="w-full bg-[#0B3D2E] hover:bg-[#1a3ba8] disabled:opacity-60 text-white text-sm font-semibold py-2.5 rounded-xl transition-colors">
+              class="w-full bg-[#0B3D2E] hover:bg-brand-dark disabled:opacity-60 text-white text-sm font-semibold py-2.5 rounded-xl transition-colors">
               {{ form.scheduled_at ? 'Schedule send' : 'Send now' }}
             </button>
           </div>
@@ -200,7 +200,7 @@
         </p>
         <div class="flex gap-3">
           <button @click="confirmSend = false" class="flex-1 px-4 py-2.5 text-sm text-gray-600 border border-gray-200 rounded-xl hover:text-gray-900 transition-colors">Cancel</button>
-          <button :disabled="sending" @click="doSend" class="flex-1 px-4 py-2.5 bg-[#0B3D2E] hover:bg-[#1a3ba8] disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors">
+          <button :disabled="sending" @click="doSend" class="flex-1 px-4 py-2.5 bg-[#0B3D2E] hover:bg-brand-dark disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors">
             {{ sending ? 'Working…' : (form.scheduled_at ? 'Schedule' : 'Send now') }}
           </button>
         </div>

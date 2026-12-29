@@ -18,6 +18,12 @@
     @apply min-h-11 w-full bg-white border border-gray-200 text-gray-800 text-base rounded-xl px-3
            focus:outline-none focus:border-brand/50 focus:ring-2 focus:ring-brand/10;
   }
+  .athar-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-xl bg-brand text-white text-sm font-semibold whitespace-nowrap transition-colors hover:bg-brand-dark disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-2;
+  }
+  .athar-card {
+    @apply rounded-2xl border border-gray-200 bg-white p-4 sm:p-5;
+  }
   .athar-btn-secondary {
     @apply inline-flex items-center justify-center min-h-11 px-3.5 rounded-xl border border-gray-200
            text-sm font-semibold text-gray-700 hover:border-brand/30 hover:text-brand

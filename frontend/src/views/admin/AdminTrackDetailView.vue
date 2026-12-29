@@ -313,7 +313,7 @@
               type="button"
               @click="saveTrack"
               :disabled="saving"
-              class="w-full bg-[#0B3D2E] hover:bg-[#1a3ba8] disabled:opacity-60 text-white py-2.5 rounded-xl text-sm font-semibold transition-colors"
+              class="w-full bg-[#0B3D2E] hover:bg-brand-dark disabled:opacity-60 text-white py-2.5 rounded-xl text-sm font-semibold transition-colors"
             >
               {{ saving ? 'Saving…' : 'Save Track' }}
             </button>

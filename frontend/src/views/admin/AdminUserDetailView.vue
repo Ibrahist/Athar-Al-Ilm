@@ -77,7 +77,7 @@
             :class="user.is_active ? 'bg-gray-100 text-gray-700 hover:bg-gray-200' : 'bg-emerald-500 text-white hover:bg-emerald-600'">
             {{ user.is_active ? 'Deactivate' : 'Activate' }}
           </button>
-          <button @click="showPassword = true" class="text-sm font-semibold px-4 py-2 rounded-xl bg-[#0B3D2E] hover:bg-[#1a3ba8] text-white transition-colors">Reset password</button>
+          <button @click="showPassword = true" class="text-sm font-semibold px-4 py-2 rounded-xl bg-[#0B3D2E] hover:bg-brand-dark text-white transition-colors">Reset password</button>
           <button @click="showDelete = true" class="text-sm font-semibold px-4 py-2 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 transition-colors ms-auto">Delete user</button>
         </div>
       </div>
@@ -120,7 +120,7 @@
         <div class="flex gap-3">
           <button @click="showPassword = false; newPassword = ''" class="flex-1 px-4 py-2.5 text-sm text-gray-600 border border-gray-200 rounded-xl hover:text-gray-900 transition-colors">Cancel</button>
           <button :disabled="newPassword.length < 8 || saving" @click="doResetPassword"
-            class="flex-1 px-4 py-2.5 bg-[#0B3D2E] hover:bg-[#1a3ba8] disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors">
+            class="flex-1 px-4 py-2.5 bg-[#0B3D2E] hover:bg-brand-dark disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors">
             {{ saving ? 'Saving…' : 'Set password' }}
           </button>
         </div>

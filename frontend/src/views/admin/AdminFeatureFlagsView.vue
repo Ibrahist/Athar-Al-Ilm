@@ -90,7 +90,7 @@
           <span v-if="savedKey === row.key" class="text-xs text-emerald-600 font-medium">Saved ✓</span>
           <button :disabled="!isDirty(row) || savingKey === row.key" @click="saveFlag(row)"
             class="text-xs font-semibold px-4 py-2 rounded-lg transition-colors"
-            :class="isDirty(row) ? 'bg-[#0B3D2E] hover:bg-[#1a3ba8] text-white' : 'bg-gray-100 text-gray-400 cursor-default'">
+            :class="isDirty(row) ? 'bg-[#0B3D2E] hover:bg-brand-dark text-white' : 'bg-gray-100 text-gray-400 cursor-default'">
             {{ savingKey === row.key ? 'Saving…' : 'Save' }}
           </button>
         </div>
