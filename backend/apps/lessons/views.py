@@ -13,21 +13,46 @@ from config.redirects import record_slug_redirect
 from .models import Lesson, ContentBlock, LessonView
 from .serializers import LessonDetailSerializer, LessonListSerializer
 
-BLOCK_TYPES = ('text', 'verse', 'hadith', 'image', 'video', 'quiz')
+BLOCK_TYPES = ('text', 'verse', 'hadith', 'image', 'video', 'audio', 'quiz')
 
 
 def _slugify(text):
     return re.sub(r'[^a-z0-9]+', '-', text.lower()).strip('-')
 
 
+def _block_body_error(block_type, body):
+    if block_type == 'quiz':
+        options = body.get('options')
+        if not isinstance(options, list):
+            return 'quiz "options" must be a list.'
+        correct = body.get('correct')
+        if isinstance(correct, bool) or not isinstance(correct, int) or not 0 <= correct < len(options):
+            return 'quiz "correct" must be an index into "options".'
+    return None
+
+
 def _normalize_blocks(raw_list):
     """Validate incoming content blocks; returns (list_of_dicts, error_message)."""
+    if raw_list is None:
+        raw_list = []
+    if not isinstance(raw_list, list):
+        return None, 'content_blocks must be a list.'
     blocks = []
-    for i, raw in enumerate(raw_list or []):
-        block_type = (raw.get('type') or '')
-        if block_type not in BLOCK_TYPES:
+    for i, raw in enumerate(raw_list):
+        if not isinstance(raw, dict):
+            return None, f'Block at index {i} must be an object.'
+        block_type = raw.get('type') or ''
+        if not isinstance(block_type, str) or block_type not in BLOCK_TYPES:
             return None, f'Invalid block type "{block_type}" at index {i}.'
-        blocks.append({'type': block_type, 'order': i, 'body': raw.get('body', {}) or {}})
+        body = raw.get('body')
+        if body is None:
+            body = {}
+        if not isinstance(body, dict):
+            return None, f'Block body at index {i} must be an object.'
+        error = _block_body_error(block_type, body)
+        if error:
+            return None, f'Block at index {i}: {error}'
+        blocks.append({'type': block_type, 'order': i, 'body': body})
     return blocks, None
 
 

@@ -4,6 +4,7 @@ from rest_framework.test import APIClient
 from apps.curriculum.models import Track, Subject
 from apps.lessons.models import Lesson, ContentBlock
 from apps.progress.models import LessonProgress, UserProgress, QuizAttempt
+from apps.translations.models import TranslationSettings, Language
 from apps.users.models import User
 from apps.users.utils import generate_tokens
 
@@ -14,9 +15,9 @@ TRACK_SLUGS = ('ls-track', 'ls-beta-track')
 
 
 def _wipe():
-    Lesson.objects(slug__in=list(LESSON_SLUGS)).delete()
-    Subject.objects(slug__in=list(SUBJECT_SLUGS)).delete()
-    Track.objects(slug__in=list(TRACK_SLUGS)).delete()
+    Lesson.objects(slug__startswith='ls-').delete()
+    Subject.objects(slug__startswith='ls-').delete()
+    Track.objects(slug__startswith='ls-').delete()
 
 
 def _lesson(subject, slug):
@@ -124,3 +125,122 @@ class TestLessonDetailVisibility:
         Track.objects(slug='ls-track').delete()
         r = client.get('/api/v1/lessons/ls-lesson/')
         assert r.status_code == 404
+
+
+AUDIO_BODY = {
+    'url': 'https://cdn.example.org/lesson-1.mp3',
+    'caption': 'Lesson 1',
+    'speaker': 'Sheikh Example',
+    'duration': 120,
+}
+
+
+@pytest.fixture
+def admin_user():
+    User.objects(email='lsadmin@example.com').delete()
+    u = User(email='lsadmin@example.com', username='lsadmin', is_verified=True, role='admin')
+    u.set_password('strongpass123')
+    u.save()
+    yield u
+    u.delete()
+
+
+@pytest.fixture
+def admin_subject(admin_user):
+    _wipe()
+    track = Track(title='LS Track', slug='ls-track', is_published=True).save()
+    subject = Subject(title='LS Subject', slug='ls-subject', track=track, order=0, is_published=True).save()
+    yield subject
+    _wipe()
+
+
+@pytest.fixture
+def hinglish():
+    settings_doc = TranslationSettings.get_solo()
+    settings_doc.languages = [Language(code='hinglish', name='Hinglish', enabled=True)]
+    settings_doc.save()
+    yield
+    settings_doc.languages = []
+    settings_doc.save()
+
+
+def _block(block_type, body):
+    return {'type': block_type, 'body': body}
+
+
+def _create(client, blocks, slug='ls-new'):
+    return client.post(
+        '/api/v1/lessons/admin/',
+        {'subject_slug': 'ls-subject', 'title': slug, 'slug': slug, 'content_blocks': blocks},
+        format='json',
+    )
+
+
+@pytest.mark.django_db
+class TestAdminBlockValidation:
+
+    def test_audio_block_saves_publishes_and_round_trips(self, client, admin_user, admin_subject):
+        _auth(client, admin_user)
+        r = _create(client, [_block('audio', AUDIO_BODY)])
+        assert r.status_code == 201
+        assert r.data['content_blocks'][0]['body'] == AUDIO_BODY
+
+        r = client.patch('/api/v1/lessons/admin/ls-new/', {'status': 'published'}, format='json')
+        assert r.status_code == 200
+        assert r.data['status'] == 'published'
+
+        r = client.get('/api/v1/lessons/admin/ls-new/')
+        assert r.data['content_blocks'][0]['type'] == 'audio'
+        assert r.data['content_blocks'][0]['body'] == AUDIO_BODY
+
+    def test_audio_block_translates_unchanged(self, client, admin_user, admin_subject, hinglish):
+        _auth(client, admin_user)
+        _create(client, [_block('audio', AUDIO_BODY)])
+        r = client.put(
+            '/api/v1/lessons/admin/ls-new/translations/hinglish/',
+            {'content_blocks': [_block('audio', AUDIO_BODY)], 'title': 'Somo'},
+            format='json',
+        )
+        assert r.status_code == 200
+        assert r.data['translation']['content_blocks'][0]['body'] == AUDIO_BODY
+
+    def test_block_body_must_be_object(self, client, admin_user, admin_subject):
+        _auth(client, admin_user)
+        r = _create(client, [_block('text', 'hello')])
+        assert r.status_code == 400
+        assert 'content_blocks' in r.data
+
+    def test_block_item_must_be_object(self, client, admin_user, admin_subject):
+        _auth(client, admin_user)
+        r = _create(client, ['text'])
+        assert r.status_code == 400
+        assert 'content_blocks' in r.data
+
+    def test_content_blocks_must_be_list(self, client, admin_user, admin_subject):
+        _auth(client, admin_user)
+        r = _create(client, 'text')
+        assert r.status_code == 400
+
+    def test_quiz_options_must_be_list(self, client, admin_user, admin_subject):
+        _auth(client, admin_user)
+        r = _create(client, [_block('quiz', {'question': 'q', 'options': 'abc', 'correct': 0})])
+        assert r.status_code == 400
+        r = _create(client, [_block('quiz', {'question': 'q', 'correct': 0})])
+        assert r.status_code == 400
+
+    def test_quiz_correct_must_be_in_range_integer(self, client, admin_user, admin_subject):
+        _auth(client, admin_user)
+        for correct in (2, -1, '1', True, None, 1.0):
+            r = _create(client, [_block('quiz', {'question': 'q', 'options': ['a', 'b'], 'correct': correct})])
+            assert r.status_code == 400, correct
+
+    def test_valid_quiz_accepted(self, client, admin_user, admin_subject):
+        _auth(client, admin_user)
+        r = _create(client, [_block('quiz', {'question': 'q', 'options': ['a', 'b'], 'correct': 1})])
+        assert r.status_code == 201
+
+    def test_invalid_block_on_patch_is_400(self, client, admin_user, admin_subject):
+        _auth(client, admin_user)
+        _create(client, [_block('text', {'text': 'x'})])
+        r = client.patch('/api/v1/lessons/admin/ls-new/', {'content_blocks': [_block('text', 'x')]}, format='json')
+        assert r.status_code == 400
