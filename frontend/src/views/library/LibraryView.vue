@@ -1,25 +1,17 @@
 <template>
   <!-- Pattern: List / Index -->
-  <div class="min-h-screen bg-white">
+  <PageShell>
+    <PageHeader
+      title="Books for the Ummah"
+      description="Scholar-reviewed Islamic books — read online, listen, or download. Free forever."
+    />
 
-    <!-- ── Page header ──────────────────────────────────────────────── -->
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 pt-2 pb-6 sm:pt-4 sm:pb-8">
-      <h1 class="text-3xl sm:text-4xl font-semibold text-gray-900 tracking-tight mb-3">
-        Books for the Ummah
-      </h1>
-      <p class="text-gray-500 text-base sm:text-lg max-w-xl">
-        Scholar-reviewed Islamic books — read online, listen, or download. Free forever.
-      </p>
-    </div>
-
-    <!-- ── Search + filters ─────────────────────────────────────────── -->
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 mb-8">
-      <div class="flex flex-col sm:flex-row gap-2 sm:gap-3 sm:items-end">
-
-        <!-- Search -->
+    <!-- Search + filters -->
+    <div class="mb-6 space-y-3">
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
         <div class="relative flex-1">
           <svg
-            class="absolute left-3 rtl:left-auto rtl:right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
+            class="absolute left-3 rtl:left-auto rtl:right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none"
             fill="none" stroke="currentColor" viewBox="0 0 24 24"
           >
             <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
@@ -33,7 +25,6 @@
           />
         </div>
 
-        <!-- Language filter -->
         <select
           v-model="langFilter"
           @change="fetchBooks"
@@ -48,8 +39,7 @@
         </select>
       </div>
 
-      <!-- Category chips -->
-      <div v-if="categories.length" class="flex flex-wrap gap-2 mt-4">
+      <div v-if="categories.length" class="flex flex-wrap gap-2">
         <button
           @click="categoryFilter = ''; fetchBooks()"
           class="athar-chip"
@@ -69,163 +59,115 @@
       </div>
     </div>
 
-    <!-- ── Book grid ─────────────────────────────────────────────────── -->
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 pb-10">
-
-      <!-- Loading -->
-      <div v-if="loading" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-7">
-        <div
-          v-for="n in 8" :key="n"
-          class="animate-pulse rounded-2xl overflow-hidden bg-gray-100 border border-gray-100"
-        >
-          <div class="aspect-[3/4] bg-gray-200"></div>
-          <div class="p-4 space-y-2">
-            <div class="h-3 rounded-full bg-gray-200 w-full"></div>
-            <div class="h-3 rounded-full bg-gray-100 w-2/3"></div>
-          </div>
+    <!-- Loading -->
+    <div v-if="loading" class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+      <div
+        v-for="n in 8" :key="n"
+        class="animate-pulse overflow-hidden rounded-2xl border border-gray-200 bg-gray-100"
+      >
+        <div class="aspect-[3/4] bg-gray-200"></div>
+        <div class="p-3 space-y-2">
+          <div class="h-3 rounded-full bg-gray-200 w-full"></div>
+          <div class="h-3 rounded-full bg-gray-100 w-2/3"></div>
         </div>
       </div>
-
-      <!-- Error -->
-      <div
-        v-else-if="error"
-        class="bg-red-50 border border-red-200 text-red-700 px-6 py-4 rounded-xl text-sm"
-      >
-        {{ error }}
-      </div>
-
-      <EmptyState
-        v-else-if="books.length === 0 && (searchQuery || categoryFilter || langFilter)"
-        title="No books match these filters"
-        description="Try a broader search or reset filters."
-        clear-label="Clear all filters"
-        @clear="resetFilters"
-      />
-      <EmptyState
-        v-else-if="books.length === 0"
-        title="No books yet"
-        description="Scholar-reviewed books will appear here when published."
-      >
-        <template #action>
-          <RouterLink
-            to="/learn"
-            class="inline-flex items-center justify-center min-h-11 px-4 rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brand-dark transition-colors"
-          >
-            Start learning
-          </RouterLink>
-        </template>
-      </EmptyState>
-
-      <!-- Grid -->
-      <div
-        v-else
-        class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-7"
-      >
-        <RouterLink
-          v-for="book in books"
-          :key="book.id"
-          :to="{ name: 'book', params: { slug: book.slug } }"
-          class="group flex flex-col"
-        >
-          <!-- Cover -->
-          <div
-            class="relative aspect-[3/4] rounded-xl overflow-hidden ring-1 ring-black/5
-                   shadow-[0_8px_24px_-12px_rgba(0,0,0,0.45)] transition-all duration-300
-                   group-hover:-translate-y-1.5 group-hover:shadow-[0_22px_40px_-18px_rgba(35,78,204,0.5)]"
-          >
-            <!-- Real cover -->
-            <img
-              v-if="book.cover_url"
-              :src="book.cover_url"
-              :alt="book.title"
-              class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-              loading="lazy"
-            />
-
-            <!-- Generated fallback cover (deterministic per book) -->
-            <div
-              v-else
-              class="w-full h-full flex flex-col justify-between p-4 text-white"
-              :style="{ backgroundImage: coverGradient(book) }"
-            >
-              <span class="text-xs font-semibold uppercase tracking-[0.2em] opacity-80">
-                {{ book.category || 'Athar Al \'Ilm' }}
-              </span>
-              <span class="text-base font-semibold leading-tight line-clamp-4 drop-shadow-sm">
-                {{ book.title }}
-              </span>
-              <span class="text-xs font-medium opacity-80 truncate">
-                {{ book.author || '' }}
-              </span>
-            </div>
-
-            <!-- Readability scrim for overlaid pills -->
-            <div class="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/35 to-transparent pointer-events-none"></div>
-
-            <!-- Category pill (top-start) -->
-            <span
-              v-if="book.category"
-              class="absolute top-2.5 start-2.5 text-xs font-semibold uppercase tracking-wider
-                     px-2 py-0.5 rounded-full bg-white/90 text-brand backdrop-blur-sm shadow-sm"
-            >
-              {{ book.category }}
-            </span>
-
-            <!-- Audio indicator (top-end) -->
-            <div
-              v-if="book.has_audio"
-              class="absolute top-2.5 end-2.5 w-6 h-6 rounded-full flex items-center justify-center bg-brand shadow-md"
-              title="Audiobook available"
-            >
-              <svg class="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
-                <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
-              </svg>
-            </div>
-
-            <!-- Multi-volume indicator (bottom-start) -->
-            <span
-              v-if="book.volume_count > 1"
-              class="absolute bottom-2.5 start-2.5 text-xs font-semibold tracking-wider
-                     px-2 py-0.5 rounded-full bg-black/55 text-white backdrop-blur-sm shadow-sm
-                     flex items-center gap-1"
-              :title="`${book.volume_count} volumes`"
-            >
-              <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.5 4 10l8 3.5L20 10l-8-3.5zM4 14l8 3.5L20 14"/>
-              </svg>
-              {{ book.volume_count }} vols
-            </span>
-          </div>
-
-          <!-- Info -->
-          <div class="pt-3 px-0.5 flex flex-col">
-            <h3
-              class="text-gray-900 text-sm font-semibold leading-snug line-clamp-2
-                     group-hover:text-brand transition-colors duration-200"
-            >
-              {{ book.title }}
-            </h3>
-            <p class="text-gray-500 text-xs mt-1 truncate">{{ book.author || 'Unknown' }}</p>
-
-            <!-- Meta row -->
-            <div class="flex items-center gap-2 mt-2 text-xs text-gray-400">
-              <span v-if="book.page_count">{{ book.page_count }} pages</span>
-              <span v-if="book.page_count && book.language && book.language !== 'en'" class="text-gray-300">·</span>
-              <span
-                v-if="book.language && book.language !== 'en'"
-                class="font-semibold uppercase tracking-wider"
-              >
-                {{ book.language }}
-              </span>
-            </div>
-          </div>
-        </RouterLink>
-      </div>
-
     </div>
 
-  </div>
+    <!-- Error -->
+    <div
+      v-else-if="error"
+      role="alert"
+      class="bg-red-50 border border-red-200 text-red-700 px-6 py-4 rounded-xl text-sm"
+    >
+      {{ error }}
+    </div>
+
+    <EmptyState
+      v-else-if="books.length === 0 && (searchQuery || categoryFilter || langFilter)"
+      title="No books match these filters"
+      description="Try a broader search or reset filters."
+      clear-label="Clear all filters"
+      @clear="resetFilters"
+    />
+    <EmptyState
+      v-else-if="books.length === 0"
+      title="No books yet"
+      description="Scholar-reviewed books will appear here when published."
+    >
+      <template #action>
+        <RouterLink
+          to="/learn"
+          class="athar-btn-primary"
+        >
+          Start learning
+        </RouterLink>
+      </template>
+    </EmptyState>
+
+    <!-- Grid -->
+    <div
+      v-else
+      class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4"
+    >
+      <RouterLink
+        v-for="book in books"
+        :key="book.id"
+        :to="{ name: 'book', params: { slug: book.slug } }"
+        class="group flex flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 rounded-2xl"
+      >
+        <!-- Cover -->
+        <div class="relative aspect-[3/4] overflow-hidden rounded-xl ring-1 ring-black/5 shadow-sm transition-shadow duration-300 group-hover:shadow-md">
+          <!-- Real cover -->
+          <img
+            v-if="book.cover_url"
+            :src="book.cover_url"
+            :alt="book.title"
+            class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+            loading="lazy"
+          />
+
+          <!-- Generated fallback cover (deterministic per book) -->
+          <div
+            v-else
+            class="w-full h-full flex flex-col justify-between p-4 text-white"
+            :style="{ backgroundImage: coverGradient(book) }"
+          >
+            <span class="text-xs font-semibold uppercase tracking-[0.2em] opacity-80">
+              {{ book.category || 'Athar Al \'Ilm' }}
+            </span>
+            <span class="text-base font-semibold leading-tight line-clamp-4">
+              {{ book.title }}
+            </span>
+            <span class="text-xs font-medium opacity-80 truncate">
+              {{ book.author || '' }}
+            </span>
+          </div>
+
+          <!-- Audio indicator (top-end) -->
+          <div
+            v-if="book.has_audio"
+            class="absolute top-2.5 end-2.5 w-6 h-6 rounded-full flex items-center justify-center bg-brand shadow-md"
+            title="Audiobook available"
+          >
+            <svg class="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+              <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Info -->
+        <div class="pt-3 flex flex-col">
+          <h3 class="text-gray-900 text-sm font-semibold leading-snug line-clamp-2 group-hover:text-brand transition-colors duration-200">
+            {{ book.title }}
+          </h3>
+          <p class="text-gray-500 text-xs mt-1 truncate">{{ book.author || 'Unknown' }}</p>
+
+          <p v-if="metaLine(book)" class="mt-1 text-xs text-gray-500">{{ metaLine(book) }}</p>
+        </div>
+      </RouterLink>
+    </div>
+  </PageShell>
 </template>
 
 <script setup>
@@ -234,6 +176,8 @@ import { libraryApi } from '@/api/library'
 import { useSsrDataStore } from '@/stores/ssrData'
 import { useSeo, SEO_ORIGIN } from '@/composables/useSeo'
 import EmptyState from '@/components/common/EmptyState.vue'
+import PageShell from '@/components/common/PageShell.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
 
 const ssr            = useSsrDataStore()
 const books          = ref(ssr.get('library:books') ?? [])
@@ -283,13 +227,13 @@ let debounceTimer = null
 
 // Deterministic gradient for books without a cover, so they still look intentional.
 const COVER_PALETTES = [
-  ['#0B3D2E', '#0e2a73'],
+  ['#0B3D2E', '#072a20'],
   ['#0f766e', '#053b35'],
   ['#7c3aed', '#3b1278'],
   ['#b45309', '#5c2a06'],
   ['#be123c', '#5e0a1e'],
-  ['#1e3a8a', '#0b1736'],
-  ['#0369a1', '#06283d'],
+  ['#14532d', '#0b2e1f'],
+  ['#0f5c4d', '#063a31'],
 ]
 function coverGradient(book) {
   const key = book.slug || book.title || ''
@@ -297,6 +241,14 @@ function coverGradient(book) {
   for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) >>> 0
   const [from, to] = COVER_PALETTES[hash % COVER_PALETTES.length]
   return `linear-gradient(150deg, ${from} 0%, ${to} 100%)`
+}
+
+function metaLine(book) {
+  const parts = []
+  if (book.page_count) parts.push(`${book.page_count} pages`)
+  if (book.volume_count > 1) parts.push(`${book.volume_count} volumes`)
+  if (book.language && book.language !== 'en') parts.push(book.language.toUpperCase())
+  return parts.join(' · ')
 }
 
 function debouncedSearch() {
