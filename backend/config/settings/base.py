@@ -139,8 +139,11 @@ CORS_ALLOWED_ORIGINS = config(
     default='http://localhost:5173'
 ).split(',')
 
-# MinIO S3 storage
-DEFAULT_FILE_STORAGE = 'storages.backends.s3boto3.S3Boto3Storage'
+# MinIO S3 storage (DEFAULT_FILE_STORAGE was removed in Django 5.1)
+STORAGES = {
+    'default': {'BACKEND': 'storages.backends.s3boto3.S3Boto3Storage'},
+    'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+}
 AWS_ACCESS_KEY_ID = config('MINIO_ACCESS_KEY', default='')
 AWS_SECRET_ACCESS_KEY = config('MINIO_SECRET_KEY', default='')
 AWS_STORAGE_BUCKET_NAME = config('MINIO_BUCKET_NAME', default='tadabbur-media')
