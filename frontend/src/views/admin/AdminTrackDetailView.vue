@@ -405,7 +405,7 @@
         </h3>
         <p class="text-sm text-gray-500 mb-5">
           "<strong>{{ deleteTarget.item.title }}</strong>" will be permanently deleted. This cannot be undone.
-          A subject with lessons, or a track with subjects, cannot be deleted until its children are removed.
+          <template v-if="deleteTarget.type === 'subject'">A subject that still has lessons cannot be deleted.</template>
         </p>
         <p v-if="deleteError" class="text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2 mb-4">
           {{ deleteError }}
