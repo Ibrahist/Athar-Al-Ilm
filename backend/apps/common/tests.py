@@ -90,3 +90,74 @@ class TestSitemapCache:
             assert f'{path}</loc>' in body
         # Videos are auth-gated and disallowed in robots.txt.
         assert '/videos' not in body
+
+
+class TestDispatchFrontendRebuild:
+
+    TOKEN = 'ghp_test_secret_token_value'
+
+    @pytest.fixture
+    def dispatch(self, settings, monkeypatch):
+        import requests
+        from . import tasks
+        settings.GITHUB_DEPLOY_TOKEN = self.TOKEN
+        settings.GITHUB_REPO = 'owner/repo'
+        calls = []
+
+        def fake_post(url, **kwargs):
+            calls.append(url)
+            return self._responses.pop(0) if self._responses else _Resp(500)
+
+        monkeypatch.setattr(tasks.requests, 'post', fake_post)
+        self.calls = calls
+        self._responses = []
+        return tasks.dispatch_frontend_rebuild
+
+    def test_success_dispatches_once(self, dispatch):
+        self._responses = [_Resp(204)]
+        dispatch.apply()
+        assert len(self.calls) == 1
+
+    def test_no_token_skips_request(self, dispatch, settings):
+        settings.GITHUB_DEPLOY_TOKEN = ''
+        dispatch.apply()
+        assert self.calls == []
+
+    def test_client_error_is_logged_and_not_retried(self, dispatch, caplog):
+        self._responses = [_Resp(422)]
+        with caplog.at_level('ERROR', logger='apps.common.tasks'):
+            dispatch.apply()
+        assert len(self.calls) == 1
+        assert 'HTTP 422' in caplog.text
+        assert self.TOKEN not in caplog.text
+
+    def test_server_errors_retry_then_give_up(self, dispatch, caplog):
+        self._responses = [_Resp(503)] * 10
+        with caplog.at_level('ERROR', logger='apps.common.tasks'):
+            dispatch.apply()
+        assert len(self.calls) == 4  # first attempt + 3 bounded retries
+        assert 'gave up' in caplog.text
+        assert self.TOKEN not in caplog.text
+
+    def test_transient_error_then_success(self, dispatch):
+        self._responses = [_Resp(429), _Resp(204)]
+        dispatch.apply()
+        assert len(self.calls) == 2
+
+    def test_network_error_is_retried_without_leaking_token(self, dispatch, caplog, monkeypatch):
+        import requests
+        from . import tasks
+
+        def boom(url, **kwargs):
+            raise requests.ConnectionError(f'cannot reach {url}')
+
+        monkeypatch.setattr(tasks.requests, 'post', boom)
+        with caplog.at_level('WARNING', logger='apps.common.tasks'):
+            dispatch.apply()
+        assert 'ConnectionError' in caplog.text
+        assert self.TOKEN not in caplog.text
+
+
+class _Resp:
+    def __init__(self, status_code):
+        self.status_code = status_code
