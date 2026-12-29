@@ -164,18 +164,72 @@ describe('SubjectView', () => {
 })
 
 describe('CurriculumView', () => {
-  it('shows a progress bar on every track card for a logged-in learner, including 0%', async () => {
-    mockCurriculum.getTracks = vi.fn().mockResolvedValue([
-      { id: '1', slug: 'aqeedah-basics', title: 'Aqeedah basics', description: '', subjects: [] },
-      { id: '2', slug: 'zakat-101', title: 'Zakat 101', description: '', subjects: [] },
-    ])
+  const twoTracks = [
+    { id: '1', slug: 'aqeedah-basics', title: 'Aqeedah basics', description: '', category: { slug: 'aqeedah', title: 'Aqeedah' } },
+    { id: '2', slug: 'zakat-101', title: 'Zakat 101', description: '', category: { slug: 'fiqh', title: 'Fiqh' } },
+  ]
+
+  beforeEach(() => {
     mockCurriculum.getLearnSettings = vi.fn().mockResolvedValue({})
+  })
+
+  it('shows no progress at 0% and one progress bar with a percent label once a track is started', async () => {
+    mockCurriculum.getTracks = vi.fn().mockResolvedValue(twoTracks)
+    mockProgressApi.getTracksProgress = vi.fn().mockResolvedValue({ 'aqeedah-basics': 40 })
     const wrapper = mountView(CurriculumView, {})
     await flushPromises()
 
-    expect(wrapper.findAll('[role="progressbar"]').length).toBe(2)
-    expect(wrapper.find('select[aria-label="Sort tracks"]').exists()).toBe(true)
+    expect(wrapper.findAll('[role="progressbar"]').length).toBe(1)
+    expect(wrapper.text()).toContain('40%')
+    expect(wrapper.text()).not.toContain('Not started')
     expect(wrapper.find('nav').exists()).toBe(false)
+  })
+
+  it('keeps sort off the toolbar and behind one Filters control with an active count', async () => {
+    mockCurriculum.getTracks = vi.fn().mockResolvedValue(twoTracks)
+    const wrapper = mountView(CurriculumView, {})
+    await flushPromises()
+
+    expect(wrapper.find('select[aria-label="Sort tracks"]').exists()).toBe(false)
+    expect(wrapper.find('[aria-label="Card view"]').exists()).toBe(false)
+
+    const button = wrapper.findAll('button').find(b => b.text().includes('Filters'))
+    await button.trigger('click')
+    expect(button.attributes('aria-expanded')).toBe('true')
+    expect(wrapper.find('#learn-sort').exists()).toBe(true)
+
+    await wrapper.find('#learn-enrolment').setValue('enrolled')
+    expect(button.text()).toContain('1')
+  })
+
+  it('closes the Filters panel on Escape and returns focus to the button', async () => {
+    mockCurriculum.getTracks = vi.fn().mockResolvedValue(twoTracks)
+    const wrapper = mountView(CurriculumView, {})
+    await flushPromises()
+
+    const button = wrapper.findAll('button').find(b => b.text().includes('Filters'))
+    await button.trigger('click')
+    await wrapper.find('#learn-filters').trigger('keydown', { key: 'Escape' })
+
+    expect(wrapper.find('#learn-filters').exists()).toBe(false)
+    expect(button.attributes('aria-expanded')).toBe('false')
+  })
+
+  it('hides category tabs when there is only one category', async () => {
+    mockCurriculum.getTracks = vi.fn().mockResolvedValue([twoTracks[0]])
+    const wrapper = mountView(CurriculumView, {})
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('All Tracks')
+  })
+
+  it('shows category tabs when there are two or more categories', async () => {
+    mockCurriculum.getTracks = vi.fn().mockResolvedValue(twoTracks)
+    const wrapper = mountView(CurriculumView, {})
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('All Tracks')
+    expect(wrapper.text()).toContain('Fiqh')
   })
 })
 
