@@ -1,14 +1,22 @@
 <template>
   <!-- Pattern: Analytics / Reporting -->
-  <div class="px-6 py-8 max-w-5xl mx-auto">
+  <PageShell class="space-y-8" width="list">
 
-    <!-- Header -->
-    <div class="flex items-center justify-between mb-6">
-      <div>
-        <h1 class="text-2xl font-semibold text-gray-900">Analytics</h1>
-        <p class="text-gray-400 text-sm mt-0.5">Lesson completions &amp; quiz answers across all users</p>
-      </div>
-    </div>
+    <AdminPageHeader title="Analytics" description="Lesson completions &amp; quiz answers across all users">
+      <template #actions>
+        <label class="sr-only" for="analytics-lesson">Lesson</label>
+        <select
+          id="analytics-lesson"
+          :value="selectedLesson ?? ''"
+          :disabled="loading || stats.length === 0"
+          class="athar-control min-h-11 min-w-0 max-w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40"
+          @change="pickLesson($event.target.value)"
+        >
+          <option value="">All lessons</option>
+          <option v-for="row in stats" :key="row.lesson_slug" :value="row.lesson_slug">{{ row.lesson_slug }}</option>
+        </select>
+      </template>
+    </AdminPageHeader>
 
     <!-- Loading -->
     <div v-if="loading" class="space-y-3 animate-pulse">
@@ -68,16 +76,6 @@
 
       <!-- Lesson detail: quiz breakdown -->
       <template v-else>
-        <button
-          @click="selectedLesson = null; detail = null"
-          class="flex items-center gap-1.5 text-sm text-[#0B3D2E] hover:text-[#1a3ba8] mb-5 transition-colors"
-        >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-          </svg>
-          Back to all lessons
-        </button>
-
         <!-- Detail loading -->
         <div v-if="detailLoading" class="space-y-3 animate-pulse">
           <div class="bg-gray-100 rounded-2xl h-20" />
@@ -86,7 +84,7 @@
 
         <template v-else-if="detail">
           <!-- Completion summary -->
-          <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm mb-5">
+          <div class="athar-card">
             <p class="text-xs text-gray-400 uppercase tracking-wider mb-1">Lesson</p>
             <p class="font-semibold text-gray-900 font-mono text-sm mb-3">{{ detail.lesson_slug }}</p>
             <div class="flex items-center gap-2">
@@ -154,10 +152,12 @@
       </template>
 
     </template>
-  </div>
+  </PageShell>
 </template>
 
 <script setup>
+import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
+import PageShell from '@/components/common/PageShell.vue'
 import { ref, onMounted } from 'vue'
 import { progressApi } from '@/api/progress'
 import { percentOf, fillWidth } from '@/utils/chartData'
@@ -178,6 +178,15 @@ function answerDistribution(quiz) {
     result[i] = dist[String(i)] || 0
   }
   return result
+}
+
+function pickLesson(slug) {
+  if (!slug) {
+    selectedLesson.value = null
+    detail.value = null
+    return
+  }
+  loadDetail(slug)
 }
 
 async function loadDetail(slug) {

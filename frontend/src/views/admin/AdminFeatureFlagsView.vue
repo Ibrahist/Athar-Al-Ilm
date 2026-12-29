@@ -1,12 +1,7 @@
 <template>
   <!-- Pattern: Settings / Configuration -->
-  <div class="px-6 py-8 max-w-4xl mx-auto">
-    <div class="mb-8">
-      <h1 class="text-2xl font-semibold text-gray-900">Feature Flags</h1>
-      <p class="text-gray-400 text-sm mt-0.5">
-        Turn features on/off, or roll them out to a selected group of users for pre-testing.
-      </p>
-    </div>
+  <PageShell class="space-y-8" width="detail">
+    <AdminPageHeader title="Feature Flags" description="Turn features on or off, or roll them out to selected users." />
 
     <div v-if="error" class="bg-red-50 border border-red-200 text-red-700 px-5 py-4 rounded-xl text-sm mb-6">{{ error }}</div>
 
@@ -16,7 +11,7 @@
 
     <div v-else class="space-y-4">
       <div v-for="row in rows" :key="row.key"
-        class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
+        class="athar-card">
 
         <div class="flex items-start justify-between gap-4">
           <div class="min-w-0">
@@ -42,12 +37,12 @@
           <p class="text-xs font-medium text-gray-500 mb-2">Who can use it</p>
           <div class="flex gap-2">
             <button type="button" @click="row.audience = 'all'"
-              class="text-xs font-medium px-3 py-1.5 rounded-lg border transition-colors"
+              class="min-h-11 text-xs font-medium px-3 py-1.5 rounded-lg border transition-colors"
               :class="row.audience === 'all' ? 'border-[#0B3D2E] bg-[#0B3D2E]/5 text-[#0B3D2E]' : 'border-gray-200 text-gray-500 hover:bg-gray-50'">
               All users
             </button>
             <button type="button" @click="row.audience = 'selected'"
-              class="text-xs font-medium px-3 py-1.5 rounded-lg border transition-colors"
+              class="min-h-11 text-xs font-medium px-3 py-1.5 rounded-lg border transition-colors"
               :class="row.audience === 'selected' ? 'border-[#0B3D2E] bg-[#0B3D2E]/5 text-[#0B3D2E]' : 'border-gray-200 text-gray-500 hover:bg-gray-50'">
               Selected users
             </button>
@@ -67,7 +62,7 @@
             <div class="relative">
               <input v-model="search[row.key]" @input="onSearch(row.key)" type="text"
                 placeholder="Search users by email or name…"
-                class="w-full border border-gray-200 rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40" />
+                class="w-full border border-gray-200 rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11" />
               <div v-if="results[row.key]?.length"
                 class="absolute z-10 mt-1 w-full bg-white border border-gray-200 rounded-xl shadow-lg max-h-56 overflow-y-auto">
                 <button v-for="u in results[row.key]" :key="u.id" @click="addUser(row, u)"
@@ -96,10 +91,12 @@
         </div>
       </div>
     </div>
-  </div>
+  </PageShell>
 </template>
 
 <script setup>
+import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
+import PageShell from '@/components/common/PageShell.vue'
 import { ref, reactive, onMounted } from 'vue'
 import { adminApi } from '@/api/admin'
 

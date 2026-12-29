@@ -1,10 +1,7 @@
 <template>
   <!-- Pattern: List / Index -->
-  <div class="px-6 py-8 max-w-4xl mx-auto">
-    <div class="mb-8">
-      <h1 class="text-2xl font-semibold text-gray-900">Track Feedback</h1>
-      <p class="text-gray-400 text-sm mt-0.5">Ratings and comments learners left after completing a track.</p>
-    </div>
+  <PageShell class="space-y-8" width="detail">
+    <AdminPageHeader title="Track Feedback" description="Ratings and comments learners left after completing a track." />
 
     <div v-if="error" class="bg-red-50 border border-red-200 text-red-700 px-5 py-4 rounded-xl text-sm mb-6">{{ error }}</div>
 
@@ -28,7 +25,7 @@
     </EmptyState>
 
     <div v-else class="space-y-5">
-      <div v-for="row in rows" :key="row.track_slug" class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
+      <div v-for="row in rows" :key="row.track_slug" class="athar-card">
         <div class="flex items-start justify-between gap-4 mb-4">
           <div class="min-w-0">
             <h2 class="text-sm font-semibold text-gray-900 truncate">{{ row.track_slug }}</h2>
@@ -76,10 +73,12 @@
         </div>
       </div>
     </div>
-  </div>
+  </PageShell>
 </template>
 
 <script setup>
+import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
+import PageShell from '@/components/common/PageShell.vue'
 import { ref, onMounted } from 'vue'
 import { adminApi } from '@/api/admin'
 import { formatDate } from '@/utils/datetime'
