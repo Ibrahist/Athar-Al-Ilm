@@ -485,7 +485,10 @@
     "endOfSubjectDesc": "Endelea na sehemu inayofuata, au rudi kwenye njia.",
     "nextSubject": "Sehemu inayofuata",
     "backToTrack": "Rudi kwenye njia",
-    "goDashboard": "Nenda kwenye dashibodi"
+    "goDashboard": "Nenda kwenye dashibodi",
+    "readingProgress": "Maendeleo ya kusoma",
+    "backToSubject": "Rudi kwenye somo",
+    "lessonNav": "Kusogeza masomo"
   },
   "dashboard": {
     "welcome": "Karibu tena",

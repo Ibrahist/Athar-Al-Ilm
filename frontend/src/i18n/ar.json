@@ -485,7 +485,10 @@
     "endOfSubjectDesc": "تابع مع المادة التالية، أو عُد إلى المسار.",
     "nextSubject": "المادة التالية",
     "backToTrack": "العودة إلى المسار",
-    "goDashboard": "الذهاب إلى لوحة التحكم"
+    "goDashboard": "الذهاب إلى لوحة التحكم",
+    "readingProgress": "تقدم القراءة",
+    "backToSubject": "العودة إلى المادة",
+    "lessonNav": "التنقل بين الدروس"
   },
   "dashboard": {
     "welcome": "أهلاً وسهلاً",
