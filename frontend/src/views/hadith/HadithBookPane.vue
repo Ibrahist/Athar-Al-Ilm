@@ -6,7 +6,10 @@
       <p v-if="book.total_hadiths" class="text-xs tabular-nums text-gray-500">{{ book.total_hadiths }} {{ t('hadith.narrations') }}</p>
     </header>
 
-    <HadithSearchInput v-model="wanted" :label="t('hadith.goToNumber')" />
+    <div class="flex gap-2">
+      <HadithSearchInput v-model="wanted" class="min-w-0 flex-1" :label="t('hadith.goToNumber')" />
+      <slot name="tools" />
+    </div>
     <p class="text-xs text-gray-500 max-w-[70ch]">{{ t('hadith.booksLangNote') }}</p>
 
     <template v-if="number">

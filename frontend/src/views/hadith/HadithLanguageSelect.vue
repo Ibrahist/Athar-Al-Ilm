@@ -8,7 +8,7 @@
       :value="modelValue"
       @change="emit('update:modelValue', $event.target.value)"
     >
-      <option v-for="lang in languages" :key="lang.code" :value="lang.code">{{ lang.native }}</option>
+      <option v-for="lang in languages" :key="lang.code" :value="lang.code">{{ short ? lang.short : lang.native }}</option>
     </select>
   </label>
 </template>
@@ -21,6 +21,7 @@ const { t } = useI18n({ useScope: 'global' })
 defineProps({
   modelValue: { type: String, required: true },
   languages: { type: Array, required: true },
+  short: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['update:modelValue'])

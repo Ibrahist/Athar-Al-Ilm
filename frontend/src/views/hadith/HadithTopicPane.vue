@@ -11,7 +11,7 @@
 
     <div class="flex justify-end gap-2" :class="narrationId ? 'lg:hidden' : ''">
       <HadithSearchInput v-if="!narrationId && categoryId" v-model="filter" class="min-w-0 flex-1" :label="t('hadith.filterNarrations')" />
-      <slot name="language" />
+      <slot name="tools" />
     </div>
 
     <template v-if="narrationId">

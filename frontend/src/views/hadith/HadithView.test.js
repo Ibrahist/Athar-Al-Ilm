@@ -44,7 +44,7 @@ afterEach(() => {
 
 describe('HadithView', () => {
   it('on a phone shows the list, then the topic as its own screen, and back returns', async () => {
-    const { wrapper, router } = await mountAt('/hadith')
+    const { wrapper, router } = await mountAt('/hadith?mode=topics')
     expect(wrapper.get('aside').classes()).not.toContain('hidden')
     expect(wrapper.get('section.lg\\:col-span-8').classes()).toContain('hidden')
 
@@ -61,13 +61,13 @@ describe('HadithView', () => {
   })
 
   it('on a wide screen opens the first topic beside the list without changing the URL', async () => {
-    const { wrapper, router } = await mountAt('/hadith', { wide: true })
-    expect(router.currentRoute.value.query).toEqual({})
+    const { wrapper, router } = await mountAt('/hadith?mode=topics', { wide: true })
+    expect(router.currentRoute.value.query).toEqual({ mode: 'topics' })
     expect(wrapper.get('h2').text()).toBe('Creed')
   })
 
   it('finds a narration by words from its title and opens it', async () => {
-    const { wrapper, router } = await mountAt('/hadith')
+    const { wrapper, router } = await mountAt('/hadith?mode=topics')
     await wrapper.get('input[type="search"]').setValue('intentions')
     await new Promise(resolve => setTimeout(resolve, 350))
     await flushPromises()
@@ -78,7 +78,7 @@ describe('HadithView', () => {
   })
 
   it('searches the narration text as you type, including marked name spellings', async () => {
-    const { wrapper } = await mountAt('/hadith')
+    const { wrapper } = await mountAt('/hadith?mode=topics')
     await wrapper.get('input[type="search"]').setValue('aisha')
     await new Promise(resolve => setTimeout(resolve, 350))
     await flushPromises()
@@ -87,14 +87,20 @@ describe('HadithView', () => {
   })
 
   it('switches between topics and books from the dropdown', async () => {
-    const { wrapper, router } = await mountAt('/hadith')
-    const picker = wrapper.get('select')
+    const { wrapper, router } = await mountAt('/hadith?mode=topics')
+    const picker = wrapper.get('[data-testid="hadith-picker"]')
     await picker.setValue('book:bukhari')
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ mode: 'books', book: 'bukhari' })
     await picker.setValue('cat:1')
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ cat: '1' })
+  })
+
+  it('opens on books by default', async () => {
+    const { wrapper } = await mountAt('/hadith')
+    expect(wrapper.text()).toContain('Sahih al-Bukhari')
+    expect(wrapper.get('[data-testid="hadith-picker"]').element.value).toBe('books')
   })
 
   it('opens a book narration from a typed reference', async () => {
