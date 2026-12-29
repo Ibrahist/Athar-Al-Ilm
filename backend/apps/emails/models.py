@@ -87,6 +87,9 @@ class EmailCampaign(Document):
     scheduled_at = DateTimeField()
     sent_at = DateTimeField()
     stats = DictField()  # {sent, failed, total}
+    # Token of the one queued dispatch allowed to run. Each enqueue replaces it and
+    # the worker clears it on claim, so a stale, paused or redelivered task is a no-op.
+    dispatch_token = StringField(default='')
     created_at = DateTimeField(default=lambda: datetime.now(timezone.utc))
     updated_at = DateTimeField(default=lambda: datetime.now(timezone.utc))
 
