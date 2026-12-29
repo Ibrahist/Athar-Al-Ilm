@@ -560,6 +560,11 @@ export function parseVerseKey(key) {
   return { chapter: c || 0, verse: v || 0 }
 }
 
+/** Tafsir cache key: the same verse number exists in every surah. */
+export function tafsirCacheKey(chapter, verse) {
+  return `${Number(chapter)}:${Number(verse)}`
+}
+
 /** Strip HTML from tafsir payloads for safe plain-text display. */
 export function stripHtml(html) {
   return String(html || '')

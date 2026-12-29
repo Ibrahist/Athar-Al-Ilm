@@ -388,11 +388,11 @@
                 <p class="text-sm font-medium text-brand mb-1">
                   {{ t('quran.tafsir.label') }} · {{ tafsirName }}
                 </p>
-                <p v-if="tafsirLoadingVerse === ayah.verse" class="text-sm text-gray-400">
+                <p v-if="tafsirIsLoading(ayah.verse)" class="text-sm text-gray-400">
                   {{ t('quran.tafsir.loading') }}
                 </p>
-                <p v-else-if="tafsirMap[ayah.verse]" class="text-sm text-gray-700 leading-relaxed font-arabic" dir="rtl" lang="ar">
-                  {{ tafsirMap[ayah.verse] }}
+                <p v-else-if="tafsirText(ayah.verse)" class="text-sm text-gray-700 leading-relaxed font-arabic" dir="rtl" lang="ar">
+                  {{ tafsirText(ayah.verse) }}
                 </p>
                 <button
                   v-else
@@ -417,7 +417,6 @@
       role="region"
       :aria-label="experience === 'practice' ? t('quran.experience.practice') : t('quran.listen')"
     >
-      <p v-if="experience === 'practice'" class="sr-only">{{ t('quran.practice.advisory') }}</p>
       <div
         class="max-w-6xl mx-auto h-0.5 rounded-full bg-gray-100 overflow-hidden mb-2"
         role="progressbar"
@@ -433,6 +432,11 @@
             ? Math.max(4, Math.round(practiceLevel * 100))
             : progressPct}%` }"
         />
+      </div>
+
+      <div v-if="experience === 'practice'" class="max-w-6xl mx-auto mb-1.5 text-xs leading-snug text-gray-600 space-y-0.5">
+        <p>{{ t('quran.practice.advisory') }}</p>
+        <p v-if="practiceServerAdvisory" dir="ltr" lang="en" class="text-gray-500">{{ practiceServerAdvisory }}</p>
       </div>
 
       <div class="max-w-6xl mx-auto flex items-center gap-1.5 sm:gap-2 min-w-0">
@@ -495,7 +499,6 @@
           <p
             class="text-xs truncate"
             :class="practiceError && experience === 'practice' ? 'text-red-700' : 'text-gray-500'"
-            :title="experience === 'practice' ? t('quran.practice.advisory') : undefined"
           >
             {{ dockSubtitle }}
           </p>
@@ -651,6 +654,7 @@ import {
   quranApi,
   quranSharePath,
   QURAN_EDITIONS,
+  tafsirCacheKey,
   QURAN_RECITERS,
   QURAN_SLEEP_MINUTES,
   QURAN_SPEEDS,
@@ -746,6 +750,7 @@ const practiceSpokenWord = ref(null)
 const practiceLevel = ref(0)
 const practiceSpeaking = ref(false)
 const practiceCleared = reactive({})
+const practiceServerAdvisory = ref('')
 const spanPauseAtMs = ref(null)
 let mediaRecorder = null
 let recordChunks = []
@@ -760,6 +765,8 @@ let practiceAutoRecordTimer = null
 
 const SILENCE_MS = 1200
 const SPEAK_LEVEL = 0.08
+let playToken = 0
+let micRequest = 0
 
 const practiceBlocksNav = computed(() => (
   experience.value === 'practice'
@@ -915,8 +922,13 @@ async function togglePracticeRecord() {
   practiceHeardWords.value = []
   practiceSpokenWord.value = null
   practiceHadSpeech = false
+  const request = ++micRequest
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    if (request !== micRequest) {
+      stream.getTracks().forEach((tr) => tr.stop())
+      return
+    }
     recordChunks = []
     const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
       ? 'audio/webm;codecs=opus'
@@ -1057,17 +1069,30 @@ function stopPracticeRecorder(finalize = false) {
     practiceSilenceTimer = null
   }
   if (!mediaRecorder) return
-  if (finalize && mediaRecorder.state === 'recording') {
-    mediaRecorder.stop()
+  if (finalize) {
+    if (mediaRecorder.state === 'recording') mediaRecorder.stop()
     return
   }
-  stopPracticeSpeechRec()
-  stopPracticeLevelMeter()
-  try {
-    mediaRecorder.stream?.getTracks?.().forEach((tr) => tr.stop())
-  } catch { /* ignore */ }
+  discardPracticeRecorder()
+}
+
+/** Stop and drop the take without uploading: onstop is detached first. */
+function discardPracticeRecorder() {
+  const rec = mediaRecorder
+  micRequest += 1
   mediaRecorder = null
   recordChunks = []
+  stopPracticeSpeechRec()
+  stopPracticeLevelMeter()
+  if (!rec) return
+  rec.onstop = null
+  rec.ondataavailable = null
+  try {
+    if (rec.state !== 'inactive') rec.stop()
+  } catch { /* ignore */ }
+  try {
+    rec.stream?.getTracks?.().forEach((tr) => tr.stop())
+  } catch { /* ignore */ }
 }
 
 async function checkPracticeRecording(blob) {
@@ -1084,6 +1109,8 @@ async function checkPracticeRecording(blob) {
   practiceSpeaking.value = false
   try {
     const result = await quranApi.correctRecitation(blob)
+    if (practicePhase.value !== 'checking' || playingVerse.value !== verse) return
+    practiceServerAdvisory.value = result.advisory || ''
     const errors = Array.isArray(result.errors) ? result.errors : []
     const matched = correctionMatchesTarget(result, chapter, verse)
     if (!matched || errors.length) {
@@ -1117,6 +1144,7 @@ async function checkPracticeRecording(blob) {
       playVerse(next, { queue: false })
     }, 900)
   } catch (err) {
+    if (practicePhase.value !== 'checking' || playingVerse.value !== verse) return
     practicePhase.value = 'awaiting_repeat'
     const raw = String(err?.body?.hint || err?.message || '')
     if (/empty_audio|decode|EncodingError|Unable to decode/i.test(raw)) {
@@ -1189,8 +1217,16 @@ const pendingScrollVerse = ref(null)
 const chapterTiming = ref(null)
 const usingChapterAudio = ref(false)
 const tafsirMap = ref({})
-const tafsirLoadingVerse = ref(null)
+const tafsirLoadingKey = ref(null)
 const tafsirName = ref("Al-Sa'di")
+
+function tafsirText(verse) {
+  return tafsirMap.value[tafsirCacheKey(selectedChapter.value, verse)] || ''
+}
+
+function tafsirIsLoading(verse) {
+  return tafsirLoadingKey.value === tafsirCacheKey(selectedChapter.value, verse)
+}
 
 const liveStatus = computed(() => {
   if (!isPlaying.value || !playingVerse.value) return ''
@@ -1384,6 +1420,7 @@ function chapterToMap(payload) {
 }
 
 function stopAudio() {
+  playToken += 1
   const el = audioEl.value
   if (el) {
     el.pause()
@@ -1435,6 +1472,15 @@ async function playVerse(verse, { queue = false } = {}) {
   if (!el || !selectedChapter.value || !modes.player) return
   const target = Number(verse)
   if (!ayahs.value.some(a => a.verse === target)) return
+  const token = ++playToken
+  const chapter = selectedChapter.value
+  const exp = experience.value
+  const stale = () => (
+    token !== playToken
+    || selectedChapter.value !== chapter
+    || experience.value !== exp
+    || !modes.player
+  )
   // Practice never auto-queues forward — clear gate owns advance.
   const allowQueue = experience.value === 'practice' ? false : queue
   audioError.value = ''
@@ -1457,6 +1503,7 @@ async function playVerse(verse, { queue = false } = {}) {
 
   if (modes.wordSync) {
     const timing = await ensureChapterTiming()
+    if (stale()) return
     if (timing?.audioUrl) {
       const vt = timing.verses.find(v => v.verse === target)
       usingChapterAudio.value = true
@@ -1471,16 +1518,19 @@ async function playVerse(verse, { queue = false } = {}) {
           el.addEventListener('loadedmetadata', onMeta)
           el.load()
         })
+        if (stale()) return
       }
       if (vt) el.currentTime = Math.max(0, vt.timestampFrom / 1000)
       try {
         applyPlaybackRate()
         await el.play()
+        if (stale()) return
         isPlaying.value = true
         scrollToVerse(target)
         if (modes.tafsir) loadTafsir(target)
         updateMediaSession()
       } catch {
+        if (stale()) return
         isPlaying.value = false
         audioError.value = t('quran.audioError')
       }
@@ -1494,11 +1544,13 @@ async function playVerse(verse, { queue = false } = {}) {
   try {
     applyPlaybackRate()
     await el.play()
+    if (stale()) return
     isPlaying.value = true
     scrollToVerse(target)
     if (modes.tafsir) loadTafsir(target)
     updateMediaSession()
   } catch {
+    if (stale()) return
     isPlaying.value = false
     audioError.value = t('quran.audioError')
   }
@@ -1779,17 +1831,21 @@ function onAudioError() {
 }
 
 async function loadTafsir(verse) {
-  if (!selectedChapter.value || !modes.tafsir) return
-  if (tafsirMap.value[verse]) return
-  tafsirLoadingVerse.value = verse
+  const chapter = selectedChapter.value
+  if (!chapter || !modes.tafsir) return
+  const key = tafsirCacheKey(chapter, verse)
+  if (tafsirMap.value[key]) return
+  tafsirLoadingKey.value = key
   try {
-    const result = await quranApi.getTafsir(selectedChapter.value, verse)
+    const result = await quranApi.getTafsir(chapter, verse)
+    if (selectedChapter.value !== chapter) return
     tafsirName.value = result.name || tafsirName.value
-    tafsirMap.value = { ...tafsirMap.value, [verse]: result.text }
+    tafsirMap.value = { ...tafsirMap.value, [key]: result.text }
   } catch {
-    tafsirMap.value = { ...tafsirMap.value, [verse]: t('quran.tafsir.error') }
+    if (selectedChapter.value !== chapter) return
+    tafsirMap.value = { ...tafsirMap.value, [key]: t('quran.tafsir.error') }
   } finally {
-    tafsirLoadingVerse.value = null
+    if (tafsirLoadingKey.value === key) tafsirLoadingKey.value = null
   }
 }
 
@@ -1822,8 +1878,13 @@ async function loadInfo() {
   }
 }
 
+let ayahRequest = 0
+
 async function loadAyahs() {
-  if (!selectedChapter.value) return
+  const chapter = selectedChapter.value
+  if (!chapter) return
+  const request = ++ayahRequest
+  const isCurrent = () => request === ayahRequest && selectedChapter.value === chapter
   stopAudio()
   chapterTiming.value = null
   tafsirMap.value = {}
@@ -1831,13 +1892,14 @@ async function loadAyahs() {
   ayahError.value = ''
   try {
     const requests = [
-      quranApi.getChapter(QURAN_EDITIONS.ar.id, selectedChapter.value),
+      quranApi.getChapter(QURAN_EDITIONS.ar.id, chapter),
     ]
     if (showTranslation.value) {
       const edition = QURAN_EDITIONS[translationLang.value] || QURAN_EDITIONS.en
-      requests.push(quranApi.getChapter(edition.id, selectedChapter.value))
+      requests.push(quranApi.getChapter(edition.id, chapter))
     }
     const [ar, tr] = await Promise.all(requests)
+    if (!isCurrent()) return
     arabicMap.value = chapterToMap(ar)
     translationMap.value = tr ? chapterToMap(tr) : {}
 
@@ -1849,19 +1911,21 @@ async function loadAyahs() {
     pendingScrollVerse.value = null
     if (scrollTo) {
       await nextTick()
+      if (!isCurrent()) return
       scrollToVerse(scrollTo)
-      savePosition(selectedChapter.value, scrollTo)
+      savePosition(chapter, scrollTo)
       if (modes.tafsir) loadTafsir(scrollTo)
     } else {
-      savePosition(selectedChapter.value, 1)
+      savePosition(chapter, 1)
       if (modes.tafsir) loadTafsir(1)
     }
   } catch {
+    if (!isCurrent()) return
     ayahError.value = t('quran.loadError')
     arabicMap.value = {}
     translationMap.value = {}
   } finally {
-    ayahLoading.value = false
+    if (request === ayahRequest) ayahLoading.value = false
   }
 }
 

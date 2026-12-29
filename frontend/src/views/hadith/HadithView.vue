@@ -374,9 +374,9 @@
                   </span>
                   <span
                     v-if="bookSelected.grade"
-                    class="inline-flex items-center min-h-8 px-2.5 rounded-lg bg-brand-muted text-brand text-xs font-semibold"
+                    class="inline-flex items-center min-h-8 px-2.5 rounded-lg bg-gray-100 text-gray-700 text-xs font-semibold"
                   >
-                    {{ bookSelected.grade }}
+                    {{ t('hadith.collectionLabel', { label: bookSelected.grade }) }}
                   </span>
                   <span class="text-xs text-gray-400">{{ bookSelected.collection_name || activeBookName }}</span>
                 </div>
@@ -387,6 +387,7 @@
                   <span class="font-semibold text-gray-500">{{ t('hadith.narratorLabel') }}:</span>
                   {{ bookNarrator }}
                 </p>
+                <p v-if="bookSelected.grade" class="text-xs text-gray-500">{{ t('hadith.collectionLabelNote') }}</p>
               </header>
 
               <div class="px-5 sm:px-8 py-5 sm:py-7 space-y-7">
@@ -451,8 +452,8 @@
                       >{{ stripNarratorPrefix(item.english) }}</span>
                       <span
                         v-if="item.grade"
-                        class="inline-flex text-xs font-semibold uppercase tracking-wide text-brand/80 bg-brand-muted px-2 py-0.5 rounded"
-                      >{{ item.grade }}</span>
+                        class="inline-flex text-xs font-semibold text-gray-600 bg-gray-100 px-2 py-0.5 rounded"
+                      >{{ t('hadith.collectionLabel', { label: item.grade }) }}</span>
                     </span>
                     <span class="shrink-0 text-gray-300 group-hover:text-brand mt-1 text-lg" aria-hidden="true">›</span>
                   </span>
@@ -551,6 +552,11 @@ const bookListError = ref('')
 const booksLoaded = ref(false)
 const syncingFromRoute = ref(false)
 const writingQuery = ref(false)
+let catSeq = 0
+let listSeq = 0
+let detailSeq = 0
+let bookListSeq = 0
+let bookDetailSeq = 0
 
 const mainPane = ref(null)
 const mobileRail = ref(null)
@@ -743,45 +749,55 @@ async function loadLanguages() {
 }
 
 async function loadCategories() {
+  const seq = ++catSeq
   catLoading.value = true
   catError.value = ''
   try {
     const data = await hadeethApi.categories(language.value)
+    if (seq !== catSeq) return
     categories.value = Array.isArray(data) ? data : (data?.data || [])
   } catch {
+    if (seq !== catSeq) return
     catError.value = t('hadith.loadError')
     categories.value = []
   } finally {
-    catLoading.value = false
+    if (seq === catSeq) catLoading.value = false
   }
 }
 
 async function loadList({ append = false } = {}) {
   if (!categoryId.value) return
+  const seq = ++listSeq
+  const cat = categoryId.value
+  const lang = language.value
   listLoading.value = true
   listError.value = ''
   try {
     const data = await hadeethApi.list({
-      language: language.value,
-      categoryId: categoryId.value,
+      language: lang,
+      categoryId: cat,
       page: page.value,
       perPage: 20,
     })
+    if (seq !== listSeq) return
     const rows = data?.data || data?.hadeeths || (Array.isArray(data) ? data : [])
     items.value = append ? [...items.value, ...rows] : rows
     const meta = data?.meta || data?.pagination
     hasMore.value = Boolean(meta?.next_page || (rows.length >= 20))
   } catch {
+    if (seq !== listSeq) return
     listError.value = t('hadith.loadError')
     if (!append) items.value = []
   } finally {
-    listLoading.value = false
+    if (seq === listSeq) listLoading.value = false
   }
 }
 
 function selectCategory(id) {
   categoryId.value = id
   selected.value = null
+  items.value = []
+  detailSeq += 1
   page.value = 1
   loadList()
   scrollActiveChip()
@@ -790,15 +806,16 @@ function selectCategory(id) {
 
 async function openOne(id) {
   if (!id) return
-  listLoading.value = true
+  const seq = ++detailSeq
   try {
-    selected.value = await hadeethApi.one(id, language.value)
+    const row = await hadeethApi.one(id, language.value)
+    if (seq !== detailSeq) return
+    selected.value = row
     focusMain()
     syncQuery()
   } catch {
+    if (seq !== detailSeq) return
     listError.value = t('hadith.loadError')
-  } finally {
-    listLoading.value = false
   }
 }
 
@@ -811,6 +828,9 @@ function onLanguageChange() {
   selected.value = null
   categoryId.value = null
   items.value = []
+  detailSeq += 1
+  listSeq += 1
+  listLoading.value = false
   loadCategories()
   syncQuery()
 }
@@ -834,29 +854,35 @@ async function loadBooks() {
 
 async function loadBookList({ append = false } = {}) {
   if (!collectionKey.value) return
+  const seq = ++bookListSeq
+  const key = collectionKey.value
   bookListLoading.value = true
   bookListError.value = ''
   try {
     const data = await ummahHadithApi.list({
-      collection: collectionKey.value,
+      collection: key,
       page: bookPage.value,
       limit: 20,
     })
+    if (seq !== bookListSeq) return
     const rows = data?.hadiths || []
     bookItems.value = append ? [...bookItems.value, ...rows] : rows
     const totalPages = Number(data?.total_pages || 0)
     bookHasMore.value = bookPage.value < totalPages || (!totalPages && rows.length >= 20)
   } catch {
+    if (seq !== bookListSeq) return
     bookListError.value = t('hadith.loadError')
     if (!append) bookItems.value = []
   } finally {
-    bookListLoading.value = false
+    if (seq === bookListSeq) bookListLoading.value = false
   }
 }
 
 function selectBook(key) {
   collectionKey.value = key
   bookSelected.value = null
+  bookItems.value = []
+  bookDetailSeq += 1
   bookPage.value = 1
   loadBookList()
   scrollActiveChip()
@@ -865,15 +891,17 @@ function selectBook(key) {
 
 async function openBookHadith(number) {
   if (number == null) return
-  bookListLoading.value = true
+  const seq = ++bookDetailSeq
+  const key = collectionKey.value
   try {
-    bookSelected.value = await ummahHadithApi.one(collectionKey.value, number)
+    const row = await ummahHadithApi.one(key, number)
+    if (seq !== bookDetailSeq) return
+    bookSelected.value = row
     focusMain()
     syncQuery()
   } catch {
+    if (seq !== bookDetailSeq) return
     bookListError.value = t('hadith.loadError')
-  } finally {
-    bookListLoading.value = false
   }
 }
 
@@ -883,6 +911,8 @@ function loadMoreBooks() {
 }
 
 function closeDetail() {
+  detailSeq += 1
+  bookDetailSeq += 1
   if (mode.value === 'topics') selected.value = null
   else bookSelected.value = null
   syncQuery()
@@ -891,6 +921,8 @@ function closeDetail() {
 async function setMode(next) {
   if (mode.value === next) return
   mode.value = next
+  detailSeq += 1
+  bookDetailSeq += 1
   selected.value = null
   bookSelected.value = null
   if (next === 'books' && !booksLoaded.value) await loadBooks()
