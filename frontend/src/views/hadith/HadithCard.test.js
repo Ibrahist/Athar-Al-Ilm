@@ -20,11 +20,12 @@ function mountCard(props = {}) {
 describe('HadithCard', () => {
   it('shows Arabic, translation, the folded explanation, then the facts once', () => {
     const wrapper = mountCard({
-      reference: 'Sahih Muslim, no. 87',
+      reference: 'HadeethEnc no. 5907',
       arabic: ARABIC,
       translation: TRANSLATION,
       explanation: EXPLANATION,
-      facts: [{ label: 'Grade', value: 'Authentic' }],
+      grade: 'Authentic',
+      facts: [{ label: 'Source', value: 'Agreed upon' }],
     })
     const order = [wrapper.get('[lang="ar"]'), wrapper.get('section p'), wrapper.get('details'), wrapper.get('footer')]
     order.slice(1).forEach((node, i) => {
@@ -33,8 +34,9 @@ describe('HadithCard', () => {
     expect(wrapper.get('[lang="ar"]').attributes('dir')).toBe('rtl')
     expect(wrapper.get('details').element.open).toBe(false)
     expect(wrapper.get('details').text()).toContain(EXPLANATION)
-    expect(wrapper.get('h3').text()).toBe('Sahih Muslim, no. 87')
-    expect(wrapper.get('dd').text()).toBe('Authentic')
+    expect(wrapper.get('h3').text()).toBe('HadeethEnc no. 5907')
+    expect(wrapper.get('header span').text()).toBe('Authentic')
+    expect(wrapper.get('dd').text()).toBe('Agreed upon')
   })
 
   it('says plainly when a translation is missing, and keeps the Arabic text', () => {

@@ -1,6 +1,7 @@
 <template>
   <!-- Fixed wrapper — always full-width, transparent background -->
   <header
+    ref="headerRef"
     class="fixed top-0 left-0 right-0 z-50 transition-all duration-400 ease-out"
     :class="isScrolled ? 'py-3 px-4 sm:px-6' : 'py-4 px-4 sm:px-6'"
   >
@@ -213,7 +214,8 @@
         </template>
 
         <!-- Hamburger button (mobile only, < md) -->
-        <button v-tooltip.top="menuToggleLabel"
+        <button
+          type="button"
           @click="mobileMenuOpen = !mobileMenuOpen"
           :class="isHomePage && !isScrolled
             ? homeTheme.theme.value === 'dark'
@@ -221,15 +223,12 @@
               : 'text-gray-800 hover:text-gray-900 hover:bg-black/[0.06]'
             : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'"
           class="md:hidden flex items-center justify-center w-11 h-11 -me-2 rounded-lg transition-all duration-200"
-          :aria-label="menuToggleLabel"
+          :aria-label="t('nav.openMenu')"
           :aria-expanded="mobileMenuOpen"
         >
-          <!-- Hamburger / X icon -->
-          <svg v-if="!mobileMenuOpen" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <!-- Menu icon stays a menu; clicking outside or Esc closes it -->
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
-          </svg>
-          <svg v-else class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
           </svg>
         </button>
 
@@ -461,8 +460,25 @@ onUnmounted(() => {
 // ── Mobile menu ────────────────────────────────────────────────────
 const mobileMenuOpen = ref(false)
 
-// Close mobile menu on route change
-watch(() => route.path, () => { mobileMenuOpen.value = false })
+// Close mobile menu on route change, outside click or Escape
+watch(() => route.fullPath, () => { mobileMenuOpen.value = false })
+const headerRef = ref(null)
+function onOutsidePointer(event) {
+  if (mobileMenuOpen.value && headerRef.value && !headerRef.value.contains(event.target)) {
+    mobileMenuOpen.value = false
+  }
+}
+function onEscape(event) {
+  if (event.key === 'Escape') mobileMenuOpen.value = false
+}
+onMounted(() => {
+  document.addEventListener('pointerdown', onOutsidePointer)
+  document.addEventListener('keydown', onEscape)
+})
+onUnmounted(() => {
+  document.removeEventListener('pointerdown', onOutsidePointer)
+  document.removeEventListener('keydown', onEscape)
+})
 
 // ── Route helpers ──────────────────────────────────────────────────
 const isHomePage = computed(() => route.name === 'home')
@@ -502,7 +518,6 @@ const themeToggleLabel = computed(() => (
   homeTheme.theme.value === 'dark' ? t('nav.switchToLight') : t('nav.switchToDark')
 ))
 
-const menuToggleLabel = computed(() => (mobileMenuOpen.value ? t('nav.closeMenu') : t('nav.openMenu')))
 
 function toggleLocale() {
   cycleLocale(locale.value)

@@ -70,3 +70,9 @@ Product base is **Athar Al 'Ilm / Tadabbur** (Vue 3 + Django 5 + Mongo) + Salafi
 - Wire more Salafi learner pages to `/athar/` gateway; strip AI-as-source of truth
 - Ingest library PDFs into MinIO instead of hotlinking IslamHouse CDN
 - Dorar token still unset (`dorar_token_required`); Athar-owned IslamHouse key when issued (host research key for now)
+
+## 2026-12-30 — UI consistency, Hadith reader and Mushaf mode
+
+- Merged `feat/ui-elevation`: PageShell/PageHeader everywhere, no back buttons/breadcrumbs, spacing scale (`docs/UI_RULES.md`), BrandCover covers on courses/subjects/lessons/library, hadith book cover photos (publisher covers for 5 books need written permission before relying on publicly — see `public/covers/hadith/CREDITS.md`).
+- Hadith page rebuilt around URL-driven navigation (books first), live HadeethEnc text search (incl. name spellings), topic→book attribution filter, one-narration reader with paging/copy/share/bookmarks/text size. Gateway normalises HadeethEnc search `204` to `200 []` (deploy via `deploy-gateway.sh`).
+- Quran Reading gained Hadith-style ayah cards and Mushaf book-page mode; AppHeader mobile menu closes on outside click/Escape.

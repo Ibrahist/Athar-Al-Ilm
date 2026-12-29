@@ -4,6 +4,19 @@
     <PageHeader :title="header.title" :description="header.description" />
 
     <div class="flex flex-col gap-8">
+      <button
+        v-if="!detailOpen && !query.saved && lastViewed"
+        type="button"
+        class="athar-card flex min-h-11 items-center justify-between gap-3 text-start hover:border-brand/40"
+        @click="go({ id: lastViewed.id })"
+      >
+        <span class="min-w-0">
+          <span class="block text-xs font-semibold text-brand">{{ t('hadith.continueReading') }}</span>
+          <span class="line-clamp-1 text-sm font-semibold text-gray-900" dir="auto">{{ lastViewed.title || t('hadith.encyclopediaNumber', { n: lastViewed.id }) }}</span>
+        </span>
+        <i class="pi pi-arrow-right shrink-0 text-sm text-brand rtl:rotate-180" aria-hidden="true" />
+      </button>
+
       <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <!-- List panel -->
         <aside
@@ -27,6 +40,16 @@
               <HadithSearchInput v-else v-model="bookQuery" class="min-w-0 flex-1" :label="t('hadith.searchBooks')" />
               <HadithLanguageSelect class="order-2" :model-value="language" :languages="LANGUAGES" @update:model-value="setLanguage" />
             </div>
+            <button
+              type="button"
+              class="flex min-h-11 items-center justify-between rounded-xl border px-3 text-xs font-semibold"
+              :class="query.saved ? 'border-brand bg-brand-muted text-brand' : 'border-gray-200 text-gray-700 hover:text-brand'"
+              :aria-pressed="query.saved ? 'true' : 'false'"
+              @click="go(query.saved ? { mode: mode === 'books' ? 'books' : 'topics' } : { saved: '1' }, { replace: true })"
+            >
+              <span class="inline-flex items-center gap-2"><i class="pi pi-bookmark" aria-hidden="true" />{{ t('hadith.savedTitle') }}</span>
+              <span class="tabular-nums text-gray-500">{{ savedList.length }}</span>
+            </button>
 
             <div class="flex flex-col gap-4 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain">
               <button
@@ -138,12 +161,25 @@
           class="min-w-0 lg:col-span-8 lg:block lg:rounded-2xl lg:border lg:border-gray-200 lg:bg-white lg:p-3"
           :class="detailOpen ? '' : 'hidden'"
         >
+          <div v-if="savedOpen && !query.id" class="space-y-2">
+              <p v-if="!savedList.length" class="athar-card border-dashed py-12 text-center text-sm text-gray-500">{{ t('hadith.savedEmpty') }}</p>
+              <button
+                v-for="row in savedList"
+                :key="row.id"
+                type="button"
+                class="athar-card flex min-h-11 w-full items-center justify-between gap-3 text-start text-sm font-semibold hover:border-brand/40"
+                @click="go({ id: row.id })"
+              >
+                <span class="line-clamp-2" dir="auto">{{ row.title || t('hadith.encyclopediaNumber', { n: row.id }) }}</span>
+                <i class="pi pi-chevron-right shrink-0 text-xs text-gray-400 rtl:rotate-180" aria-hidden="true" />
+              </button>
+          </div>
           <HadithTopicPane
-            v-if="mode === 'topics' && (activeCategory || narrationId)"
+            v-else-if="mode === 'topics' && (activeCategory || narrationId || query.id)"
             :language="language"
             :language-name="languageName"
             :category-id="activeCategory?.id ?? null"
-            :narration-id="narrationId"
+            :narration-id="narrationId || query.id ? String(query.id) : null"
             :title="activeCategory?.title"
             :step="activeCategory ? topCategories.indexOf(activeCategory) : 0"
             :titles="titles"
@@ -210,6 +246,7 @@ import HadithPicker from './HadithPicker.vue'
 import HadithLanguageSelect from './HadithLanguageSelect.vue'
 import HadithCoverCredits from './HadithCoverCredits.vue'
 import { bookName } from './citations.js'
+import { lastViewed, savedList } from './savedHadith.js'
 import { loadBookIndex, splitByBook } from './topicBooks.js'
 import { createTitleIndex, excerpt, isArabic, matches, normalizeForSearch, parseReference, queryVariants } from './hadithSearch.js'
 
@@ -269,8 +306,9 @@ const language = computed(() =>
 )
 const languageName = computed(() => LANGUAGES.find(l => l.code === language.value).native)
 const narrationId = computed(() => (query.value.id ? String(query.value.id) : null))
+const savedOpen = computed(() => Boolean(query.value.saved))
 const detailOpen = computed(() =>
-  mode.value === 'books' ? Boolean(query.value.book) : Boolean(query.value.cat || query.value.id),
+  mode.value === 'books' ? Boolean(query.value.book) : Boolean(query.value.cat || query.value.id || query.value.saved),
 )
 
 function go({ mode: nextMode, ...rest }, { replace = false } = {}) {

@@ -14,31 +14,36 @@ export const bookName = (book, language) =>
   (language === 'ar' && book.arabic_name) || book.name
 
 /**
- * What a narration card says about where it is found. Opened from a book, that
- * book leads and the others are listed under "also"; another book is never shown
- * as this one's reference.
- * → { reference: "Sahih al-Bukhari, no. 5027", place: "vol. 6, p. 192", also: "Sahih Muslim" }
+ * Where a narration is found: the encyclopedia's number for the header, and for
+ * each book its name, hadith number and volume/page as cited. Chapters are not in
+ * the source, so none are shown.
+ * → { reference: "HadeethEnc no. 5907", alsoBooks: ["Sahih al-Bukhari, no. 6864 · vol. 9, p. 2", …] }
  */
-export function citationParts(id, index, { language, translate, prefer = '' }) {
+export function citationParts(id, index, { language, translate }) {
   const lang = language === 'ar' ? 'ar' : 'en'
   const mask = index?.masks?.[id] || 0
-  const keys = (index?.books || []).filter((key, bit) => mask & (1 << bit))
   const cites = new Map((index?.cites?.[id] || []).map(cite => [index.books[cite[0]], cite]))
-  const lead = prefer || keys.find(key => cites.has(key)) || ''
-  const encyclopedia = translate('hadith.encyclopediaNumber', { n: id })
+  const alsoBooks = (index?.books || [])
+    .filter((key, bit) => mask & (1 << bit))
+    .map((key) => {
+      const cite = cites.get(key)
+      const book = BOOK_NAMES[key][lang]
+      if (!cite || !cite[3]) return book
+      const numbered = translate('hadith.bookNumber', { book, n: cite[3] }, { locale: language })
+      const place = translate('hadith.volumePage', { v: cite[1], p: cite[2] }, { locale: language })
+      return `${numbered} · ${place}`
+    })
 
-  const numbered = key => {
-    const number = cites.get(key)?.[3]
-    const book = BOOK_NAMES[key][lang]
-    return number ? translate('hadith.bookNumber', { book, n: number }) : book
-  }
-  const also = keys.filter(key => key !== lead).map(numbered).join(lang === 'ar' ? '، ' : ', ')
-
-  if (!lead) return { reference: encyclopedia, place: '', also }
-  const cite = cites.get(lead)
   return {
-    reference: numbered(lead),
-    place: cite ? translate('hadith.volumePage', { v: cite[1], p: cite[2] }) : encyclopedia,
-    also,
+    reference: translate('hadith.encyclopediaNumber', { n: id }, { locale: language }),
+    alsoBooks,
   }
+}
+
+/** Unambiguous grade pill: only clearly sahih or clearly hasan wording. */
+export function gradeTone(grade) {
+  const text = String(grade || '').trim().toLowerCase()
+  if (/^(صحيح|authentic|sahih)(?=$|[\s،,.])/u.test(text) && !text.includes('غير')) return 'sahih'
+  if (/^(حسن|hasan)(?=$|[\s،,.])/u.test(text)) return 'hasan'
+  return ''
 }

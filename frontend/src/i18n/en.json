@@ -25,6 +25,19 @@
     "switchLanguage": "Switch to {language}"
   },
   "hadith": {
+    "benefits": "Benefits",
+    "wordsMeanings": "Word meanings",
+    "textSize": "Arabic text size",
+    "smallerText": "Smaller Arabic text",
+    "largerText": "Larger Arabic text",
+    "copy": "Copy",
+    "copied": "Copied",
+    "share": "Share",
+    "save": "Save",
+    "unsave": "Remove from saved",
+    "savedTitle": "Saved narrations",
+    "savedEmpty": "No saved narrations yet. Tap the bookmark on any narration.",
+    "continueReading": "Continue where you left off",
     "prev": "Previous",
     "next": "Next",
     "position": "{n} of {total}",
@@ -96,7 +109,6 @@
     "juzN": "Juz {n}",
     "page": "Page",
     "pageN": "Page {n}",
-    "share": "Share",
     "shareCopied": "Link copied.",
     "abLoop": "A–B repeat",
     "sleep": "Sleep timer",
@@ -202,6 +214,19 @@
       "show": "Show Al-Sa'di",
       "loading": "Loading tafsir…",
       "error": "Could not load tafsir."
+    },
+    "share": "Share",
+    "showTranslation": "Show translation",
+    "arabicSize": "Arabic text size",
+    "smallerText": "Smaller Arabic",
+    "largerText": "Larger Arabic",
+    "prevPage": "Previous page",
+    "nextPage": "Next page",
+    "pagesNav": "Mushaf pages",
+    "readView": {
+      "label": "Reading view",
+      "cards": "Ayah cards",
+      "mushaf": "Mushaf"
     }
   },
   "home": {
@@ -504,7 +529,6 @@
     "ayah": "Ayah",
     "narratedBy": "Narrated by",
     "previewNote": "You've seen a preview of this lesson",
-    "continueReading": "Continue reading — it's free",
     "gateDesc": "Create a free account to unlock this lesson and everything else on Athar Al 'Ilm.",
     "createAccount": "Create Free Account",
     "logIn": "Log In",

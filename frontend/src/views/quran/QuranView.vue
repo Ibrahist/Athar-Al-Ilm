@@ -280,33 +280,94 @@
           <p v-if="timingError" class="mb-4 text-sm text-amber-700">{{ timingError }}</p>
           <p v-if="shareCopied" class="mb-4 text-sm text-brand" role="status">{{ t('quran.shareCopied') }}</p>
 
-          <!-- Reading: mushaf column -->
-          <div v-if="experience === 'read'" class="quran-mushaf rounded-2xl border border-gray-100 bg-white px-4 sm:px-8 py-6 sm:py-10 space-y-8">
-            <article
-              v-for="ayah in ayahs"
-              :id="`ayah-${ayah.verse}`"
-              :key="ayah.verse"
-              class="scroll-mt-28"
-            >
-              <div class="flex items-center justify-between gap-2 mb-2">
-                <span class="text-xs font-semibold text-brand/70 tabular-nums">{{ selectedChapter }}:{{ ayah.verse }}</span>
-                <button type="button" class="inline-flex min-h-11 min-w-11 items-center justify-center text-xs font-semibold text-gray-500 hover:text-brand" @click="copyShare(ayah.verse)">
-                  {{ t('quran.share') }}
+          <!-- Reading: ayah cards (Hadith-card style) or a printed Mushaf page -->
+          <template v-if="experience === 'read'">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div class="inline-flex rounded-xl border border-gray-200 bg-white p-1" role="tablist" :aria-label="t('quran.readView.label')">
+                <button
+                  v-for="view in READ_VIEWS"
+                  :key="view"
+                  type="button"
+                  role="tab"
+                  class="min-h-11 px-4 rounded-lg text-sm font-semibold touch-manipulation"
+                  :class="readView === view ? 'bg-brand-muted text-brand' : 'text-gray-600 hover:text-gray-900'"
+                  :aria-selected="readView === view"
+                  @click="setReadView(view)"
+                >
+                  {{ t(`quran.readView.${view}`) }}
                 </button>
               </div>
-              <p class="font-arabic text-[1.85rem] sm:text-4xl leading-[2.15] text-gray-900 text-end break-words" dir="rtl" lang="ar">
-                {{ ayah.arabic }}
-              </p>
-              <p
-                v-if="showTranslation && ayah.translation"
-                class="mt-3 text-sm text-gray-500 leading-relaxed border-s-2 border-gray-100 ps-3"
-                dir="ltr"
-                :lang="translationLang"
+              <div class="flex items-center rounded-xl border border-gray-200 bg-white" role="group" :aria-label="t('quran.arabicSize')">
+                <button type="button" class="min-h-11 min-w-11 px-2 text-xs font-semibold text-gray-700 hover:text-brand" :disabled="quranArSize === 0" @click="stepQuranSize(-1)" :aria-label="t('quran.smallerText')">A−</button>
+                <span class="h-5 w-px bg-gray-100" aria-hidden="true" />
+                <button type="button" class="min-h-11 min-w-11 px-2 text-sm font-semibold text-gray-700 hover:text-brand" :disabled="quranArSize === 2" @click="stepQuranSize(1)" :aria-label="t('quran.largerText')">A+</button>
+              </div>
+            </div>
+
+            <div
+              v-if="readView === 'cards'"
+              class="space-y-4 touch-pan-y"
+              @touchstart.passive="onSurahTouchStart"
+              @touchend.passive="onSurahTouchEnd"
+            >
+              <article
+                v-for="ayah in ayahs"
+                :id="`ayah-${ayah.verse}`"
+                :key="ayah.verse"
+                class="athar-card flex flex-col !p-0 overflow-hidden scroll-mt-28"
+                :class="playingVerse === ayah.verse ? 'ring-2 ring-brand/40' : ''"
               >
-                {{ ayah.translation }}
-              </p>
-            </article>
-          </div>
+                <header class="flex items-center justify-between gap-3 border-b border-gray-100 px-4 py-2.5 sm:px-6">
+                  <span class="text-sm font-semibold tabular-nums text-gray-900">{{ selectedChapter }}:{{ ayah.verse }}</span>
+                  <button type="button" class="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-semibold text-gray-500 hover:text-brand" @click="copyShare(ayah.verse)">
+                    <i class="pi pi-share-alt" aria-hidden="true" />
+                    {{ t('quran.share') }}
+                  </button>
+                </header>
+
+                <div class="space-y-5 px-4 py-6 sm:px-6">
+                  <p class="font-arabic leading-[2.1] text-gray-900 text-end break-words" :class="quranSizeClass" dir="rtl" lang="ar">
+                    {{ ayah.arabic }}
+                  </p>
+                  <section v-if="showTranslation && ayah.translation" class="space-y-2 border-t border-gray-100 pt-5">
+                    <h4 class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ t('quran.translation') }}</h4>
+                    <p class="text-base leading-relaxed text-gray-800 break-words" :dir="translationLang === 'ar' ? 'rtl' : 'ltr'" :lang="translationLang">
+                      {{ ayah.translation }}
+                    </p>
+                  </section>
+                </div>
+
+                <details v-if="modes.tafsir" class="group border-t border-gray-100" @toggle="onTafsirToggle(ayah.verse, $event)">
+                  <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-semibold text-brand hover:bg-gray-50 sm:px-6 [&::-webkit-details-marker]:hidden">
+                    {{ t('quran.tafsir.label') }}
+                    <i class="pi pi-chevron-down text-xs transition-transform group-open:rotate-180" aria-hidden="true" />
+                  </summary>
+                  <div class="px-4 pb-5 pt-1 sm:px-6">
+                    <p v-if="tafsirIsLoading(ayah.verse)" class="text-sm text-gray-500">{{ t('quran.tafsir.loading') }}</p>
+                    <p v-else-if="tafsirText(ayah.verse)" class="font-arabic text-sm sm:text-base leading-loose text-gray-700 text-end" dir="rtl" lang="ar">{{ tafsirText(ayah.verse) }}</p>
+                  </div>
+                </details>
+
+                <footer v-if="modes.player" class="mt-auto border-t border-gray-100 bg-gray-50 px-4 py-3 sm:px-6">
+                  <button type="button" class="athar-btn-secondary gap-2" @click="toggleAyah(ayah.verse)">
+                    <i :class="['pi text-xs', playingVerse === ayah.verse && isPlaying ? 'pi-pause' : 'pi-play']" aria-hidden="true" />
+                    {{ playingVerse === ayah.verse && isPlaying ? t('quran.pauseAyah') : t('quran.playAyah') }}
+                  </button>
+                </footer>
+              </article>
+            </div>
+
+            <MushafPage
+              v-else
+              :page="mushafPage"
+              :page-refs="pageRefs"
+              :juz-refs="juzRefs"
+              :surahs="surahs"
+              :arabic-size="quranArSize"
+              :translation-lang="translationLang === 'none' ? 'en' : translationLang"
+              @update:page="setMushafPage"
+            />
+          </template>
 
           <!-- Learn / Listen / Custom cards -->
           <div v-else :class="modes.compact || experience === 'listen' ? 'space-y-1.5' : 'space-y-3'">
@@ -633,6 +694,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useSeo, SEO_ORIGIN } from '@/composables/useSeo'
+import MushafPage from './MushafPage.vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 import {
   activeWordAt,
@@ -641,6 +703,7 @@ import {
   chapterForPage,
   correctionMatchesTarget,
   experienceFromModes,
+  firstPageOfChapter,
   getReciterById,
   loadSavedExperience,
   loadSavedModes,
@@ -673,8 +736,55 @@ import {
 } from '@/api/quran'
 
 const { t, locale } = useI18n({ useScope: 'global' })
+
+const READ_VIEWS = ['cards', 'mushaf']
+const readView = ref(localStorage.getItem('athar-quran-readview') === 'mushaf' ? 'mushaf' : 'cards')
+const quranArSize = ref(Math.min(2, Math.max(0, Number(localStorage.getItem('athar-quran-ar-size')) || 1)))
+const quranSizeClass = computed(() => ['text-[1.5rem] sm:text-[1.75rem]', 'text-[1.75rem] sm:text-3xl', 'text-3xl sm:text-4xl'][quranArSize.value])
+const mushafPage = ref(1)
+
+function setReadView(view) {
+  readView.value = view
+  try { localStorage.setItem('athar-quran-readview', view) } catch { /* ignore */ }
+  if (view === 'mushaf') mushafPage.value = firstPageOfChapter(pageRefs.value, selectedChapter.value)
+}
+
+function stepQuranSize(delta) {
+  quranArSize.value = Math.min(2, Math.max(0, quranArSize.value + delta))
+  try { localStorage.setItem('athar-quran-ar-size', String(quranArSize.value)) } catch { /* ignore */ }
+}
+
+function setMushafPage(n) {
+  const clamped = Math.min(604, Math.max(1, Number(n) || 1))
+  mushafPage.value = clamped
+  const chapter = chapterForPage(pageRefs.value, clamped)
+  if (chapter && chapter !== selectedChapter.value) selectedChapter.value = chapter
+}
+
+function onTafsirToggle(verse, event) {
+  if (event.target.open) loadTafsir(verse)
+}
+
+// Swipe between surahs on cards (mirrored in RTL).
+let cardTouchX = 0
+let cardTouchY = 0
+function onSurahTouchStart(event) {
+  const p = event.changedTouches?.[0]
+  if (p) { cardTouchX = p.clientX; cardTouchY = p.clientY }
+}
+function onSurahTouchEnd(event) {
+  const p = event.changedTouches?.[0]
+  if (!p) return
+  const dx = p.clientX - cardTouchX
+  const dy = p.clientY - cardTouchY
+  if (Math.abs(dx) < 65 || Math.abs(dx) < Math.abs(dy) * 1.5) return
+  const fingerLeft = dx < 0
+  const nextSurah = document.documentElement.dir === 'rtl' ? !fingerLeft : fingerLeft
+  goSurah(nextSurah ? 1 : -1)
+}
 const route = useRoute()
 const router = useRouter()
+mushafPage.value = Number(route.query.page) || 1
 
 useSeo(() => {
   const title = t('quran.title')
@@ -1933,6 +2043,7 @@ async function loadAyahs() {
 
 function selectChapter(n) {
   selectedChapter.value = n
+  if (experience.value === 'read' && readView.value === 'mushaf') mushafPage.value = firstPageOfChapter(pageRefs.value, n)
   surahDrawerOpen.value = false
   jumpJuz.value = null
   jumpPage.value = null
@@ -1947,6 +2058,7 @@ function onKeydown(e) {
     toggleStickyPlay()
     return
   }
+  if ((e.code === 'ArrowLeft' || e.code === 'ArrowRight') && experience.value === 'read' && readView.value === 'mushaf') return
   if (e.code === 'ArrowLeft') {
     e.preventDefault()
     stepAyah(-1)

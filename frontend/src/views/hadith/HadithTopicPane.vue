@@ -50,6 +50,7 @@ import { citationParts } from './citations.js'
 import { topicContent } from './hadithContent.js'
 import { createHadithDetails } from './hadithDetails.js'
 import { matches } from './hadithSearch.js'
+import { recordLast } from './savedHadith.js'
 import { loadBookIndex } from './topicBooks.js'
 
 const props = defineProps({
@@ -118,19 +119,29 @@ function cardProps(id) {
     prefer: props.preferBook,
     translate: (key, named) => t(key, named, { locale: props.language }),
   })
+  const row = entry(id)?.row || null
+  const origin = `${window.location.origin}/hadith?id=${encodeURIComponent(id)}&lang=${props.language}`
+  const arabicOnly = props.language === 'ar'
+  const words = arabicOnly ? (Array.isArray(row?.words_meanings) ? row.words_meanings : []) : []
   return {
     reference: cite.reference,
-    place: cite.place,
+    grade: c?.grade || '',
+    narrationId: id,
+    saveTitle: row?.title || cite.reference,
+    shareUrl: origin,
+    creditUrl: `https://hadeethenc.com/${props.language === 'sw' ? 'en' : props.language}/browse/hadith/${encodeURIComponent(id)}`,
+    bookmarkable: true,
     arabic: c?.arabic || '',
     translation: c?.translation || '',
     translationNote: c?.translationMissing ? t('hadith.noTranslation', { language }) : '',
+    benefits: Array.isArray(row?.hints) ? row.hints.filter(Boolean) : [],
     explanation: c?.explanation || '',
     explanationNote: c?.explanationMissing ? t('hadith.noExplanation', { language }) : '',
+    words,
     facts: [
-      { label: t('hadith.gradeLabel'), value: c?.grade },
       { label: t('hadith.sourceLabel'), value: c?.source },
-      { label: t('hadith.alsoIn'), value: cite.also },
     ].filter(fact => fact.value),
+    alsoBooks: cite.alsoBooks,
   }
 }
 
@@ -165,6 +176,7 @@ watch(
   [current, () => props.language],
   async ([id, lang]) => {
     if (!id) return
+    recordLast({ id, title: props.title || '' })
     await details.ensure(lang, id)
     const next = filtered.value[position.value + 1]?.id
     if (next && lang === props.language) details.ensure(lang, String(next))

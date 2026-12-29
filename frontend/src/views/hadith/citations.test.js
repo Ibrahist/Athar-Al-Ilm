@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { citationsFor } from '../../../scripts/hadithBookIndex.mjs'
-import { bookName, citationParts } from './citations.js'
+import { bookName, citationParts, gradeTone } from './citations.js'
 
 const translate = (key, named) => `${key.split('.')[1]}:${Object.values(named).join('/')}`
 const index = { books: ['bukhari', 'muslim'], masks: { 9: 3 }, cites: { 9: [[0, 6, 192, '5027'], [1, 1, 545, '791']] } }
@@ -19,18 +19,25 @@ describe('citations', () => {
     expect(citationsFor('شرح سنن أبي داود للعباد (102/ 15)، صحيح سنن أبي داود (2/ 1) (3).')).toEqual([])
   })
 
-  it('leads with the book the card was opened from, never another one', () => {
+  it('puts the encyclopedia number in the header and book, number and page under Also in', () => {
     expect(citationParts(9, index, { language: 'en', translate, prefer: 'muslim' })).toEqual({
-      reference: 'bookNumber:Sahih Muslim/791', place: 'volumePage:1/545', also: 'bookNumber:Sahih al-Bukhari/5027',
-    })
-    const muslimOnlyCite = { books: ['bukhari', 'muslim'], masks: { 8: 3 }, cites: { 8: [[1, 1, 2, '3']] } }
-    expect(citationParts(8, muslimOnlyCite, { language: 'en', translate, prefer: 'bukhari' })).toEqual({
-      reference: 'Sahih al-Bukhari', place: 'encyclopediaNumber:8', also: 'bookNumber:Sahih Muslim/3',
+      reference: 'encyclopediaNumber:9',
+      alsoBooks: ['bookNumber:Sahih al-Bukhari/5027 · volumePage:6/192', 'bookNumber:Sahih Muslim/791 · volumePage:1/545'],
     })
   })
 
-  it('falls back to the encyclopedia number when no book can lead', () => {
-    expect(citationParts(7, index, { language: 'en', translate })).toEqual({ reference: 'encyclopediaNumber:7', place: '', also: '' })
+  it('names a book without a page citation without repeating the encyclopedia number', () => {
+    const partial = { books: ['bukhari', 'muslim'], masks: { 8: 3 }, cites: { 8: [[1, 1, 2, '3']] } }
+    expect(citationParts(8, partial, { language: 'en', translate }).alsoBooks).toEqual([
+      'Sahih al-Bukhari', 'bookNumber:Sahih Muslim/3 · volumePage:1/2',
+    ])
+  })
+
+  it('tags only unambiguous grades', () => {
+    expect(gradeTone('صحيح')).toBe('sahih')
+    expect(gradeTone('Authentic')).toBe('sahih')
+    expect(gradeTone('Hasan')).toBe('hasan')
+    expect(gradeTone('ضعيف')).toBe('')
   })
 
   it('shows one book name, by language', () => {

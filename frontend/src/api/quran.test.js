@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  groupMushafPage,
+  toArabicDigits,
+  firstPageOfChapter,
+  juzForPosition,
   activeWordAt,
   ayahAudioUrl,
   chapterForJuz,
@@ -159,5 +163,26 @@ describe('word timing helpers', () => {
     const done = matchSpokenWords(words, 'بسم الله الرحمن الرحيم')
     expect(done.complete).toBe(true)
     expect(done.current).toBe(null)
+  })
+})
+
+describe('mushaf page helpers', () => {
+  it('groups a page by surah and maps translations by chapter:verse', () => {
+    const ar = { pages: [{ chapter: 1, verse: 1, text: 'A' }, { chapter: 1, verse: 2, text: 'B' }, { chapter: 2, verse: 1, text: 'C' }] }
+    const tr = { pages: [{ chapter: 2, verse: 1, text: 'C-en' }, { chapter: 1, verse: 1, text: 'A-en' }] }
+    expect(groupMushafPage(ar, tr)).toEqual([
+      { chapter: 1, verses: [{ verse: 1, arabic: 'A', translation: 'A-en' }, { verse: 2, arabic: 'B', translation: '' }] },
+      { chapter: 2, verses: [{ verse: 1, arabic: 'C', translation: 'C-en' }] },
+    ])
+  })
+
+  it('formats Arabic digits, first page of a chapter and juz ranges', () => {
+    expect(toArabicDigits('﴿17﴾')).toBe('﴿١٧﴾')
+    const refs = [{ page: 1, start: { chapter: 1, verse: 1 }, end: { chapter: 1, verse: 7 } }, { page: 2, start: { chapter: 2, verse: 1 }, end: { chapter: 2, verse: 5 } }, { page: 3, start: { chapter: 2, verse: 6 }, end: { chapter: 2, verse: 16 } }]
+    expect(firstPageOfChapter(refs, 2)).toBe(2)
+    expect(firstPageOfChapter(refs, 1)).toBe(1)
+    const juzs = [{ juz: 1, start: { chapter: 1, verse: 1 }, end: { chapter: 2, verse: 141 } }]
+    expect(juzForPosition(juzs, 2, 141)).toBe(1)
+    expect(juzForPosition(juzs, 2, 142)).toBeNull()
   })
 })

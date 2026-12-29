@@ -25,6 +25,19 @@
     "switchLanguage": "Badili hadi {language}"
   },
   "hadith": {
+    "benefits": "Faida zake",
+    "wordsMeanings": "Maana ya maneno",
+    "textSize": "Ukubwa wa maandishi ya Kiarabu",
+    "smallerText": "Punguza maandishi ya Kiarabu",
+    "largerText": "Kuza maandishi ya Kiarabu",
+    "copy": "Nakili",
+    "copied": "Imenakiliwa",
+    "share": "Shiriki",
+    "save": "Hifadhi",
+    "unsave": "Ondoa kwenye zilizohifadhiwa",
+    "savedTitle": "Zilizohifadhiwa",
+    "savedEmpty": "Hakuna hadithi zilizohifadhiwa. Bonyeza alama ya kuhifadhi kwenye hadithi yoyote.",
+    "continueReading": "Endelea ulipomaliza",
     "prev": "Iliyotangulia",
     "next": "Inayofuata",
     "position": "{n} kati ya {total}",
@@ -96,7 +109,6 @@
     "juzN": "Juzuu {n}",
     "page": "Ukurasa",
     "pageN": "Ukurasa {n}",
-    "share": "Shiriki",
     "shareCopied": "Kiungo kimenakiliwa.",
     "abLoop": "Rudia A–B",
     "sleep": "Kipima muda cha usingizi",
@@ -202,6 +214,19 @@
       "show": "Onyesha Al-Sa'di",
       "loading": "Inapakia tafsiri…",
       "error": "Imeshindikana kupakia tafsiri."
+    },
+    "share": "Shiriki",
+    "showTranslation": "Onyesha tafsiri",
+    "arabicSize": "Ukubwa wa maandishi",
+    "smallerText": "Punguza maandishi",
+    "largerText": "Kuza maandishi",
+    "prevPage": "Ukurasa uliotangulia",
+    "nextPage": "Ukurasa ufuatao",
+    "pagesNav": "Kurasa za mushaf",
+    "readView": {
+      "label": "Mtazamo",
+      "cards": "Kadi za aya",
+      "mushaf": "Mushaf"
     }
   },
   "home": {
@@ -504,7 +529,6 @@
     "ayah": "Aya",
     "narratedBy": "Imesimuliwa na",
     "previewNote": "Umeona muhtasari wa somo hili",
-    "continueReading": "Endelea kusoma — ni bure",
     "gateDesc": "Fungua akaunti bure ili kufungua somo hili na yote mengine kwenye Athar Al 'Ilm.",
     "createAccount": "Fungua akaunti bure",
     "logIn": "Ingia",

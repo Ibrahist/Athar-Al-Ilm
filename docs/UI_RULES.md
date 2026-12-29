@@ -37,3 +37,11 @@ lessons, hadith topics, library fallbacks). Colour comes from `utils/coverColor.
 pass the parent's slug as `seed` and the position as `step`. Decorative only:
 the name must also be real text next to it unless the banner shows it as `title`
 (then give the link an accessible name). Hadith books use `public/covers/hadith/`.
+
+## Hadith and Quran cards
+
+- `views/hadith/HadithCard.vue` is the model for long text cards: header (reference + unambiguous grade tag), Arabic (`font-arabic`, `dir="rtl"`, generous line height), translation, folded `<details>` for Benefits/Explanation, footer facts `dl` (label column + value column), action row (A−/A+ Arabic size, Copy, Share, Save) and HadeethEnc.com link for credit.
+- Topic cards show only `HadeethEnc no. …` in the header; each book's name, hadith number and volume/page go in **Also in** (never another book's number in the header, and never invent chapter or page when the source lacks them).
+- One narration per screen (`HadithTopicPane`, `HadithBookPane`) with sticky `HadithPager` (Previous / n of N / Next; arrow keys, swipe). No "Open narration" buttons. Paging updates the URL with `router.replace` so Back returns to the list.
+- Quran `/quran` Reading uses `Ayah cards` in this style plus **Mushaf** book-page mode (`MushafPage.vue`). Quran text is rendered verbatim — never strip marks or inject text (C-SRC).
+- `AppHeader` mobile menu has no X/Close state and closes on outside click or `Escape`.

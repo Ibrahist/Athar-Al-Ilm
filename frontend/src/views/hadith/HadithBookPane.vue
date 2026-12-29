@@ -19,7 +19,14 @@
       {{ t('hadith.empty') }}
     </p>
     <div v-else-if="!shown" class="athar-card h-96 animate-pulse bg-gray-50" />
-    <HadithCard v-else :key="shown.hadithnumber" :show-explanation="false" v-bind="cardProps(shown)" />
+    <HadithCard
+      v-else
+      :key="shown.hadithnumber"
+      :show-explanation="false"
+      v-bind="cardProps(shown)"
+      @next="next"
+      @prev="prevNumber && show(prevNumber)"
+    />
 
     <HadithPager
       v-if="shown || number"
@@ -114,14 +121,14 @@ function cardProps(item) {
       { book: bookName(props.book, props.language), n: item.hadithnumber },
       { locale: props.language },
     ),
+    shareUrl: `${window.location.origin}/hadith?mode=books&book=${props.book.key}&n=${item.hadithnumber}`,
     arabic: c.arabic,
     translation: arabicOnly ? '' : c.translation,
     facts: [
       { label: t('hadith.narratorLabel'), value: arabicOnly ? '' : c.narrator },
-      { label: t('hadith.collectionGrade'), value: c.grade },
       { label: t('hadith.sourceLabel'), value: bookName(props.book, props.language) },
     ].filter(fact => fact.value),
-    note: c.grade ? t('hadith.collectionLabelNote') : '',
+    note: c.grade ? `${t('hadith.collectionGrade')}: ${c.grade} · ${t('hadith.collectionLabelNote')}` : '',
   }
 }
 
