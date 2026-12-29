@@ -1,43 +1,34 @@
 <template>
   <!-- Pattern: Form -->
-  <div class="px-6 py-8 max-w-6xl mx-auto">
+  <PageShell class="space-y-8" width="list">
 
-    <!-- Sticky top bar -->
-    <div class="sticky top-0 z-10 bg-white/95 backdrop-blur border-b border-gray-200 -mx-6 px-6 py-3 flex items-center justify-between mb-8">
-      <nav class="text-sm text-gray-400 flex items-center gap-2">
-        <RouterLink to="/admin" class="hover:text-gray-600 transition-colors">Admin</RouterLink>
-        <span>/</span>
-        <span class="text-gray-600">{{ isEdit ? 'Edit Lesson' : 'New Lesson' }}</span>
-      </nav>
-      <div class="flex items-center gap-3">
+    <AdminPageHeader :title="isEdit ? 'Edit lesson' : 'New lesson'">
+      <template #meta>
+        <p v-if="saved" class="mt-1 text-sm font-medium text-emerald-600">Saved</p>
+      </template>
+      <template #actions>
         <span
           class="text-xs font-semibold px-2.5 py-1 rounded-full"
           :class="form.status === 'published' ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-500'"
         >
           {{ form.status === 'published' ? 'Published' : 'Draft' }}
         </span>
+        <RouterLink to="/admin" class="min-h-11 inline-flex items-center px-2 text-sm font-semibold text-gray-600 hover:text-gray-900 transition-colors">
+          Cancel
+        </RouterLink>
         <button
           type="button"
           :disabled="saving || !!loadError"
           @click="onSave"
-          class="bg-[#0B3D2E] hover:bg-[#1a3ba8] disabled:opacity-60 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
+          class="athar-btn-primary"
         >
           {{ saving ? 'Saving…' : saveLabel }}
         </button>
-        <span v-if="saved" class="text-sm text-emerald-600 font-medium flex items-center gap-1.5">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-          </svg>
-          Saved
-        </span>
-        <RouterLink to="/admin" class="text-sm text-gray-500 hover:text-gray-700 transition-colors">
-          Cancel
-        </RouterLink>
-      </div>
-    </div>
+      </template>
+    </AdminPageHeader>
 
     <!-- Skeleton -->
-    <div v-if="loadingLesson" class="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-pulse">
+    <div v-if="loadingLesson" class="grid grid-cols-1 lg:grid-cols-3 gap-4 animate-pulse">
       <div class="lg:col-span-2 space-y-4">
         <div class="bg-gray-100 rounded-2xl h-48" />
         <div class="bg-gray-100 rounded-2xl h-64" />
@@ -50,21 +41,12 @@
       v-else-if="loadError"
       title="Nothing to edit here"
       :description="loadError"
-    >
-      <template #action>
-        <RouterLink
-          to="/admin"
-          class="inline-flex items-center justify-center min-h-11 px-4 rounded-xl bg-[#0B3D2E] text-white text-sm font-semibold"
-        >
-          Back to admin
-        </RouterLink>
-      </template>
-    </EmptyState>
+    />
 
-    <div v-else class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div v-else class="grid grid-cols-1 lg:grid-cols-3 gap-4">
 
       <!-- Left: metadata + block editor -->
-      <div class="lg:col-span-2 space-y-6">
+      <div class="lg:col-span-2 space-y-4">
 
         <!-- Language tabs (Original | translations | generate) -->
         <div v-if="isEdit" class="bg-white border border-gray-200 rounded-2xl p-3 shadow-sm">
@@ -119,7 +101,7 @@
         </div>
 
         <!-- Metadata card -->
-        <div class="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm space-y-5">
+        <div class="athar-card space-y-3">
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1.5">Title <span class="text-red-500">*</span></label>
             <input
@@ -128,7 +110,7 @@
               required
               :dir="editDir"
               placeholder="e.g. The Five Pillars of Islam"
-              class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40"
+              class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11"
               :class="{ 'border-red-400': fieldErrors.title }"
               @input="onTitleInput"
               @blur="validateTitle"
@@ -143,7 +125,7 @@
                 v-model="form.slug"
                 type="text"
                 placeholder="auto-generated"
-                class="flex-1 border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40"
+                class="flex-1 border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11"
                 :class="{ 'border-red-400': fieldErrors.slug }"
                 @input="onSlugInput"
                 @blur="validateSlug"
@@ -165,7 +147,7 @@
               rows="2"
               :dir="editDir"
               placeholder="Brief description shown in lesson lists…"
-              class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 resize-none"
+              class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 resize-none min-h-11"
             />
           </div>
         </div>
@@ -185,7 +167,7 @@
 
       <!-- Right: sidebar -->
       <div class="lg:col-span-1 lg:sticky lg:top-24 space-y-4">
-        <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="athar-card space-y-3">
 
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1.5">Subject <span class="text-red-500">*</span></label>
@@ -193,7 +175,7 @@
               v-model="form.subject_slug"
               required
               :disabled="isEdit"
-              class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 bg-white disabled:bg-gray-50 disabled:text-gray-500"
+              class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 bg-white disabled:bg-gray-50 disabled:text-gray-500 min-h-11"
             >
               <option value="" disabled>Select a subject…</option>
               <optgroup v-for="track in tracks" :key="track.slug" :label="track.title">
@@ -210,7 +192,7 @@
               <input
                 v-model.number="form.order"
                 type="number" min="0"
-                class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40"
+                class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11"
               />
             </div>
             <div>
@@ -218,7 +200,7 @@
               <input
                 v-model.number="form.estimated_minutes"
                 type="number" min="0"
-                class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40"
+                class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11"
               />
             </div>
           </div>
@@ -256,7 +238,7 @@
         </div>
 
         <!-- SEO card -->
-        <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="athar-card space-y-3">
           <h3 class="text-sm font-semibold text-gray-700 flex items-center gap-1.5">
             <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="m21 21-4.35-4.35"/></svg>
             Search & Social (SEO)
@@ -270,7 +252,7 @@
               type="text"
               maxlength="70"
               :placeholder="form.title || 'Defaults to lesson title'"
-              class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40"
+              class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11"
             />
             <p class="text-xs mt-1" :class="(form.meta_title?.length || 0) > 60 ? 'text-amber-500' : 'text-gray-400'">
               {{ form.meta_title?.length || 0 }}/70 — aim for ≤ 60
@@ -284,7 +266,7 @@
               rows="3"
               maxlength="200"
               :placeholder="form.summary || 'Defaults to lesson summary'"
-              class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 resize-none"
+              class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 resize-none min-h-11"
             />
             <p class="text-xs mt-1" :class="(form.meta_description?.length || 0) > 160 ? 'text-amber-500' : 'text-gray-400'">
               {{ form.meta_description?.length || 0 }}/200 — aim for ≤ 160
@@ -297,7 +279,7 @@
               v-model="form.og_image"
               type="url"
               placeholder="https://… (1200×630 recommended)"
-              class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40"
+              class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11"
             />
           </div>
         </div>
@@ -311,18 +293,20 @@
         <h3 class="font-semibold text-gray-900 mb-1">Delete translation?</h3>
         <p class="text-sm text-gray-500 mb-5">The <strong>{{ langName(deleteLangTarget) }}</strong> translation of this lesson will be removed. The original is untouched.</p>
         <div class="flex gap-3">
-          <button @click="deleteLangTarget = null" class="flex-1 px-4 py-2.5 text-sm text-gray-600 border border-gray-200 rounded-xl hover:text-gray-900 transition-colors">Cancel</button>
-          <button :disabled="deletingLang" @click="confirmDeleteTranslation" class="flex-1 px-4 py-2.5 bg-red-500 hover:bg-red-600 disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors">
+          <button @click="deleteLangTarget = null" class="flex-1 px-4 py-2.5 text-sm text-gray-600 border border-gray-200 rounded-xl hover:text-gray-900 transition-colors min-h-11">Cancel</button>
+          <button :disabled="deletingLang" @click="confirmDeleteTranslation" class="flex-1 px-4 py-2.5 bg-red-500 hover:bg-red-600 disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors min-h-11">
             {{ deletingLang ? 'Deleting…' : 'Delete' }}
           </button>
         </div>
       </div>
     </div>
 
-  </div>
+  </PageShell>
 </template>
 
 <script setup>
+import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
+import PageShell from '@/components/common/PageShell.vue'
 import { ref, reactive, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { adminApi } from '@/api/admin'

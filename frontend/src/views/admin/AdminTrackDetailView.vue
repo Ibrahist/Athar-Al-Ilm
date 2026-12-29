@@ -1,16 +1,11 @@
 <template>
   <!-- Pattern: Detail / Record -->
-  <div class="px-6 py-8 max-w-6xl mx-auto">
+  <PageShell class="space-y-8" width="list">
 
-    <!-- Breadcrumb -->
-    <nav class="text-sm text-gray-400 mb-6 flex items-center gap-2">
-      <RouterLink to="/admin" class="hover:text-gray-600 transition-colors">Admin</RouterLink>
-      <span>/</span>
-      <span class="text-gray-900 font-medium">{{ track?.title || '…' }}</span>
-    </nav>
+    <AdminPageHeader :title="track?.title || 'Track'" :description="track?.slug || ''" />
 
     <!-- Skeleton -->
-    <div v-if="loading" class="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-pulse">
+    <div v-if="loading" class="grid grid-cols-1 lg:grid-cols-3 gap-4 animate-pulse">
       <div class="lg:col-span-2 space-y-3">
         <div class="bg-gray-100 rounded-2xl h-16" />
         <div class="bg-gray-100 rounded-2xl h-16" />
@@ -23,7 +18,7 @@
 
     <div v-else-if="!track" class="text-center py-16 text-gray-400">Track not found.</div>
 
-    <div v-else class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div v-else class="grid grid-cols-1 lg:grid-cols-3 gap-4">
 
       <!-- Main: subjects + lessons -->
       <div class="lg:col-span-2 space-y-4">
@@ -218,7 +213,7 @@
                 @input="autofillSlug"
                 type="text"
                 placeholder="Track title"
-                class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40"
+                class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11"
               />
             </div>
 
@@ -247,7 +242,7 @@
                 v-model="form.description"
                 rows="3"
                 placeholder="Short description…"
-                class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 resize-none"
+                class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 resize-none min-h-11"
               />
             </div>
 
@@ -267,7 +262,7 @@
                 v-model="form.thumbnail_url"
                 type="url"
                 placeholder="https://…"
-                class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40"
+                class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11"
               />
               <div v-if="form.thumbnail_url" class="mt-2 rounded-xl overflow-hidden h-20 bg-gray-100">
                 <img :src="form.thumbnail_url" class="w-full h-full object-cover" />
@@ -279,7 +274,7 @@
               <input
                 v-model.number="form.order"
                 type="number" min="0"
-                class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40"
+                class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11"
               />
             </div>
 
@@ -313,7 +308,7 @@
               type="button"
               @click="saveTrack"
               :disabled="saving"
-              class="w-full bg-[#0B3D2E] hover:bg-[#1a3ba8] disabled:opacity-60 text-white py-2.5 rounded-xl text-sm font-semibold transition-colors"
+              class="w-full bg-[#0B3D2E] hover:bg-brand-dark disabled:opacity-60 text-white py-2.5 rounded-xl text-sm font-semibold transition-colors min-h-11"
             >
               {{ saving ? 'Saving…' : 'Save Track' }}
             </button>
@@ -356,22 +351,22 @@
 
         <template v-else-if="trackStats">
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
+            <div class="athar-card">
               <p class="text-xs text-gray-400 mb-1">Enrolled</p>
               <p class="text-2xl font-semibold text-gray-900">{{ trackStats.enrolled_count.toLocaleString() }}</p>
               <p class="text-xs text-gray-400 mt-1">{{ trackStats.not_started_count.toLocaleString() }} not started yet</p>
             </div>
-            <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
+            <div class="athar-card">
               <p class="text-xs text-gray-400 mb-1">In progress</p>
               <p class="text-2xl font-semibold text-gray-900">{{ trackStats.in_progress_count.toLocaleString() }}</p>
               <p class="text-xs text-gray-400 mt-1">started, not finished</p>
             </div>
-            <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
+            <div class="athar-card">
               <p class="text-xs text-gray-400 mb-1">Completed</p>
               <p class="text-2xl font-semibold text-gray-900">{{ trackStats.completed_count.toLocaleString() }}</p>
               <p class="text-xs text-gray-400 mt-1">finished every lesson</p>
             </div>
-            <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
+            <div class="athar-card">
               <p class="text-xs text-gray-400 mb-1">Last opened</p>
               <p v-if="trackStats.last_opened" class="text-sm font-semibold text-gray-900 leading-tight">{{ formatLastOpened(trackStats.last_opened.viewed_at) }}</p>
               <p v-else class="text-2xl font-semibold text-gray-300">—</p>
@@ -379,10 +374,13 @@
             </div>
           </div>
 
-          <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
+          <div class="athar-card">
             <h3 class="text-sm font-semibold text-gray-900 mb-4">Readers, last {{ statsDays }} days</h3>
-            <div class="h-56">
-              <Bar :data="readersData" :options="chartOptions" />
+            <div class="relative h-56">
+              <Bar v-if="readersHasData" :data="readersData" :options="readersChartOptions" />
+              <p v-else class="absolute inset-0 flex items-center justify-center text-sm text-gray-500 text-center px-4">
+                No one has read this track in the last {{ statsDays }} days yet.
+              </p>
             </div>
           </div>
         </template>
@@ -415,7 +413,7 @@
           <button
             :disabled="deleting"
             @click="doDelete"
-            class="px-4 py-2 bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors"
+            class="px-4 py-2 bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors min-h-11"
           >
             {{ deleting ? 'Deleting…' : 'Delete' }}
           </button>
@@ -423,10 +421,12 @@
       </div>
     </div>
 
-  </div>
+  </PageShell>
 </template>
 
 <script setup>
+import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
+import PageShell from '@/components/common/PageShell.vue'
 import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Bar } from 'vue-chartjs'
@@ -435,7 +435,8 @@ import {
 } from 'chart.js'
 import { adminApi } from '@/api/admin'
 import { useFeaturesStore } from '@/stores/features'
-import { formatChartDay, formatDateTime } from '@/utils/datetime'
+import { formatDateTime } from '@/utils/datetime'
+import { seriesChartData, hasSeriesValues, chartOptions } from '@/utils/chartData'
 import { numberOrUndefined } from '@/composables/useUnsavedChanges'
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip)
@@ -465,33 +466,13 @@ const trackStats = ref(null)
 const loadingStats = ref(true)
 const statsDays = ref(30)
 
-const readersData = computed(() => {
-  const series = trackStats.value?.readers_series || []
-  return {
-    labels: series.map(p => formatChartDay(p.date)),
-    datasets: [{
-      label: 'Readers',
-      data: series.map(p => p.count),
-      backgroundColor: '#0B3D2E',
-      borderRadius: 6,
-      maxBarThickness: 28,
-    }],
-  }
-})
+const readersHasData = computed(() => hasSeriesValues(trackStats.value?.readers_series))
 
-const chartOptions = {
-  responsive: true,
-  maintainAspectRatio: false,
-  interaction: { mode: 'index', intersect: false },
-  plugins: {
-    legend: { display: false },
-    tooltip: { backgroundColor: '#0c0c0e', padding: 10, cornerRadius: 8, titleFont: { size: 12 }, bodyFont: { size: 12 } },
-  },
-  scales: {
-    x: { grid: { display: false }, ticks: { font: { size: 11 }, color: '#9ca3af' } },
-    y: { beginAtZero: true, ticks: { precision: 0, font: { size: 11 }, color: '#9ca3af' }, grid: { color: '#f3f4f6' } },
-  },
-}
+const readersData = computed(() =>
+  seriesChartData(trackStats.value?.readers_series, { label: 'Readers', color: '#0B3D2E' })
+)
+
+const readersChartOptions = chartOptions()
 
 function formatLastOpened(iso) {
   return formatDateTime(iso, { year: undefined })

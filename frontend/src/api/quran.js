@@ -480,6 +480,50 @@ export function chapterForPage(pageRefs, page) {
   return Number(row?.start?.chapter) || null
 }
 
+const AR_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩']
+export const toArabicDigits = (value) => String(value).replace(/\d/g, d => AR_DIGITS[d])
+
+/** One mushaf page (1..604) grouped into its surahs, text passed through verbatim. */
+export function groupMushafPage(arPayload, trPayload = null) {
+  const ar = arPayload?.pages || arPayload?.chapter || []
+  const tr = trPayload ? (trPayload.pages || trPayload.chapter || []) : []
+  const trMap = new Map(tr.map(v => [`${Number(v.chapter)}:${Number(v.verse)}`, v.text || '']))
+  const groups = []
+  for (const row of ar) {
+    const chapter = Number(row.chapter)
+    let group = groups[groups.length - 1]
+    if (!group || group.chapter !== chapter) {
+      group = { chapter, verses: [] }
+      groups.push(group)
+    }
+    const verse = Number(row.verse)
+    group.verses.push({ verse, arabic: row.text || '', translation: trMap.get(`${chapter}:${verse}`) || '' })
+  }
+  return groups
+}
+
+/** First mushaf page whose range starts in the given chapter. */
+export function firstPageOfChapter(pageRefs, chapter) {
+  const n = Number(chapter)
+  const row = (pageRefs || []).find(r => Number(r.start?.chapter) === n && Number(r.start?.verse) === 1)
+    || (pageRefs || []).find(r => Number(r.start?.chapter) <= n && Number(r.end?.chapter) >= n)
+  return Number(row?.page) || 1
+}
+
+/** Juz number for a chapter:verse from info.juzs.references ranges. */
+export function juzForPosition(juzRefs, chapter, verse) {
+  const c = Number(chapter)
+  const v = Number(verse)
+  for (const row of juzRefs || []) {
+    const { start, end } = row
+    if (!start || !end) continue
+    const afterStart = c > Number(start.chapter) || (c === Number(start.chapter) && v >= Number(start.verse))
+    const beforeEnd = c < Number(end.chapter) || (c === Number(end.chapter) && v <= Number(end.verse))
+    if (afterStart && beforeEnd) return Number(row.juz) || null
+  }
+  return null
+}
+
 export function loadSavedPosition() {
   if (typeof localStorage === 'undefined') return null
   try {
@@ -577,6 +621,8 @@ export const quranApi = {
   getInfo: () => gatewayGet(GATEWAY_QURANAPI, '/info'),
   getChapter: (editionId, chapter) =>
     gatewayGet(GATEWAY_QURANAPI, `/editions/${editionId}/${Number(chapter)}`),
+  getPage: (editionId, page) =>
+    gatewayGet(GATEWAY_QURANAPI, `/editions/${editionId}/pages/${Number(page)}`),
 
   /**
    * Chapter audio + word segments (Quran.com via gateway).

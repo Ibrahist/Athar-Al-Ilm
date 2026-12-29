@@ -7,6 +7,15 @@ import { createPinia, setActivePinia } from 'pinia'
 import en from '@/i18n/en.json'
 import TrackView from './TrackView.vue'
 import SubjectView from './SubjectView.vue'
+import CurriculumView from './CurriculumView.vue'
+import { iconForCurriculum } from './curriculumIcons'
+import { coverColor } from '@/utils/coverColor'
+
+const rgb = (c) => {
+  const el = document.createElement('div')
+  el.style.backgroundColor = c
+  return el.style.backgroundColor
+}
 
 const { mockCurriculum, mockProgressApi, mockAuth } = vi.hoisted(() => ({
   mockCurriculum: {},
@@ -77,6 +86,35 @@ beforeEach(() => {
 })
 
 describe('TrackView', () => {
+  it('gives each subject card a cover in the track colour, stepped by its position', async () => {
+    mockCurriculum.getTrack.mockResolvedValue({
+      slug: 'track-a', title: 'Track A', description: '',
+      subjects: [
+        { id: '1', slug: 'prayer-basics', title: 'Prayer basics', description: '' },
+        { id: '2', slug: 'wudu', title: 'Wudu', description: '' },
+      ],
+    })
+    const wrapper = mountView(TrackView, { trackSlug: 'track-a' })
+    await flushPromises()
+
+    const covers = wrapper.findAll('.athar-card .h-11')
+    expect(covers[1].element.style.backgroundColor).toBe(rgb(coverColor('track-a', 1)))
+  })
+
+  it('has no back link or breadcrumb, and no progress bar at 0%', async () => {
+    mockCurriculum.getTrack.mockResolvedValue({
+      slug: 'track-a', title: 'Track A', description: '',
+      subjects: [{ id: '1', slug: 'prayer-basics', title: 'Prayer basics', description: '' }],
+    })
+    const wrapper = mountView(TrackView, { trackSlug: 'track-a' })
+    await flushPromises()
+
+    expect(wrapper.find('nav').exists()).toBe(false)
+    expect(wrapper.find('[aria-label="Back to tracks"]').exists()).toBe(false)
+    expect(wrapper.findAll('[role="progressbar"]').length).toBe(0)
+    expect(wrapper.text()).toContain('Prayer basics')
+  })
+
   it('drops a slow response for the previous track when the route changes', async () => {
     const slow = deferred()
     mockCurriculum.getTrack.mockImplementation((slug) => (
@@ -119,13 +157,12 @@ describe('TrackView', () => {
 })
 
 describe('SubjectView', () => {
-  it('links back to the real track slug from the subject payload', async () => {
+  it('has no link back to the track', async () => {
     const wrapper = mountView(SubjectView, { trackSlug: '_', subjectSlug: 'subject-1' })
     await flushPromises()
 
     const links = wrapper.findAllComponents({ name: 'RouterLinkStub' }).map(c => c.props('to'))
-    expect(links).toContainEqual({ name: 'track', params: { trackSlug: 'track-a' } })
-    expect(links.some(to => to?.params?.trackSlug === '_')).toBe(false)
+    expect(links.some(to => to?.name === 'track')).toBe(false)
   })
 
   it('drops a slow response for the previous subject when the route changes', async () => {
@@ -144,5 +181,94 @@ describe('SubjectView', () => {
     await flushPromises()
     expect(wrapper.text()).toContain('Subject Two')
     expect(wrapper.text()).not.toContain('Subject One')
+  })
+})
+
+describe('CurriculumView', () => {
+  const twoTracks = [
+    { id: '1', slug: 'aqeedah-basics', title: 'Aqeedah basics', description: '', category: { slug: 'aqeedah', title: 'Aqeedah' } },
+    { id: '2', slug: 'zakat-101', title: 'Zakat 101', description: '', category: { slug: 'fiqh', title: 'Fiqh' } },
+  ]
+
+  beforeEach(() => {
+    mockCurriculum.getLearnSettings = vi.fn().mockResolvedValue({})
+  })
+
+  it('puts a banner cover in the track colour on each card and no small icon tile', async () => {
+    mockCurriculum.getTracks = vi.fn().mockResolvedValue(twoTracks)
+    const wrapper = mountView(CurriculumView, {})
+    await flushPromises()
+
+    const cards = wrapper.findAll('a.athar-card')
+    expect(cards).toHaveLength(2)
+    expect(cards[1].find('.h-28 > div').element.style.backgroundColor).toBe(rgb(coverColor('zakat-101', 0)))
+    expect(cards[1].find('.bg-brand\\/10').exists()).toBe(false)
+  })
+
+  it('shows no progress at 0% and one progress bar with a percent label once a track is started', async () => {
+    mockCurriculum.getTracks = vi.fn().mockResolvedValue(twoTracks)
+    mockProgressApi.getTracksProgress = vi.fn().mockResolvedValue({ 'aqeedah-basics': 40 })
+    const wrapper = mountView(CurriculumView, {})
+    await flushPromises()
+
+    expect(wrapper.findAll('[role="progressbar"]').length).toBe(1)
+    expect(wrapper.text()).toContain('40%')
+    expect(wrapper.text()).not.toContain('Not started')
+    expect(wrapper.find('nav').exists()).toBe(false)
+  })
+
+  it('keeps sort off the toolbar and behind one Filters control with an active count', async () => {
+    mockCurriculum.getTracks = vi.fn().mockResolvedValue(twoTracks)
+    const wrapper = mountView(CurriculumView, {})
+    await flushPromises()
+
+    expect(wrapper.find('select[aria-label="Sort tracks"]').exists()).toBe(false)
+    expect(wrapper.find('[aria-label="Card view"]').exists()).toBe(false)
+
+    const button = wrapper.findAll('button').find(b => b.text().includes('Filters'))
+    await button.trigger('click')
+    expect(button.attributes('aria-expanded')).toBe('true')
+    expect(wrapper.find('#learn-sort').exists()).toBe(true)
+
+    await wrapper.find('#learn-enrolment').setValue('enrolled')
+    expect(button.text()).toContain('1')
+  })
+
+  it('closes the Filters panel on Escape and returns focus to the button', async () => {
+    mockCurriculum.getTracks = vi.fn().mockResolvedValue(twoTracks)
+    const wrapper = mountView(CurriculumView, {})
+    await flushPromises()
+
+    const button = wrapper.findAll('button').find(b => b.text().includes('Filters'))
+    await button.trigger('click')
+    await wrapper.find('#learn-filters').trigger('keydown', { key: 'Escape' })
+
+    expect(wrapper.find('#learn-filters').exists()).toBe(false)
+    expect(button.attributes('aria-expanded')).toBe('false')
+  })
+
+  it('hides category tabs when there is only one category', async () => {
+    mockCurriculum.getTracks = vi.fn().mockResolvedValue([twoTracks[0]])
+    const wrapper = mountView(CurriculumView, {})
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('All Tracks')
+  })
+
+  it('shows category tabs when there are two or more categories', async () => {
+    mockCurriculum.getTracks = vi.fn().mockResolvedValue(twoTracks)
+    const wrapper = mountView(CurriculumView, {})
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('All Tracks')
+    expect(wrapper.text()).toContain('Fiqh')
+  })
+})
+
+describe('curriculum icons', () => {
+  it('maps tracks and subjects to a PrimeIcon by keyword with a fallback', () => {
+    expect(iconForCurriculum('prayer-basics', 'Prayer basics')).toBe('pi-clock')
+    expect(iconForCurriculum('x', 'زكاة')).toBe('pi-wallet')
+    expect(iconForCurriculum('unknown', 'Something else')).toBe('pi-book')
   })
 })

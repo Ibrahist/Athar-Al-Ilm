@@ -1,10 +1,7 @@
 <template>
   <!-- Pattern: Settings / Configuration -->
-  <div class="px-6 py-8 max-w-2xl mx-auto">
-    <div class="mb-8">
-      <h1 class="text-2xl font-semibold text-gray-900">Email Settings</h1>
-      <p class="text-gray-400 text-sm mt-0.5">SMTP credentials used to send campaigns. Stored securely; the password is never shown again.</p>
-    </div>
+  <PageShell class="space-y-8" width="reading">
+    <AdminPageHeader title="Email Settings" description="SMTP credentials used to send campaigns. The password is never shown again." />
 
     <div v-if="error" class="bg-red-50 border border-red-200 text-red-700 px-5 py-4 rounded-xl text-sm mb-6">{{ error }}</div>
 
@@ -23,31 +20,31 @@
         </span>
       </div>
 
-      <div class="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm space-y-4">
+      <div class="athar-card space-y-3">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div class="sm:col-span-2">
             <label class="block text-sm font-medium text-gray-700 mb-1.5">SMTP host</label>
             <input v-model="form.host" type="text" placeholder="smtp.your-provider.com"
-              class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40" />
+              class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11" />
           </div>
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1.5">Port</label>
             <input v-model.number="form.port" type="number"
-              class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40" />
+              class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11" />
           </div>
         </div>
 
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-1.5">Username</label>
           <input v-model="form.username" type="text" autocomplete="off" placeholder="SMTP username / API key id"
-            class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40" />
+            class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11" />
         </div>
 
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-1.5">Password</label>
           <input v-model="passwordInput" type="password" autocomplete="new-password"
             :placeholder="form.has_password ? `Saved (${form.password_hint}) — leave blank to keep` : 'SMTP password / API key'"
-            class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40" />
+            class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11" />
           <button v-if="form.has_password" type="button" @click="clearPassword = !clearPassword"
             class="mt-1.5 text-xs" :class="clearPassword ? 'text-red-600 font-medium' : 'text-gray-400 hover:text-gray-600'">
             {{ clearPassword ? 'Will remove the saved password on save' : 'Remove saved password' }}
@@ -58,7 +55,7 @@
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1.5">From address</label>
             <input v-model="form.from_email" type="text" placeholder="Athar Al 'Ilm <no-reply@atharulilm.or.tz>"
-              class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40" />
+              class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11" />
           </div>
           <div class="flex items-end gap-4 pb-1">
             <label class="inline-flex items-center gap-2 text-sm text-gray-700">
@@ -75,16 +72,18 @@
         <div class="flex items-center justify-end gap-3 pt-2 border-t border-gray-100">
           <span v-if="saved" class="text-sm text-emerald-600 font-medium">Saved ✓</span>
           <button :disabled="saving" @click="save"
-            class="bg-[#0B3D2E] hover:bg-[#1a3ba8] disabled:opacity-60 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors">
+            class="bg-[#0B3D2E] hover:bg-brand-dark disabled:opacity-60 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors min-h-11">
             {{ saving ? 'Saving…' : 'Save settings' }}
           </button>
         </div>
       </div>
     </template>
-  </div>
+  </PageShell>
 </template>
 
 <script setup>
+import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
+import PageShell from '@/components/common/PageShell.vue'
 import { ref, reactive, onMounted } from 'vue'
 import { adminApi } from '@/api/admin'
 

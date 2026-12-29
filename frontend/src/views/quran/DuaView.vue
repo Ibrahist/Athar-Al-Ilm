@@ -1,37 +1,21 @@
 <template>
   <!-- Pattern: List / Index -->
-  <div class="min-h-screen bg-white overflow-x-hidden">
-    <div class="max-w-3xl mx-auto px-4 sm:px-6 pt-8 pb-6 sm:pt-12">
-      <nav class="flex flex-wrap items-center gap-2 text-xs font-semibold text-gray-400 mb-4">
-        <RouterLink to="/quran" class="text-brand hover:underline">{{ t('quran.title') }}</RouterLink>
-        <span aria-hidden="true">/</span>
-        <span class="text-gray-600">{{ t('quran.dua.title') }}</span>
-      </nav>
+  <PageShell width="reading" class="overflow-x-hidden">
+    <PageHeader :title="t('quran.dua.title')" :description="t('quran.dua.subtitle')" />
 
-      <p class="text-xs font-semibold uppercase tracking-widest text-brand mb-3 flex items-center gap-2">
-        <span class="w-4 h-px bg-brand inline-block"></span>
-        {{ t('quran.dua.eyebrow') }}
-      </p>
-      <h1 class="text-3xl sm:text-4xl font-semibold text-gray-900 tracking-tight mb-3">
-        {{ t('quran.dua.title') }}
-      </h1>
-      <p class="text-gray-500 text-base max-w-xl mb-6">
-        {{ t('quran.dua.subtitle') }}
-      </p>
-
+    <div class="space-y-8">
       <!-- Hisn Al-Muslim (IslamHouse) — primary full collection -->
       <a
         :href="hisnHref"
-        class="block rounded-2xl border border-brand/20 bg-[#0B3D2E]/[0.04] p-5 sm:p-6 mb-8
-               hover:border-brand/40 transition-colors focus:outline-none focus:ring-2 focus:ring-brand/30"
+        class="athar-card block transition-colors hover:border-brand/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
       >
-        <p class="text-xs font-semibold uppercase tracking-widest text-brand mb-2">
+        <p class="text-xs font-semibold uppercase tracking-wider text-brand mb-2">
           {{ t('quran.dua.hisnBadge') }}
         </p>
-        <h2 class="text-xl font-semibold text-gray-900 mb-1">{{ t('quran.dua.hisnTitle') }}</h2>
-        <p class="text-sm text-gray-500 mb-3">{{ t('quran.dua.hisnAuthor') }}</p>
-        <p class="text-sm text-gray-600 leading-relaxed mb-4">{{ t('quran.dua.hisnDesc') }}</p>
-        <span class="inline-flex items-center gap-2 text-sm font-semibold text-brand">
+        <h2 class="text-lg font-semibold text-gray-900">{{ t('quran.dua.hisnTitle') }}</h2>
+        <p class="mt-1 text-sm text-gray-500">{{ t('quran.dua.hisnAuthor') }}</p>
+        <p class="mt-3 text-sm text-gray-600 leading-relaxed">{{ t('quran.dua.hisnDesc') }}</p>
+        <span class="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-brand">
           {{ t('quran.dua.openHisn') }}
           <svg class="w-4 h-4 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M5 12h14M13 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" />
@@ -39,20 +23,21 @@
         </span>
       </a>
 
-      <h2 class="text-lg font-semibold text-gray-900 mb-2">{{ t('quran.dua.fromQuran') }}</h2>
-      <p class="text-xs text-gray-400 mb-4">{{ t('quran.dua.fromQuranNote') }}</p>
+      <section>
+        <h2 class="text-lg font-semibold text-gray-900 mb-1">{{ t('quran.dua.fromQuran') }}</h2>
+        <p class="text-xs text-gray-500 mb-3">{{ t('quran.dua.fromQuranNote') }}</p>
 
-      <div v-if="loading" class="space-y-3">
-        <div v-for="n in 4" :key="n" class="h-28 rounded-2xl bg-gray-100 animate-pulse" />
-      </div>
-      <div v-else-if="error" class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm">
-        {{ error }}
-      </div>
-      <ul v-else class="space-y-4 pb-16">
+        <div v-if="loading" class="space-y-4">
+          <div v-for="n in 4" :key="n" class="h-28 rounded-2xl bg-gray-100 animate-pulse" />
+        </div>
+        <div v-else-if="error" class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm">
+          {{ error }}
+        </div>
+        <ul v-else class="space-y-4">
         <li
           v-for="item in resolved"
           :key="item.id"
-          class="rounded-2xl border border-gray-100 bg-white p-5 shadow-[0_8px_24px_-18px_rgba(0,0,0,0.35)]"
+          class="athar-card"
         >
           <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
             <div>
@@ -96,9 +81,10 @@
             {{ item.lines.map(l => l.translation).join(' ') }}
           </p>
         </li>
-      </ul>
+        </ul>
+      </section>
     </div>
-  </div>
+  </PageShell>
 </template>
 
 <script setup>
@@ -106,6 +92,8 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useSeo, SEO_ORIGIN } from '@/composables/useSeo'
 import { RouterLink } from 'vue-router'
+import PageShell from '@/components/common/PageShell.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
 import { quranApi, QURAN_EDITIONS } from '@/api/quran'
 import duaCatalog from '@/data/quran-duas.json'
 

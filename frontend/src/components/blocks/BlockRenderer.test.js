@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
+import { createPinia, setActivePinia } from 'pinia'
 import en from '@/i18n/en.json'
 import BlockRenderer from './BlockRenderer.vue'
 
@@ -100,5 +101,66 @@ describe('BlockRenderer quiz', () => {
     expect(wrapper.find('[role="status"]').text()).toContain('Log in to check your answer.')
     await wrapper.findAll('button')[0].trigger('click')
     expect(wrapper.emitted('quiz-answer')).toBeUndefined()
+  })
+})
+
+const AUDIO_BLOCK = {
+  order: 2,
+  type: 'audio',
+  body: { url: 'https://cdn.example.test/one.mp3', speaker: 'Sheikh Abu Hashim', caption: 'Lecture one' },
+}
+
+function placeholderBlock(text) {
+  return { order: 1, type: 'text', body: { text } }
+}
+
+function mountBlocks(blocks, lessonTitle = 'Swala') {
+  return mount(BlockRenderer, {
+    props: { blocks, lessonTitle },
+    global: {
+      plugins: [
+        createPinia(),
+        createI18n({ legacy: false, locale: 'en', messages: { en } }),
+      ],
+    },
+  })
+}
+
+describe('BlockRenderer speaker line', () => {
+  beforeEach(() => setActivePinia(createPinia()))
+
+  it('hides the importer placeholder for this title and speaker, and keeps the audio', () => {
+    const wrapper = mountBlocks([
+      placeholderBlock('Sikiliza somo la Swala. Mhutubu: Sheikh Abu Hashim.'),
+      AUDIO_BLOCK,
+    ])
+
+    expect(wrapper.text()).not.toContain('Sikiliza somo la')
+    expect(wrapper.text()).toContain('Lecture one')
+    expect(wrapper.text()).toContain('Sheikh Abu Hashim')
+  })
+
+  it.each([
+    ['a different lesson title', 'Sikiliza somo la Saumu. Mhutubu: Sheikh Abu Hashim.'],
+    ['an extra sentence', 'Sikiliza somo la Swala. Mhutubu: Sheikh Abu Hashim. Karibu sana.'],
+    ['a different speaker', 'Sikiliza somo la Swala. Mhutubu: Sheikh Other.'],
+    ['a missing full stop', 'Sikiliza somo la Swala. Mhutubu: Sheikh Abu Hashim'],
+  ])('keeps a near-miss placeholder with %s', (_, text) => {
+    const wrapper = mountBlocks([placeholderBlock(text), AUDIO_BLOCK])
+
+    expect(wrapper.text()).toContain(text)
+  })
+
+  it('hides the placeholder on an anonymous lesson with no audio block, since the line names the speaker', () => {
+    const wrapper = mountBlocks([placeholderBlock('Sikiliza somo la Swala. Mhutubu: Sheikh Abu Hashim.')])
+
+    expect(wrapper.text()).not.toContain('Sikiliza somo la')
+  })
+
+  it('keeps a near-miss placeholder with an extra sentence when there is no audio block', () => {
+    const text = 'Sikiliza somo la Swala. Mhutubu: Sheikh Abu Hashim. Karibu sana.'
+    const wrapper = mountBlocks([placeholderBlock(text)])
+
+    expect(wrapper.text()).toContain(text)
   })
 })

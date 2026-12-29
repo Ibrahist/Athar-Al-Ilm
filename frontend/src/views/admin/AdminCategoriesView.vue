@@ -1,20 +1,17 @@
 <template>
   <!-- Pattern: List / Index -->
-  <div class="px-6 py-8 max-w-3xl mx-auto">
+  <PageShell class="space-y-8" width="reading">
 
     <!-- ── LIST MODE ─────────────────────────────────────────────── -->
     <template v-if="!editing">
-      <div class="flex items-start justify-between mb-8 gap-4">
-        <div>
-          <h1 class="text-2xl font-semibold text-gray-900">Categories</h1>
-          <p class="text-gray-400 text-sm mt-0.5">Group tracks into categories, each with its own levels (e.g. Beginner/Intermediate/Advanced).</p>
-        </div>
-        <button @click="startNew"
-          class="inline-flex items-center gap-2 bg-[#0B3D2E] hover:bg-[#1a3ba8] text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors shrink-0">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-          New category
-        </button>
-      </div>
+      <AdminPageHeader title="Categories" description="Group tracks into categories, each with its own levels (e.g. Beginner/Intermediate/Advanced).">
+        <template #actions>
+          <button type="button" class="athar-btn-primary" @click="startNew">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            New category
+          </button>
+        </template>
+      </AdminPageHeader>
 
       <!-- Learn page banner (powers the public /learn page hero) -->
       <details v-if="features.isEnabled('learn_page_media')" class="bg-white border border-gray-200 rounded-2xl shadow-sm mb-8" open>
@@ -72,13 +69,13 @@
               <label class="block text-xs font-medium text-gray-600 mb-1.5">Title</label>
               <input v-model="bannerForm.banner_title" type="text" maxlength="200"
                 placeholder="Defaults to &quot;Learning Tracks&quot;"
-                class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40" />
+                class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11" />
             </div>
             <div>
               <label class="block text-xs font-medium text-gray-600 mb-1.5">Subtitle</label>
               <input v-model="bannerForm.banner_subtitle" type="text" maxlength="300"
                 placeholder="Defaults to the standard subtitle"
-                class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40" />
+                class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11" />
             </div>
           </div>
 
@@ -90,7 +87,7 @@
                 <input v-model="bannerForm.banner_text_color" type="color"
                   class="w-10 h-10 rounded-lg border border-gray-200 cursor-pointer p-0.5 shrink-0" />
                 <input v-model="bannerForm.banner_text_color" type="text" maxlength="20"
-                  class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40" />
+                  class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11" />
               </div>
             </div>
             <div>
@@ -109,7 +106,7 @@
 
           <div class="mt-4 flex flex-wrap items-center gap-3">
             <button @click="saveBannerSettings" :disabled="bannerSaving"
-              class="bg-[#0B3D2E] hover:bg-[#1a3ba8] disabled:opacity-60 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors">
+              class="bg-[#0B3D2E] hover:bg-brand-dark disabled:opacity-60 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors min-h-11">
               {{ bannerSaving ? 'Saving…' : 'Save banner' }}
             </button>
             <span v-if="bannerError" class="text-xs text-red-600">{{ bannerError }}</span>
@@ -151,28 +148,24 @@
 
     <!-- ── EDIT MODE ─────────────────────────────────────────────── -->
     <template v-else>
-      <div class="sticky top-0 z-10 bg-gray-50/95 backdrop-blur -mx-6 px-6 py-3 flex items-center justify-between mb-6 border-b border-gray-200">
-        <button @click="editing = null" class="text-sm text-gray-500 hover:text-gray-800 inline-flex items-center gap-1.5">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-          Back
-        </button>
-        <div class="flex items-center gap-3">
-          <span v-if="saved" class="text-sm text-emerald-600 font-medium">Saved ✓</span>
+      <AdminPageHeader :title="form.id ? 'Edit category' : 'New category'">
+        <template #actions>
+          <span v-if="saved" class="text-sm font-medium text-emerald-600">Saved ✓</span>
           <span v-if="formError" class="text-sm text-red-600">{{ formError }}</span>
-          <button v-if="form.id" @click="deleteTarget = { id: form.id, title: form.title }"
-            class="text-sm text-red-500 hover:text-red-600 px-3 py-2 transition-colors">Delete</button>
-          <button :disabled="saving" @click="save"
-            class="bg-[#0B3D2E] hover:bg-[#1a3ba8] disabled:opacity-60 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors">
+          <button v-if="form.id" type="button" @click="deleteTarget = { id: form.id, title: form.title }"
+            class="min-h-11 px-3 text-sm font-semibold text-red-600 hover:text-red-700 transition-colors">Delete</button>
+          <button type="button" class="min-h-11 px-2 text-sm font-semibold text-gray-600 hover:text-gray-900 transition-colors" @click="editing = null">Cancel</button>
+          <button :disabled="saving" @click="save" class="athar-btn-primary">
             {{ saving ? 'Saving…' : (form.id ? 'Save' : 'Create') }}
           </button>
-        </div>
-      </div>
+        </template>
+      </AdminPageHeader>
 
-      <div class="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm space-y-5">
+      <div class="athar-card space-y-3">
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-1.5">Title <span class="text-red-500">*</span></label>
           <input v-model="form.title" type="text" placeholder="e.g. Quran Studies"
-            class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40" />
+            class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11" />
         </div>
 
         <div v-if="features.isEnabled('learn_page_media')">
@@ -192,13 +185,13 @@
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-1.5">Display order</label>
           <input v-model.number="form.order" type="number" min="0"
-            class="w-32 border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40" />
+            class="w-32 border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11" />
         </div>
 
         <div>
           <div class="flex items-center justify-between mb-1.5">
             <label class="block text-sm font-medium text-gray-700">Levels</label>
-            <button type="button" @click="addLevel" class="text-xs font-semibold text-[#0B3D2E] hover:text-[#1a3ba8]">+ Add level</button>
+            <button type="button" @click="addLevel" class="text-xs font-semibold text-[#0B3D2E] hover:text-[#1f6b52]">+ Add level</button>
           </div>
           <p class="text-xs text-gray-400 mb-2">e.g. Beginner, Intermediate, Advanced — assigned to tracks from the track editor.</p>
 
@@ -207,7 +200,7 @@
           </div>
           <div v-for="(lvl, i) in form.levels" :key="i" class="flex items-center gap-2 mb-2">
             <input v-model="lvl.name" type="text" placeholder="Level name"
-              class="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40" />
+              class="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11" />
             <button type="button" @click="form.levels.splice(i, 1)"
               class="w-9 h-9 shrink-0 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 flex items-center justify-center transition-colors">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -223,18 +216,20 @@
         <h3 class="font-semibold text-gray-900 mb-1">Delete category?</h3>
         <p class="text-sm text-gray-500 mb-5"><strong>{{ deleteTarget.title }}</strong> will be removed. Tracks still assigned to it will block the delete.</p>
         <div class="flex gap-3">
-          <button @click="deleteTarget = null" class="flex-1 px-4 py-2.5 text-sm text-gray-600 border border-gray-200 rounded-xl hover:text-gray-900 transition-colors">Cancel</button>
-          <button :disabled="deleting" @click="doDelete" class="flex-1 px-4 py-2.5 bg-red-500 hover:bg-red-600 disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors">
+          <button @click="deleteTarget = null" class="flex-1 px-4 py-2.5 text-sm text-gray-600 border border-gray-200 rounded-xl hover:text-gray-900 transition-colors min-h-11">Cancel</button>
+          <button :disabled="deleting" @click="doDelete" class="flex-1 px-4 py-2.5 bg-red-500 hover:bg-red-600 disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors min-h-11">
             {{ deleting ? 'Deleting…' : 'Delete' }}
           </button>
         </div>
       </div>
     </div>
 
-  </div>
+  </PageShell>
 </template>
 
 <script setup>
+import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
+import PageShell from '@/components/common/PageShell.vue'
 import { ref, reactive, onMounted } from 'vue'
 import { adminApi } from '@/api/admin'
 import { useFeaturesStore } from '@/stores/features'

@@ -189,6 +189,17 @@ test("quran passthrough keeps envelope and short public cache", async (t) => {
   assert.equal(stub.calls.at(-1).url, "/quranenc/api/v1/translations/list");
 });
 
+test("hadeeth search with no match (204) is an empty list, not an error", async (t) => {
+  const { stub, gw } = await setup(t);
+  stub.route("/hadeeth", (req, res) => {
+    res.writeHead(204);
+    res.end();
+  });
+  const r = await getJson(gw, "/v1/hadeeth/hadeeths/search/?language=en&phrase=zzz");
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body.data, []);
+});
+
 test("upstream 4xx JSON is relayed with no-store", async (t) => {
   const { stub, gw } = await setup(t);
   stub.route("/quranenc", sendJson({ error: "nope" }, 404));

@@ -7,10 +7,6 @@
     <!-- Minimal top bar -->
     <header class="launch__bar">
       <BrandLockup class="launch__brand" invert-mark wordmark-class="text-white" />
-      <RouterLink to="/" class="launch__back">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-        Back to site
-      </RouterLink>
     </header>
 
     <main class="launch__main">
@@ -260,14 +256,6 @@ async function submit() {
   display: flex; align-items: center; justify-content: space-between;
   padding: 1.25rem clamp(1.25rem, 4vw, 2.5rem);
 }
-.launch__back {
-  display: inline-flex; align-items: center; gap: 0.45rem;
-  font-size: 0.85rem; font-weight: 600; color: rgba(255,255,255,0.55); text-decoration: none;
-  transition: color 0.2s;
-}
-.launch__back:hover { color: #fff; }
-.launch__back svg { width: 1rem; height: 1rem; }
-
 .launch__main {
   position: relative; z-index: 1;
   display: grid; grid-template-columns: 1.05fr 0.95fr; gap: clamp(2rem, 5vw, 4rem);
@@ -327,7 +315,7 @@ async function submit() {
   width: 100%; padding: 0.7rem 0.9rem; font-size: 1rem; color: #111827;
   border: 1px solid #e5e7eb; border-radius: 0.7rem; transition: border-color 0.15s, box-shadow 0.15s;
 }
-.launch__fields input:focus { outline: none; border-color: #0B3D2E; box-shadow: 0 0 0 3px rgba(35,78,204,0.15); }
+.launch__fields input:focus { outline: none; border-color: #0B3D2E; box-shadow: 0 0 0 3px rgba(31,107,82,0.15); }
 .launch__fields input.bad { border-color: #f87171; }
 .launch__err { color: #dc2626; font-size: 0.78rem; margin-top: 0.3rem; }
 .launch__error-banner { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-size: 0.85rem; padding: 0.7rem 0.9rem; border-radius: 0.6rem; }
@@ -335,7 +323,7 @@ async function submit() {
   width: 100%; padding: 0.85rem 1rem; font-size: 1rem; font-weight: 600; color: #fff;
   background: #0B3D2E; border: none; border-radius: 0.8rem; cursor: pointer; transition: background 0.2s, transform 0.15s;
 }
-.launch__submit:hover:not(:disabled) { background: #1a3ba8; transform: translateY(-1px); }
+.launch__submit:hover:not(:disabled) { background: #1f6b52; transform: translateY(-1px); }
 .launch__submit:disabled { opacity: 0.6; cursor: default; }
 .launch__fineprint { text-align: center; font-size: 0.75rem; color: #9ca3af; margin-top: 0.25rem; }
 

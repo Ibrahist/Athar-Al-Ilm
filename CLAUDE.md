@@ -19,6 +19,11 @@ Athar Al 'Ilm is a **Tadabbur MIT fork** + Salafi content gateway. Canonical rem
 | `frontend/` | Vue learner + admin |
 | `frontend/src/components/common/EmptyState.vue` | Shared empty / filtered-zero |
 | `frontend/src/composables/useFieldErrors.js` | Blur-first form errors |
+| `docs/UI_RULES.md` | Binding layout, spacing, back-button, cover and Hadith/Quran card rules |
+| `frontend/src/components/common/PageShell.vue` / `PageHeader.vue` | Shared page container + header (no `backTo`) |
+| `frontend/src/components/common/BrandCover.vue` | Only generated cover (courses, subjects, topics, fallbacks) |
+| `frontend/src/views/hadith/` | Topic/Book panes (`HadithTopicPane`, `HadithBookPane`), `HadithCard`, `HadithPager`, `citations.js` |
+| `frontend/src/views/quran/MushafPage.vue` | Mushaf book-page mode (`/pages/{n}` via gateway) |
 | `backend/` | Django API / curriculum |
 | `deploy/contabo/deploy-tadabbur.sh` | Prod app deploy |
 | `docker-compose.dev.yml` | Local stack |
@@ -30,6 +35,8 @@ Athar Al 'Ilm is a **Tadabbur MIT fork** + Salafi content gateway. Canonical rem
 - Reintroduce LearnHouse images/compose on Contabo.
 - Force-push rewritten `main` without explicit user ask.
 - Treat LLM output as religious source of truth (**C-SRC**).
+- Add back buttons or breadcrumbs on learner/admin screens, or re-add `PageHeader` `backTo` props.
+- Commit without running `npm test -- --run`, `apps/athar-gateway` `npm run check`, and `npm run build` (`SSG_ORIGIN=http://127.0.0.1:9 SSG_ALLOW_FALLBACK=1` locally; never omit `SSG_ORIGIN`).
 
 ## UI/UX skills
 

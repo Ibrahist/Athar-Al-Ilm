@@ -1,14 +1,8 @@
 <template>
   <!-- Pattern: List / Index -->
-  <div class="px-6 py-8 max-w-6xl mx-auto">
+  <PageShell class="space-y-8" width="list">
 
-    <!-- Header -->
-    <div class="flex items-start justify-between mb-8">
-      <div>
-        <h1 class="text-2xl font-semibold text-gray-900">Users</h1>
-        <p class="text-gray-400 text-sm mt-0.5">Manage accounts, roles and access.</p>
-      </div>
-    </div>
+    <AdminPageHeader title="Users" description="Manage accounts, roles and access." />
 
     <!-- Action error banner -->
     <div v-if="actionError" class="bg-red-50 border border-red-200 text-red-700 px-5 py-3 rounded-xl text-sm mb-6 flex items-start justify-between gap-3">
@@ -31,19 +25,19 @@
           v-model="searchQuery"
           type="search"
           placeholder="Search by name, email or username…"
-          class="w-full border border-gray-200 rounded-xl pl-9 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40"
+          class="w-full border border-gray-200 rounded-xl pl-9 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11"
         />
       </div>
-      <select v-model="roleFilter" class="border border-gray-200 rounded-xl px-3 py-2.5 text-sm bg-white cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40">
+      <select v-model="roleFilter" class="border border-gray-200 rounded-xl px-3 py-2.5 text-sm bg-white cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11">
         <option value="">All roles</option>
         <option v-for="r in roleOptions" :key="r.name" :value="r.name">{{ r.label }}</option>
       </select>
-      <select v-model="statusFilter" class="border border-gray-200 rounded-xl px-3 py-2.5 text-sm bg-white cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40">
+      <select v-model="statusFilter" class="border border-gray-200 rounded-xl px-3 py-2.5 text-sm bg-white cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11">
         <option value="all">All status</option>
         <option value="active">Active</option>
         <option value="inactive">Deactivated</option>
       </select>
-      <select v-model="sortBy" class="border border-gray-200 rounded-xl px-3 py-2.5 text-sm bg-white cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40">
+      <select v-model="sortBy" class="border border-gray-200 rounded-xl px-3 py-2.5 text-sm bg-white cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11">
         <option value="newest">Newest first</option>
         <option value="name">Name A–Z</option>
         <option value="lessons">Most lessons</option>
@@ -142,10 +136,10 @@
     <!-- Pagination -->
     <div v-if="!loading && totalPages > 1" class="flex items-center justify-center gap-1.5 mt-6">
       <button @click="goToPage(currentPage - 1)" :disabled="currentPage === 1"
-        class="px-3 py-2 text-sm rounded-lg border border-gray-200 text-gray-600 hover:border-[#0B3D2E]/40 hover:text-[#0B3D2E] disabled:opacity-40 disabled:cursor-not-allowed transition-colors">Prev</button>
+        class="px-3 py-2 text-sm rounded-lg border border-gray-200 text-gray-600 hover:border-[#0B3D2E]/40 hover:text-[#0B3D2E] disabled:opacity-40 disabled:cursor-not-allowed transition-colors min-h-11">Prev</button>
       <span class="text-sm text-gray-500 px-2">Page {{ currentPage }} / {{ totalPages }}</span>
       <button @click="goToPage(currentPage + 1)" :disabled="currentPage === totalPages"
-        class="px-3 py-2 text-sm rounded-lg border border-gray-200 text-gray-600 hover:border-[#0B3D2E]/40 hover:text-[#0B3D2E] disabled:opacity-40 disabled:cursor-not-allowed transition-colors">Next</button>
+        class="px-3 py-2 text-sm rounded-lg border border-gray-200 text-gray-600 hover:border-[#0B3D2E]/40 hover:text-[#0B3D2E] disabled:opacity-40 disabled:cursor-not-allowed transition-colors min-h-11">Next</button>
     </div>
 
     <!-- Reset password modal -->
@@ -154,11 +148,11 @@
         <h3 class="font-semibold text-gray-900 mb-1">Reset password</h3>
         <p class="text-sm text-gray-500 mb-4">Set a new password for <strong>{{ passwordTarget.email }}</strong>.</p>
         <input v-model="newPassword" type="text" placeholder="New password (min 8 chars)"
-          class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40" />
+          class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11" />
         <div class="flex gap-3">
-          <button @click="passwordTarget = null; newPassword = ''" class="flex-1 px-4 py-2.5 text-sm text-gray-600 border border-gray-200 rounded-xl hover:text-gray-900 transition-colors">Cancel</button>
+          <button @click="passwordTarget = null; newPassword = ''" class="flex-1 px-4 py-2.5 text-sm text-gray-600 border border-gray-200 rounded-xl hover:text-gray-900 transition-colors min-h-11">Cancel</button>
           <button :disabled="newPassword.length < 8 || saving" @click="doResetPassword"
-            class="flex-1 px-4 py-2.5 bg-[#0B3D2E] hover:bg-[#1a3ba8] disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors">
+            class="flex-1 px-4 py-2.5 bg-[#0B3D2E] hover:bg-brand-dark disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors min-h-11">
             {{ saving ? 'Saving…' : 'Set password' }}
           </button>
         </div>
@@ -171,18 +165,20 @@
         <h3 class="font-semibold text-gray-900 mb-1">Delete user?</h3>
         <p class="text-sm text-gray-500 mb-5"><strong>{{ deleteTarget.email }}</strong> will be permanently removed. This cannot be undone.</p>
         <div class="flex gap-3">
-          <button @click="deleteTarget = null" class="flex-1 px-4 py-2.5 text-sm text-gray-600 border border-gray-200 rounded-xl hover:text-gray-900 transition-colors">Cancel</button>
-          <button :disabled="saving" @click="doDelete" class="flex-1 px-4 py-2.5 bg-red-500 hover:bg-red-600 disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors">
+          <button @click="deleteTarget = null" class="flex-1 px-4 py-2.5 text-sm text-gray-600 border border-gray-200 rounded-xl hover:text-gray-900 transition-colors min-h-11">Cancel</button>
+          <button :disabled="saving" @click="doDelete" class="flex-1 px-4 py-2.5 bg-red-500 hover:bg-red-600 disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors min-h-11">
             {{ saving ? 'Deleting…' : 'Delete' }}
           </button>
         </div>
       </div>
     </div>
 
-  </div>
+  </PageShell>
 </template>
 
 <script setup>
+import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
+import PageShell from '@/components/common/PageShell.vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import { adminApi } from '@/api/admin'
 import { formatDate } from '@/utils/datetime'

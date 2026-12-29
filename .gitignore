@@ -111,6 +111,7 @@ yarn-error.log*
 .mcp.json
 # Tadabbur ignores local docs dumps; keep Athar contracts tracked
 docs/*
+!docs/UI_RULES.md
 !docs/ENGINEERING_CONTRACTS.md
 !docs/SOURCES_SALAFI.md
 !docs/AUDIO_LESSON_PIPELINE.md

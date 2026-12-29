@@ -26,9 +26,9 @@ export default {
         },
         brand: {
           DEFAULT: '#0B3D2E',
-          dark:    '#1a3ba8',
-          light:   '#3d65e8',
-          muted:   '#e8edfb',
+          dark:    '#07291f',
+          light:   '#3f9c7a',
+          muted:   '#e7efec',
         },
       },
     },

@@ -1,139 +1,130 @@
 <template>
-  <!-- Pattern: List / Index -->
-  <div class="max-w-4xl mx-auto px-4 py-6 sm:py-12">
-
-    <!-- Breadcrumb -->
-    <nav class="text-sm text-gray-500 mb-8 flex items-center gap-2 flex-wrap">
-      <RouterLink to="/learn" class="hover:text-emerald-700 transition-colors">{{ t('nav.learn') }}</RouterLink>
-      <span>/</span>
-      <RouterLink
-        v-if="subject"
-        :to="{ name: 'track', params: { trackSlug: subject.track_slug || $route.params.trackSlug } }"
-        class="hover:text-emerald-700 transition-colors"
-      >
-        {{ subject.track_title }}
-      </RouterLink>
-      <span>/</span>
-      <span class="text-gray-600">{{ subject?.title || '…' }}</span>
-    </nav>
+  <!-- Pattern: Detail / Record (one subject, its lesson list) -->
+  <PageShell width="detail">
 
     <!-- Loading -->
-    <div v-if="loading">
-      <div class="bg-gray-100 rounded-2xl h-20 w-2/3 mb-10 animate-pulse" />
-      <div class="space-y-3">
-        <div v-for="n in 4" :key="n" class="bg-gray-100 rounded-xl h-16 animate-pulse" />
+    <div v-if="loading" aria-hidden="true">
+      <div class="mb-3 h-8 w-2/3 animate-pulse rounded-lg bg-gray-100" />
+      <div class="mb-8 h-4 w-1/2 animate-pulse rounded bg-gray-100" />
+      <div class="athar-card divide-y divide-gray-100 overflow-hidden p-0">
+        <div v-for="n in 4" :key="n" class="h-16 animate-pulse bg-gray-50" />
       </div>
     </div>
 
     <!-- Error -->
-    <div v-else-if="error" class="bg-red-50 border border-red-200 text-red-700 px-6 py-4 rounded-xl text-sm">
+    <div v-else-if="error" class="rounded-xl border border-red-200 bg-red-50 px-6 py-4 text-sm text-red-700">
       {{ error }}
     </div>
 
     <template v-else-if="subject">
-      <!-- Subject header -->
-      <div class="mb-8">
-        <h1 class="text-2xl sm:text-3xl font-semibold text-gray-900 mb-2">{{ subject.title }}</h1>
-        <p class="text-gray-500">{{ subject.description }}</p>
-      </div>
+      <PageHeader :title="subject.title" :description="subject.description">
+        <template v-if="speaker" #meta>
+          <p class="mt-1 text-sm font-medium text-gray-700">{{ speaker }}</p>
+        </template>
+        <template #actions>
+          <template v-if="totalLessons > 0">
+            <RouterLink
+              v-if="audioAccess === 'login'"
+              :to="loginTo"
+              class="athar-btn-primary"
+            >
+              <i class="pi pi-sign-in" aria-hidden="true" />
+              {{ t('subject.signInToListen') }}
+            </RouterLink>
+            <button
+              v-else-if="audioAccess !== 'ok'"
+              type="button"
+              class="athar-btn-primary"
+              :disabled="enrolling"
+              @click="enroll"
+            >
+              <i class="pi pi-user-plus" aria-hidden="true" />
+              {{ enrolling ? t('subject.enrolling') : t('subject.enrollToListen') }}
+            </button>
+            <button
+              v-else-if="audioQueue.length"
+              type="button"
+              class="athar-btn-primary"
+              @click="hasProgress ? resume() : playAll()"
+            >
+              <i :class="hasProgress ? 'pi pi-history' : 'pi pi-play'" aria-hidden="true" />
+              {{ hasProgress ? t('subject.resume') : t('subject.playAll') }}
+            </button>
+          </template>
+        </template>
+      </PageHeader>
 
-      <!-- Progress bar (logged-in users only) -->
-      <div v-if="auth.isLoggedIn && totalLessons > 0" class="mb-8 bg-white border border-gray-100 rounded-2xl p-5 shadow-sm">
-        <div class="flex items-center justify-between mb-2.5">
-          <span class="text-sm font-medium text-gray-700">{{ t('subject.progressLabel') }}</span>
-          <span class="text-sm font-semibold" :class="completedCount === totalLessons ? 'text-emerald-600' : 'text-gray-600'">
-            {{ completedCount }}/{{ totalLessons }} {{ t('subject.lessonsCompleted') }}
-          </span>
+      <div class="space-y-8">
+        <p v-if="enrollFailed" role="alert" class="text-sm text-red-700">{{ t('subject.enrollError') }}</p>
+
+        <div v-if="auth.isLoggedIn && totalLessons > 0">
+          <ProgressBar v-if="completedCount > 0" class="mb-2" :value="progressPercent" :label="progressLabel" />
+          <p class="text-sm tabular-nums text-gray-600">{{ progressLabel }}</p>
         </div>
-        <div class="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
+
+        <section>
+          <h2 class="mb-3 text-base font-semibold text-gray-900">{{ t('subject.lessons') }}</h2>
+
+          <p v-if="totalLessons === 0" class="text-sm text-gray-500">{{ t('subject.noLessons') }}</p>
+
+          <div v-else class="athar-card divide-y divide-gray-100 overflow-hidden p-0">
           <div
-            class="h-2 rounded-full transition-all duration-700 ease-out"
-            :class="completedCount === totalLessons ? 'bg-emerald-500' : 'bg-[#0B3D2E]'"
-            :style="{ width: progressPercent + '%' }"
-          />
-        </div>
-        <p class="mt-1.5 text-xs text-gray-500">{{ Math.round(progressPercent) }}% {{ t('subject.percentComplete') }}</p>
-      </div>
-
-      <!-- Lesson list -->
-      <h2 class="text-lg font-semibold text-gray-700 mb-4">{{ t('subject.lessons') }}</h2>
-
-      <div v-if="subject.lessons?.length === 0" class="text-gray-500 text-sm">
-        {{ t('subject.noLessons') }}
-      </div>
-
-      <div v-else class="space-y-3">
-        <RouterLink
-          v-for="(lesson, idx) in subject.lessons"
-          :key="lesson.id"
-          :to="{ name: 'lesson', params: { lessonSlug: lesson.slug } }"
-          class="group flex items-center gap-3 sm:gap-4 bg-white border rounded-xl px-4 py-3 sm:px-5 sm:py-4 shadow-sm hover:shadow-md transition-all"
-          :class="isCompleted(lesson.slug)
-            ? 'border-emerald-200 hover:border-emerald-300'
-            : isInProgress(lesson.slug)
-              ? 'border-blue-200 hover:border-blue-300'
-              : 'border-gray-100 hover:border-emerald-200'"
-        >
-          <!-- Status circle -->
-          <span
-            class="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold transition-colors"
-            :class="isCompleted(lesson.slug)
-              ? 'bg-emerald-100 text-emerald-700'
-              : isInProgress(lesson.slug)
-                ? 'bg-blue-50 text-[#0B3D2E]'
-                : 'bg-gray-50 text-gray-500 group-hover:bg-emerald-50 group-hover:text-emerald-700'"
+            v-for="(lesson, idx) in subject.lessons"
+            :key="lesson.id"
+            class="flex items-center gap-2 pe-2 sm:pe-3"
           >
-            <!-- Checkmark -->
-            <svg v-if="isCompleted(lesson.slug)" class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-              <path fill-rule="evenodd"
-                d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                clip-rule="evenodd"/>
-            </svg>
-            <!-- Play icon -->
-            <svg v-else-if="isInProgress(lesson.slug)" class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-              <path fill-rule="evenodd"
-                d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z"
-                clip-rule="evenodd"/>
-            </svg>
-            <!-- Number -->
-            <span v-else>{{ idx + 1 }}</span>
-          </span>
+            <RouterLink
+              :to="{ name: 'lesson', params: { lessonSlug: lesson.slug } }"
+              class="group flex min-w-0 flex-1 items-center gap-2 py-3 pe-1 ps-2 hover:bg-gray-50 touch-manipulation sm:gap-3 sm:px-5"
+            >
+              <BrandCover
+                variant="thumb"
+                :seed="subject.slug"
+                :step="lessonCoverStep(lesson, idx)"
+                :label="isCompleted(lesson.slug) ? '' : idx + 1"
+                icon="pi-check"
+              />
 
-          <!-- Title + badge -->
-          <div class="flex-1 min-w-0">
-            <div class="flex items-center gap-2 flex-wrap">
-              <p
-                class="font-medium transition-colors truncate"
-                :class="isCompleted(lesson.slug)
-                  ? 'text-gray-500 group-hover:text-emerald-600'
-                  : 'text-gray-900 group-hover:text-emerald-700'"
-              >
-                {{ lesson.title }}
-              </p>
-              <span
-                v-if="isCompleted(lesson.slug)"
-                class="flex-shrink-0 text-xs font-semibold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200 px-1.5 py-0.5 rounded-full"
-              >
-                {{ t('subject.statusCompleted') }}
+              <div class="min-w-0 flex-1">
+                <p
+                  class="font-medium leading-snug group-hover:text-brand"
+                  :class="isCurrent(lesson) ? 'text-brand' : 'text-gray-900'"
+                >
+                  {{ lesson.title }}
+                </p>
+                <p v-if="rowSummary(lesson)" class="mt-0.5 line-clamp-1 text-sm text-gray-500">{{ rowSummary(lesson) }}</p>
+                <p v-if="lesson.estimated_minutes" class="mt-0.5 text-sm tabular-nums text-gray-500 sm:hidden">
+                  {{ lesson.estimated_minutes }} {{ t('subject.min') }}
+                </p>
+                <div v-if="listenedFor(lesson) > 0" class="mt-2 max-w-xs">
+                  <ProgressBar :value="listenedFor(lesson)" :label="t('subject.listened', { percent: listenedFor(lesson) })" />
+                </div>
+              </div>
+
+              <span v-if="lesson.estimated_minutes" class="hidden shrink-0 whitespace-nowrap text-sm tabular-nums text-gray-500 sm:inline">
+                {{ lesson.estimated_minutes }} {{ t('subject.min') }}
               </span>
-              <span
-                v-else-if="isInProgress(lesson.slug)"
-                class="flex-shrink-0 text-xs font-semibold uppercase tracking-wider bg-blue-50 text-[#0B3D2E] border border-blue-200 px-1.5 py-0.5 rounded-full"
-              >
-                {{ t('subject.statusInProgress') }}
-              </span>
-            </div>
-            <p v-if="stripSiteBrand(lesson.summary)" class="text-xs text-gray-500 truncate mt-0.5">{{ stripSiteBrand(lesson.summary) }}</p>
+            </RouterLink>
+
+            <button
+              v-if="lesson.audio && audioAccess === 'ok'"
+              type="button"
+              class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border touch-manipulation"
+              :class="isPlaying(lesson)
+                ? 'border-brand bg-brand text-white'
+                : 'border-brand/30 text-brand hover:bg-brand/5'"
+              :aria-label="isPlaying(lesson) ? t('subject.pauseLesson', { title: lesson.title }) : t('subject.playLesson', { title: lesson.title })"
+              @click="toggleLesson(lesson)"
+            >
+              <i :class="isPlaying(lesson) ? 'pi pi-pause' : 'pi pi-play'" aria-hidden="true" />
+            </button>
           </div>
-
-          <span v-if="lesson.estimated_minutes" class="flex-shrink-0 text-xs text-gray-500 whitespace-nowrap">
-            {{ lesson.estimated_minutes }} {{ t('subject.min') }}
-          </span>
-        </RouterLink>
+        </div>
+        </section>
       </div>
     </template>
 
-  </div>
+  </PageShell>
 </template>
 
 <script setup>
@@ -141,15 +132,23 @@ import { ref, computed, watch, onMounted, onServerPrefetch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { curriculumApi } from '@/api/curriculum'
+import PageShell from '@/components/common/PageShell.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
+import ProgressBar from '@/components/common/ProgressBar.vue'
+import BrandCover from '@/components/common/BrandCover.vue'
 import { useAuthStore } from '@/stores/auth'
+import { usePlayerStore } from '@/stores/player'
 import { useProgressStore } from '@/stores/progress'
 import { useSsrDataStore } from '@/stores/ssrData'
 import { useSeo, SEO_ORIGIN } from '@/composables/useSeo'
 import { stripSiteBrand } from '@/utils/stripSiteBrand'
+import { loadLastLesson } from '@/utils/lessonAudio'
+import { lessonCoverStep } from '../lessons/lessonCover'
 
 const route = useRoute()
 const { t } = useI18n()
 const auth = useAuthStore()
+const player = usePlayerStore()
 const progress = useProgressStore()
 const ssr = useSsrDataStore()
 
@@ -157,6 +156,8 @@ const ssrKey = `subject:${route.params.subjectSlug}`
 const subject = ref(ssr.get(ssrKey))
 const loading = ref(subject.value == null)
 const error = ref('')
+const enrolling = ref(false)
+const enrollFailed = ref(false)
 // Bumped on every load so a slow response for a previous subject is dropped.
 let loadSeq = 0
 
@@ -196,6 +197,9 @@ useSeo(() => {
   }
 })
 
+const audioAccess = computed(() => subject.value?.audio_access || 'login')
+const loginTo = computed(() => ({ name: 'login', query: { redirect: route.fullPath } }))
+
 const totalLessons = computed(() => subject.value?.lessons?.length ?? 0)
 
 const completedCount = computed(() => {
@@ -207,6 +211,66 @@ const progressPercent = computed(() =>
   totalLessons.value > 0 ? (completedCount.value / totalLessons.value) * 100 : 0
 )
 
+const progressLabel = computed(() => t('subject.progressOf', { done: completedCount.value, total: totalLessons.value }))
+
+// The summary is the same sentence on every lesson in most subjects: show it once above the list, or per row only when it differs.
+const sharedSummary = computed(() => {
+  const lessons = subject.value?.lessons || []
+  const first = lessons.length ? stripSiteBrand(lessons[0].summary) : ''
+  if (!first) return ''
+  return lessons.every(l => stripSiteBrand(l.summary) === first) ? first : ''
+})
+
+function rowSummary(lesson) {
+  if (sharedSummary.value) return ''
+  return stripSiteBrand(lesson.summary)
+}
+
+// The speaker is said once on this page, in the header: from the lessons' audio, else from the shared summary ("… — Name.").
+const speaker = computed(() => {
+  const names = new Set((subject.value?.lessons || []).map(l => l.audio?.speaker).filter(Boolean))
+  if (names.size > 1) return ''
+  if (names.size === 1) return [...names][0]
+  const shared = sharedSummary.value
+  return shared.includes('—') ? shared.split('—').pop().replace(/\.$/, '').trim() : ''
+})
+
+// Every lesson in this subject that has audio, in order: the queue behind Play all, Resume and the rows.
+const audioQueue = computed(() => {
+  if (audioAccess.value !== 'ok') return []
+  const s = subject.value
+  return (s?.lessons || [])
+    .filter(l => l.audio?.url)
+    .map(l => ({
+      slug: l.slug,
+      title: l.title,
+      url: l.audio.url,
+      speaker: l.audio.speaker || '',
+      trackSlug: s.track_slug,
+      subjectSlug: s.slug,
+    }))
+})
+
+const resumeIndex = computed(() => {
+  void player.listenVersion
+  const queue = audioQueue.value
+  if (!queue.length) return -1
+  const last = loadLastLesson()
+  const saved = last ? queue.findIndex(item => item.slug === last.slug) : -1
+  if (saved >= 0) return saved
+  const open = queue.findIndex(item => !progress.isCompleted(item.slug))
+  return open >= 0 ? open : 0
+})
+
+// Saved or partial listening turns the primary action into Resume; otherwise it is Play all.
+const hasProgress = computed(() => {
+  void player.listenVersion
+  if (completedCount.value > 0) return true
+  const last = loadLastLesson()
+  if (last && audioQueue.value.some(item => item.slug === last.slug)) return true
+  return (subject.value?.lessons || []).some(l => listenedFor(l) > 0 || isInProgress(l.slug))
+})
+
 function isCompleted(slug) {
   return auth.isLoggedIn && progress.isCompleted(slug)
 }
@@ -217,11 +281,62 @@ function isInProgress(slug) {
     && !progress.isCompleted(slug)
 }
 
+function isCurrent(lesson) {
+  return !!lesson.audio?.url && player.current?.url === lesson.audio.url
+}
+
+function isPlaying(lesson) {
+  return isCurrent(lesson) && player.playing
+}
+
+function listenedFor(lesson) {
+  void player.listenVersion
+  if (!lesson.audio?.url || !auth.isLoggedIn || isCompleted(lesson.slug)) return 0
+  return player.progressFor(lesson.audio.url)
+}
+
+function startAt(index) {
+  const item = audioQueue.value[index]
+  if (!item) return
+  if (player.current?.url === item.url) player.toggle()
+  else player.playQueue(audioQueue.value, index)
+}
+
+function toggleLesson(lesson) {
+  startAt(audioQueue.value.findIndex(item => item.slug === lesson.slug))
+}
+
+function playAll() {
+  startAt(0)
+}
+
+function resume() {
+  startAt(resumeIndex.value >= 0 ? resumeIndex.value : 0)
+}
+
+async function enroll() {
+  if (enrolling.value || !subject.value) return
+  const slug = subject.value.slug
+  enrolling.value = true
+  enrollFailed.value = false
+  try {
+    await progress.enrollTrack(subject.value.track_slug)
+    const next = await curriculumApi.getSubject(slug)
+    if (subject.value?.slug === slug) subject.value = next
+  } catch {
+    enrollFailed.value = true
+  } finally {
+    enrolling.value = false
+  }
+}
+
 async function loadSubject(slug) {
   const seq = ++loadSeq
   error.value = ''
+  enrollFailed.value = false
   try {
-    if (!subject.value || subject.value.slug !== slug) {
+    // The prerendered copy is anonymous (no audio access), so signed-in visitors always refetch.
+    if (!subject.value || subject.value.slug !== slug || auth.isLoggedIn) {
       const next = await curriculumApi.getSubject(slug)
       if (seq !== loadSeq) return
       subject.value = next

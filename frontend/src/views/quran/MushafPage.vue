@@ -1,0 +1,204 @@
+<!-- One real mushaf page as a printed book page. Arabic text comes verbatim from the source edition. -->
+<template>
+  <div class="space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <button
+        type="button"
+        class="athar-chip"
+        :class="withTranslation ? 'athar-chip--on' : ''"
+        :aria-pressed="withTranslation ? 'true' : 'false'"
+        @click="withTranslation = !withTranslation"
+      >
+        {{ t('quran.showTranslation') }}
+      </button>
+
+      <label class="flex items-center gap-2 text-xs text-gray-500">
+        <span>{{ t('quran.page') }}</span>
+        <input
+          v-model.number="pageInput"
+          type="number"
+          min="1"
+          max="604"
+          inputmode="numeric"
+          class="athar-control !w-20 !min-h-11 text-center text-sm"
+          @keydown.enter.prevent="jumpToPage"
+          @change="jumpToPage"
+        />
+      </label>
+    </div>
+
+    <div v-if="loading" class="rounded-2xl bg-[#e9e3d3] p-5 sm:p-8">
+      <div class="mx-auto h-[30rem] max-w-2xl rounded-xl bg-[#fdfbf4] animate-pulse" />
+    </div>
+    <p v-else-if="error" class="rounded-xl bg-red-50 px-5 py-6 text-sm text-red-700">{{ t('quran.loadError') }}</p>
+
+    <template v-else>
+      <div class="rounded-2xl bg-[#e8e1cf] p-2.5 sm:p-5">
+        <div
+          class="mushaf-sheet relative mx-auto max-w-2xl rounded-lg bg-[#fdfbf4] p-2.5 sm:p-3 shadow-sm touch-pan-y"
+          @touchstart.passive="onTouchStart"
+          @touchend.passive="onTouchEnd"
+        >
+          <div class="rounded border-2 border-brand/30 px-3 pb-4 pt-3 sm:px-7 sm:pb-7 sm:pt-5">
+            <header class="mb-5 flex items-center justify-between gap-3 rounded-md border border-brand/25 bg-brand-muted/50 px-3 py-2 text-xs sm:text-sm font-semibold text-brand">
+              <span><bdi>{{ firstGroupSurahName }}</bdi></span>
+              <span class="tabular-nums">{{ juz ? `${t('quran.juz')} ${juz}` : '' }}</span>
+              <span class="tabular-nums">{{ page }}</span>
+            </header>
+
+            <div class="space-y-5">
+              <section v-for="(group, gi) in groups" :key="group.chapter">
+                <div
+                  v-if="group.verses[0].verse === 1 || gi > 0"
+                  class="mb-4 rounded border border-brand/30 bg-brand-muted/35 px-3 py-2 text-center"
+                >
+                  <p class="font-arabic text-lg sm:text-xl font-semibold text-brand" dir="rtl" lang="ar">
+                    {{ surahArabic(group.chapter) }}
+                  </p>
+                  <p class="text-xs text-gray-500">{{ surahName(group.chapter) }}</p>
+                </div>
+
+                <p
+                  dir="rtl"
+                  lang="ar"
+                  class="mushaf-arabic font-arabic leading-[2.4] text-gray-900 break-words"
+                  :class="sizeClass"
+                  
+                >{{ groupText(group) }}</p>
+
+                <div v-if="withTranslation" class="mt-4 space-y-2.5 border-t border-brand/10 pt-4">
+                  <p v-for="v in group.verses" :key="v.verse" class="text-sm leading-relaxed text-gray-700" :dir="translationLang === 'ar' ? 'rtl' : 'ltr'" :lang="translationLang || 'en'">
+                    <span class="me-1.5 text-xs font-semibold tabular-nums text-brand">{{ group.chapter }}:{{ v.verse }}</span>
+                    {{ v.translation }}
+                  </p>
+                </div>
+              </section>
+            </div>
+
+            <footer class="mt-6 text-center text-xs font-semibold tabular-nums text-brand/70">
+              {{ toArabicDigits(page) }}
+            </footer>
+          </div>
+        </div>
+      </div>
+
+      <nav class="sticky bottom-3 z-10 flex items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white p-2 shadow-sm" :aria-label="t('quran.pagesNav')">
+        <button type="button" class="athar-btn-secondary gap-1.5" :disabled="page <= 1" @click="emit('update:page', page - 1)">
+          <i class="pi pi-chevron-right text-xs rtl:rotate-180" aria-hidden="true" />
+          {{ t('quran.prevPage') }}
+        </button>
+        <span class="text-xs tabular-nums text-gray-600" aria-live="polite">{{ page }} / 604</span>
+        <button type="button" class="athar-btn-secondary gap-1.5" :disabled="page >= 604" @click="emit('update:page', page + 1)">
+          {{ t('quran.nextPage') }}
+          <i class="pi pi-chevron-left text-xs rtl:rotate-180" aria-hidden="true" />
+        </button>
+      </nav>
+    </template>
+  </div>
+</template>
+
+<script setup>
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { QURAN_EDITIONS, groupMushafPage, juzForPosition, quranApi, toArabicDigits } from '@/api/quran'
+
+const props = defineProps({
+  page: { type: Number, required: true },
+  pageRefs: { type: Array, default: () => [] },
+  juzRefs: { type: Array, default: () => [] },
+  surahs: { type: Array, default: () => [] },
+  arabicSize: { type: Number, default: 1 },
+  translationLang: { type: String, default: 'en' },
+})
+
+const emit = defineEmits(['update:page'])
+
+const { t } = useI18n({ useScope: 'global' })
+
+const rawGroups = ref([])
+const loading = ref(false)
+const error = ref(false)
+const withTranslation = ref(false)
+const pageInput = ref(props.page)
+let requestSeq = 0
+
+const groups = computed(() => withTranslation.value ? rawGroups.value : rawGroups.value.map(g => ({ ...g, verses: g.verses.map(v => ({ ...v, translation: '' })) })))
+const sizeClass = computed(() => ['text-[1.3rem] sm:text-[1.45rem]', 'text-[1.5rem] sm:text-[1.75rem]', 'text-[1.75rem] sm:text-[2rem]'][props.arabicSize])
+
+const firstChapter = computed(() => rawGroups.value[0]?.chapter || 1)
+const firstVerse = computed(() => rawGroups.value[0]?.verses?.[0]?.verse || 1)
+const firstGroupSurahName = computed(() => {
+  const s = props.surahs.find(row => Number(row.chapter) === Number(firstChapter.value))
+  return s ? (s.englishname || s.name) : `${t('quran.title')} ${firstChapter.value}`
+})
+const juz = computed(() => juzForPosition(props.juzRefs, firstChapter.value, firstVerse.value))
+
+const groupText = group => group.verses.map(v => `${v.arabic} (${toArabicDigits(v.verse)})`).join(' ') 
+const surahRow = chapter => props.surahs.find(row => Number(row.chapter) === Number(chapter))
+const surahArabic = chapter => surahRow(chapter)?.arabicname || ''
+const surahName = chapter => {
+  const s = surahRow(chapter)
+  return s ? `${chapter}. ${s.englishname || s.name}` : ''
+}
+
+async function load() {
+  const mine = ++requestSeq
+  loading.value = true
+  error.value = false
+  try {
+    const trEdition = QURAN_EDITIONS[props.translationLang] || QURAN_EDITIONS.en
+    const [ar, tr] = await Promise.all([
+      quranApi.getPage(QURAN_EDITIONS.ar.id, props.page),
+      withTranslation.value ? quranApi.getPage(trEdition.id, props.page) : Promise.resolve(null),
+    ])
+    if (mine !== requestSeq) return
+    rawGroups.value = groupMushafPage(ar, tr)
+  } catch {
+    if (mine !== requestSeq) return
+    error.value = true
+  } finally {
+    if (mine === requestSeq) loading.value = false
+  }
+}
+
+function jumpToPage() {
+  const n = Number(pageInput.value)
+  if (n >= 1 && n <= 604) emit('update:page', n)
+  else pageInput.value = props.page
+}
+
+// In a right-to-left book the next page is turned from left to right.
+let sx = 0
+let sy = 0
+function onTouchStart(e) {
+  const p = e.changedTouches?.[0]
+  if (p) { sx = p.clientX; sy = p.clientY }
+}
+function onTouchEnd(e) {
+  const p = e.changedTouches?.[0]
+  if (!p) return
+  const dx = p.clientX - sx
+  const dy = p.clientY - sy
+  if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.5) return
+  // Swiping right advances an Arabic book.
+  emit('update:page', dx > 0 ? props.page + 1 : props.page - 1)
+}
+
+function onKey(e) {
+  if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return
+  if (e.target?.closest?.('input, textarea, select, [contenteditable]')) return
+  e.preventDefault()
+  // ArrowRight = forward in Arabic reading direction.
+  const delta = e.key === 'ArrowRight' ? 1 : -1
+  emit('update:page', props.page + delta)
+}
+
+watch([() => props.page, withTranslation, () => props.translationLang], () => {
+  pageInput.value = props.page
+  load()
+}, { immediate: true })
+
+onMounted(() => window.addEventListener('keydown', onKey))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+</script>
+

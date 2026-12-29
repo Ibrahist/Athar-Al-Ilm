@@ -5,6 +5,7 @@ export const SPEEDS = [0.75, 1, 1.25, 1.5, 2]
 const LAST_KEY = 'athar-lesson-audio'
 const SPEED_KEY = 'athar-lesson-audio-speed'
 const POS_KEY = 'athar-lesson-audio-pos'
+const DUR_KEY = 'athar-lesson-audio-dur'
 const POS_CAP = 80
 
 function store() {
@@ -72,13 +73,57 @@ export function loadLastLesson() {
       title: stripSiteBrand(raw.title || ''),
       url: typeof raw.url === 'string' ? raw.url : '',
       position,
+      speaker: String(raw.speaker || ''),
+      trackSlug: String(raw.trackSlug || ''),
+      subjectSlug: String(raw.subjectSlug || ''),
     }
   } catch {
     return null
   }
 }
 
-export function rememberLessonAudio({ slug, title, url, position }) {
+export function clearLastLesson() {
+  store()?.removeItem(LAST_KEY)
+}
+
+function loadDurations() {
+  const box = store()
+  if (!box) return {}
+  try {
+    const parsed = JSON.parse(box.getItem(DUR_KEY) || '{}')
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+    return parsed
+  } catch {
+    return {}
+  }
+}
+
+export function rememberAudioDuration(url, duration) {
+  const box = store()
+  const length = Math.floor(Number(duration) || 0)
+  if (!box || !url || length <= 0) return
+  const map = loadDurations()
+  if (url in map) delete map[url]
+  map[url] = length
+  const keys = Object.keys(map)
+  while (keys.length > POS_CAP) delete map[keys.shift()]
+  box.setItem(DUR_KEY, JSON.stringify(map))
+}
+
+export function loadAudioDuration(url) {
+  const length = Number(loadDurations()[url])
+  return Number.isFinite(length) && length > 0 ? length : 0
+}
+
+/** Share of a lecture already heard, 0–100, or 0 when its length is unknown. */
+export function listenedPercent(url) {
+  const position = loadPosition(url)
+  const length = loadAudioDuration(url)
+  if (!position || !length) return 0
+  return Math.min(100, Math.round((position / length) * 100))
+}
+
+export function rememberLessonAudio({ slug, title, url, position, speaker, trackSlug, subjectSlug }) {
   const box = store()
   if (!box || !url) return
   const seconds = Math.max(0, Math.floor(Number(position) || 0))
@@ -88,6 +133,9 @@ export function rememberLessonAudio({ slug, title, url, position }) {
       title: String(title || ''),
       url: String(url),
       position: seconds,
+      speaker: String(speaker || ''),
+      trackSlug: String(trackSlug || ''),
+      subjectSlug: String(subjectSlug || ''),
     }))
   }
   const map = loadPositions()

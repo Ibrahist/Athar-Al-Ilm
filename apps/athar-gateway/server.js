@@ -214,6 +214,8 @@ async function fetchUpstream(url) {
       signal: ctrl.signal,
       headers: { accept: "application/json" },
     });
+    // HadeethEnc answers "nothing matched" with 204 and no body.
+    if (res.status === 204) return { ok: true, status: 204, valid: true, data: [] };
     const text = await readCapped(res, MAX_UPSTREAM_BYTES);
     return { ok: res.ok, status: res.status, ...parseJsonText(text) };
   } finally {

@@ -1,490 +1,261 @@
 <template>
-  <!-- Pattern: Split Pane -->
-  <div class="min-h-screen bg-[#f7faf8] pb-24">
-    <header class="sticky top-0 z-20 border-b border-gray-100/90 bg-[#f7faf8]/95 backdrop-blur-md">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 pt-4 sm:pt-5 pb-3 space-y-3">
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div class="min-w-0">
-            <h1 class="text-2xl sm:text-3xl font-semibold text-gray-900 tracking-tight">
-              {{ t('hadith.title') }}
-            </h1>
-            <p class="mt-0.5 text-sm text-gray-500 text-pretty max-w-xl">
-              {{ mode === 'books' ? t('hadith.booksSubtitle') : t('hadith.subtitle') }}
-            </p>
-          </div>
+  <!-- Pattern 8: Split Pane. Wide screens: list panel beside the reader. Phones: the list, then its own screen. -->
+  <PageShell width="list">
+    <PageHeader :title="header.title" :description="header.description" />
 
-          <div
-            class="inline-flex p-1 rounded-2xl bg-white border border-gray-200 self-start"
-            role="tablist"
-            :aria-label="t('hadith.browseAs')"
-          >
+    <div class="flex flex-col gap-8">
+      <button
+        v-if="!detailOpen && !query.saved && lastViewed"
+        type="button"
+        class="athar-card flex min-h-11 items-center justify-between gap-3 text-start hover:border-brand/40"
+        @click="go({ id: lastViewed.id })"
+      >
+        <span class="min-w-0">
+          <span class="block text-xs font-semibold text-brand">{{ t('hadith.continueReading') }}</span>
+          <span class="line-clamp-1 text-sm font-semibold text-gray-900" dir="auto">{{ lastViewed.title || t('hadith.encyclopediaNumber', { n: lastViewed.id }) }}</span>
+        </span>
+        <i class="pi pi-arrow-right shrink-0 text-sm text-brand rtl:rotate-180" aria-hidden="true" />
+      </button>
+
+      <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <!-- List panel -->
+        <aside
+          class="min-w-0 lg:col-span-4 lg:block"
+          :class="detailOpen ? 'hidden' : ''"
+          :aria-label="mode === 'topics' ? t('hadith.categories') : t('hadith.books')"
+        >
+          <div class="flex flex-col gap-4 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:rounded-2xl lg:border lg:border-gray-200 lg:bg-white lg:p-3">
+            <div class="flex gap-2 lg:flex-wrap">
+              <HadithPicker
+                class="order-1 lg:order-3 lg:basis-full"
+                :class="mode === 'topics' ? 'lg:hidden' : ''"
+                :model-value="picked"
+                :topics="topCategories"
+                :other-view="otherView"
+                @pick="pick"
+              />
+              <template v-if="mode === 'topics'">
+                <HadithSearchInput v-model="topicQuery" class="min-w-0 flex-1" :label="t('hadith.searchTopics')" />
+                </template>
+              <HadithSearchInput v-else v-model="bookQuery" class="min-w-0 flex-1" :label="t('hadith.searchBooks')" />
+              <HadithLanguageSelect class="order-2" :model-value="language" :languages="LANGUAGES" @update:model-value="setLanguage" />
+            </div>
             <button
               type="button"
-              role="tab"
-              :aria-selected="mode === 'topics'"
-              class="min-h-11 min-w-[6.75rem] px-4 rounded-xl text-sm font-semibold touch-manipulation transition-colors"
-              :class="mode === 'topics' ? 'bg-brand-muted text-brand shadow-sm' : 'text-gray-600 hover:text-gray-900'"
-              @click="setMode('topics')"
+              class="flex min-h-11 items-center justify-between rounded-xl border px-3 text-xs font-semibold"
+              :class="query.saved ? 'border-brand bg-brand-muted text-brand' : 'border-gray-200 text-gray-700 hover:text-brand'"
+              :aria-pressed="query.saved ? 'true' : 'false'"
+              @click="go(query.saved ? { mode: mode === 'books' ? 'books' : 'topics' } : { saved: '1' }, { replace: true })"
             >
-              {{ t('hadith.modeTopics') }}
+              <span class="inline-flex items-center gap-2"><i class="pi pi-bookmark" aria-hidden="true" />{{ t('hadith.savedTitle') }}</span>
+              <span class="tabular-nums text-gray-500">{{ savedList.length }}</span>
             </button>
-            <button
-              type="button"
-              role="tab"
-              :aria-selected="mode === 'books'"
-              class="min-h-11 min-w-[6.75rem] px-4 rounded-xl text-sm font-semibold touch-manipulation transition-colors"
-              :class="mode === 'books' ? 'bg-brand-muted text-brand shadow-sm' : 'text-gray-600 hover:text-gray-900'"
-              @click="setMode('books')"
-            >
-              {{ t('hadith.modeBooks') }}
-            </button>
-          </div>
-        </div>
 
-        <nav class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-sm text-gray-500" :aria-label="t('hadith.breadcrumb')">
-          <span class="font-semibold text-gray-700">{{ mode === 'topics' ? t('hadith.modeTopics') : t('hadith.modeBooks') }}</span>
-          <template v-if="crumbMid">
-            <span aria-hidden="true" class="text-gray-300">/</span>
-            <button
-              v-if="showingDetail"
-              type="button"
-              class="font-medium text-brand hover:underline touch-manipulation min-h-8"
-              @click="closeDetail"
-            >
-              {{ crumbMid }}
-            </button>
-            <span v-else class="font-medium text-gray-700 truncate max-w-[14rem] sm:max-w-xs">{{ crumbMid }}</span>
-          </template>
-          <template v-if="showingDetail">
-            <span aria-hidden="true" class="text-gray-300">/</span>
-            <span class="font-medium text-gray-900 truncate max-w-[12rem] sm:max-w-sm" aria-current="page">
-              {{ crumbDetail }}
-            </span>
-          </template>
-          <span v-if="listCountLabel" class="ms-auto text-gray-400 tabular-nums">{{ listCountLabel }}</span>
-        </nav>
-
-        <div v-if="mode === 'topics'" class="flex flex-wrap items-center gap-2">
-          <label class="sr-only" for="hadith-lang">{{ t('hadith.language') }}</label>
-          <select
-            id="hadith-lang"
-            v-model="language"
-            class="athar-control !w-auto !min-w-[9rem] !min-h-10 text-sm"
-            @change="onLanguageChange"
-          >
-            <option v-for="lang in preferredLanguages" :key="lang.code || lang" :value="lang.code || lang">
-              {{ lang.native || lang.language || lang.code || lang }}
-            </option>
-          </select>
-        </div>
-        <p v-else class="text-xs text-gray-500">{{ t('hadith.booksLangNote') }}</p>
-
-        <!-- Mobile collection rail -->
-        <div class="lg:hidden -mx-4 sm:-mx-6">
-          <div
-            ref="mobileRail"
-            class="flex gap-2 px-4 sm:px-6 overflow-x-auto overscroll-x-contain pb-1 scroll-smooth"
-          >
-            <template v-if="mode === 'topics'">
-              <template v-if="catLoading">
-                <div v-for="n in 5" :key="n" class="h-10 w-28 shrink-0 rounded-xl bg-gray-100 animate-pulse" />
-              </template>
+            <div class="flex flex-col gap-4 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain">
               <button
-                v-for="cat in topCategories"
-                v-else
-                :key="cat.id"
                 type="button"
-                :data-rail-id="`cat-${cat.id}`"
-                class="athar-chip shrink-0 whitespace-nowrap"
-                :class="categoryId === cat.id ? 'athar-chip--on' : ''"
-                :aria-current="categoryId === cat.id ? 'true' : undefined"
-                @click="selectCategory(cat.id)"
+                class="hidden lg:flex min-h-11 shrink-0 items-center justify-between gap-2 px-1 text-xs font-semibold uppercase tracking-wide"
+                :class="mode === 'books' ? 'text-brand' : 'text-gray-500 hover:text-brand'"
+                :aria-expanded="mode === 'books'"
+                @click="go({ mode: 'books' })"
               >
-                {{ cat.title }}
-                <span class="ms-1.5 text-xs font-normal tabular-nums opacity-70">{{ cat.hadeeths_count }}</span>
+                {{ t('hadith.modeBooks') }}
+                <i class="pi text-xs" :class="mode === 'books' ? 'pi-chevron-down' : 'pi-chevron-right rtl:rotate-180'" aria-hidden="true" />
               </button>
-            </template>
-            <template v-else>
-              <template v-if="bookLoading">
-                <div v-for="n in 5" :key="n" class="h-10 w-28 shrink-0 rounded-xl bg-gray-100 animate-pulse" />
+
+              <template v-if="mode === 'books'">
+                <div v-if="bookLoading" class="space-y-2">
+                  <div v-for="n in 6" :key="n" class="h-24 rounded-xl bg-gray-100 animate-pulse" />
+                </div>
+                <p v-else-if="bookError" class="text-sm text-red-600">{{ t('hadith.loadError') }}</p>
+                <template v-else>
+                  <ul v-if="references.length" role="list" class="flex flex-col gap-2">
+                    <li v-for="ref_ in references" :key="ref_.book.key">
+                      <button type="button" class="athar-btn-secondary w-full" @click="go({ mode: 'books', book: ref_.book.key, n: ref_.number })">
+                        {{ t('hadith.openReference', { book: bookName(ref_.book, language), n: ref_.number }) }}
+                      </button>
+                    </li>
+                  </ul>
+                  <p v-if="filterTopic && splitError" class="text-sm text-red-600">{{ t('hadith.loadError') }}</p>
+                  <p v-else-if="filterTopic && !split" class="text-sm text-gray-500">{{ t('hadith.searching') }}</p>
+                  <ul v-else-if="bookMatches.length" role="list" class="flex flex-col gap-2 lg:gap-1">
+                    <li v-for="book in bookMatches" :key="book.key">
+                      <HadithBookRow
+                        :book="book"
+                        :language="language"
+                        :step="books.indexOf(book)"
+                        :count="split ? split[book.key].size : null"
+                        :selected="activeBook?.key === book.key"
+                        @select="key => go({ mode: 'books', book: key, topic: query.topic })"
+                      />
+                    </li>
+                  </ul>
+                  <p v-else-if="!references.length" class="text-sm text-gray-500">{{ t('hadith.noResults') }}</p>
+                  <p v-if="filterTopic" class="text-xs text-gray-500">{{ t('hadith.topicCountNote') }}</p>
+                  <HadithCoverCredits :books="books" />
+                </template>
               </template>
+
               <button
-                v-for="book in books"
-                v-else
-                :key="book.key"
                 type="button"
-                :data-rail-id="`book-${book.key}`"
-                class="athar-chip shrink-0 whitespace-nowrap"
-                :class="collectionKey === book.key ? 'athar-chip--on' : ''"
-                :aria-current="collectionKey === book.key ? 'true' : undefined"
-                @click="selectBook(book.key)"
+                class="hidden lg:flex min-h-11 shrink-0 items-center justify-between gap-2 px-1 text-xs font-semibold uppercase tracking-wide"
+                :class="mode === 'topics' ? 'text-brand' : 'text-gray-500 hover:text-brand'"
+                :aria-expanded="mode === 'topics'"
+                @click="go({ mode: 'topics' })"
               >
-                {{ bookShortName(book) }}
-                <span class="ms-1.5 text-xs font-normal tabular-nums opacity-70">{{ book.total_hadiths }}</span>
+                {{ t('hadith.modeTopics') }}
+                <i class="pi text-xs" :class="mode === 'topics' ? 'pi-chevron-down' : 'pi-chevron-right rtl:rotate-180'" aria-hidden="true" />
               </button>
-            </template>
+
+              <template v-if="mode === 'topics'">
+                <div v-if="catLoading" class="space-y-2">
+                  <div v-for="n in 7" :key="n" class="h-16 rounded-xl bg-gray-100 animate-pulse" />
+                </div>
+                <p v-else-if="catError" class="text-sm text-red-600">{{ t('hadith.loadError') }}</p>
+                <template v-else>
+                  <HadithTopicList
+                    v-if="topicMatches.length"
+                    :topics="topicMatches"
+                    :active-id="activeCategory?.id"
+                    @select="id => go({ cat: String(id) })"
+                  />
+
+                  <section v-if="searching" class="space-y-2" aria-live="polite">
+                    <h2 class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ t('hadith.narrationResults') }}</h2>
+                    <p v-if="searchState === 'loading'" class="text-sm text-gray-500">{{ t('hadith.searching') }}</p>
+                    <p v-else-if="searchState === 'error'" class="text-sm text-red-600">{{ t('hadith.loadError') }}</p>
+                    <p v-else-if="!results.length" class="text-sm text-gray-500">{{ t('hadith.noResults') }}</p>
+                    <template v-else>
+                      <p v-if="results.length > MAX_RESULTS" class="text-xs text-gray-500">
+                        {{ t('hadith.searchMore', { shown: MAX_RESULTS, total: results.length }) }}
+                      </p>
+                      <ul role="list" class="flex flex-col gap-2">
+                        <li v-for="row in results.slice(0, MAX_RESULTS)" :key="row.id">
+                          <button
+                            type="button"
+                            class="w-full min-h-11 rounded-xl border border-gray-200 bg-white p-3 text-start text-sm leading-relaxed hover:border-brand/40"
+                            :class="String(row.id) === narrationId ? '!border-brand bg-brand-muted' : ''"
+                            dir="auto"
+                            @click="go({ id: String(row.id) })"
+                          >
+                            <span class="line-clamp-2 font-semibold">{{ row.title }}</span>
+                            <span v-if="row.excerpt" class="mt-1 block text-xs leading-relaxed text-gray-600">
+                              <template v-for="(part, i) in row.excerpt" :key="i">
+                                <mark v-if="part.hit" class="rounded bg-brand-muted text-brand">{{ part.text }}</mark>
+                                <template v-else>{{ part.text }}</template>
+                              </template>
+                            </span>
+                          </button>
+                        </li>
+                      </ul>
+                    </template>
+                  </section>
+                </template>
+              </template>
+            </div>
           </div>
-        </div>
+        </aside>
+
+        <!-- Reader: a panel on wide screens, its own screen on phones -->
+        <section
+          class="min-w-0 lg:col-span-8 lg:block lg:rounded-2xl lg:border lg:border-gray-200 lg:bg-white lg:p-3"
+          :class="detailOpen ? '' : 'hidden'"
+        >
+          <div v-if="savedOpen && !query.id" class="space-y-2">
+              <p v-if="!savedList.length" class="athar-card border-dashed py-12 text-center text-sm text-gray-500">{{ t('hadith.savedEmpty') }}</p>
+              <button
+                v-for="row in savedList"
+                :key="row.id"
+                type="button"
+                class="athar-card flex min-h-11 w-full items-center justify-between gap-3 text-start text-sm font-semibold hover:border-brand/40"
+                @click="go({ id: row.id })"
+              >
+                <span class="line-clamp-2" dir="auto">{{ row.title || t('hadith.encyclopediaNumber', { n: row.id }) }}</span>
+                <i class="pi pi-chevron-right shrink-0 text-xs text-gray-400 rtl:rotate-180" aria-hidden="true" />
+              </button>
+          </div>
+          <HadithTopicPane
+            v-else-if="mode === 'topics' && (activeCategory || narrationId || query.id)"
+            :language="language"
+            :language-name="languageName"
+            :category-id="activeCategory?.id ?? null"
+            :narration-id="narrationId || query.id ? String(query.id) : null"
+            :title="activeCategory?.title"
+            :step="activeCategory ? topCategories.indexOf(activeCategory) : 0"
+            :titles="titles"
+            @open="id => go({ cat: activeCategory && String(activeCategory.id), id: String(id) }, { replace: true })"
+          >
+            <template #tools>
+              <HadithPicker class="lg:hidden" :model-value="picked" :topics="topCategories" :other-view="otherView" @pick="pick" />
+              <HadithLanguageSelect class="lg:hidden" :model-value="language" :languages="LANGUAGES" @update:model-value="setLanguage" />
+            </template>
+          </HadithTopicPane>
+          <HadithTopicPane
+            v-else-if="mode === 'books' && activeBook && filterTopic && split"
+            :key="activeBook.key"
+            :language="language"
+            :language-name="languageName"
+            :category-id="filterTopic.id"
+            :narration-id="narrationId"
+            :title="`${bookName(activeBook, language)} · ${filterTopic.title}`"
+            :prefer-book="activeBook.key"
+            :step="topCategories.indexOf(filterTopic)"
+            :titles="titles"
+            :only="split[activeBook.key]"
+            @open="id => go({ mode: 'books', book: activeBook.key, topic: query.topic, id: String(id) }, { replace: true })"
+          >
+            <template #tools>
+              <HadithPicker class="lg:hidden" :model-value="picked" :topics="topCategories" :other-view="otherView" @pick="pick" />
+              <HadithLanguageSelect class="lg:hidden" :model-value="language" :languages="LANGUAGES" @update:model-value="setLanguage" />
+            </template>
+          </HadithTopicPane>
+          <HadithBookPane
+            v-else-if="mode === 'books' && activeBook && !query.topic"
+            :book="activeBook"
+            :language="language"
+            :number="query.n ? String(query.n) : null"
+            @open="n => go({ mode: 'books', book: activeBook.key, n: String(n) }, { replace: true })"
+            @jump="jumpTo"
+          >
+            <template #tools>
+              <HadithPicker class="lg:hidden" :model-value="picked" :topics="topCategories" :other-view="otherView" @pick="pick" />
+              <HadithLanguageSelect class="lg:hidden" :model-value="language" :languages="LANGUAGES" @update:model-value="setLanguage" />
+            </template>
+          </HadithBookPane>
+        </section>
       </div>
-    </header>
-
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 pt-4 sm:pt-6 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8">
-      <aside class="hidden lg:block lg:col-span-4 xl:col-span-3" :aria-label="mode === 'topics' ? t('hadith.categories') : t('hadith.books')">
-        <div class="sticky top-[8.75rem] rounded-2xl bg-white border border-gray-100 overflow-hidden">
-          <div class="px-4 py-3 border-b border-gray-50 flex items-center justify-between gap-2">
-            <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">
-              {{ mode === 'topics' ? t('hadith.categories') : t('hadith.books') }}
-            </p>
-            <span v-if="sidebarCount" class="text-xs tabular-nums text-gray-400">{{ sidebarCount }}</span>
-          </div>
-          <div v-if="sidebarLoading" class="p-3 space-y-2">
-            <div v-for="n in 8" :key="n" class="h-12 rounded-xl bg-gray-50 animate-pulse" />
-          </div>
-          <div v-else-if="sidebarError" class="p-4 text-sm text-red-600">{{ sidebarError }}</div>
-          <ul v-else class="max-h-[min(70vh,38rem)] overflow-y-auto overscroll-contain py-1.5 px-1.5">
-            <template v-if="mode === 'topics'">
-              <li v-for="cat in topCategories" :key="cat.id">
-                <button
-                  type="button"
-                  class="w-full text-start px-3 py-2.5 rounded-xl min-h-12 text-sm touch-manipulation transition-colors"
-                  :class="categoryId === cat.id
-                    ? 'bg-brand-muted text-brand font-semibold'
-                    : 'text-gray-700 hover:bg-gray-50'"
-                  :aria-current="categoryId === cat.id ? 'true' : undefined"
-                  @click="selectCategory(cat.id)"
-                >
-                  <span class="block leading-snug">{{ cat.title }}</span>
-                  <span
-                    class="block text-xs tabular-nums mt-0.5"
-                    :class="categoryId === cat.id ? 'text-brand/70' : 'text-gray-400'"
-                  >
-                    {{ cat.hadeeths_count }} {{ t('hadith.narrations') }}
-                  </span>
-                </button>
-              </li>
-            </template>
-            <template v-else>
-              <li v-for="book in books" :key="book.key">
-                <button
-                  type="button"
-                  class="w-full text-start px-3 py-2.5 rounded-xl min-h-12 text-sm touch-manipulation transition-colors"
-                  :class="collectionKey === book.key
-                    ? 'bg-brand-muted text-brand font-semibold'
-                    : 'text-gray-700 hover:bg-gray-50'"
-                  :aria-current="collectionKey === book.key ? 'true' : undefined"
-                  @click="selectBook(book.key)"
-                >
-                  <span class="block leading-snug">{{ book.name }}</span>
-                  <span
-                    v-if="book.arabic_name"
-                    class="block text-xs mt-0.5"
-                    :class="collectionKey === book.key ? 'text-brand/70' : 'text-gray-400'"
-                    dir="rtl"
-                    lang="ar"
-                  >{{ book.arabic_name }}</span>
-                  <span
-                    class="block text-xs tabular-nums mt-0.5"
-                    :class="collectionKey === book.key ? 'text-brand/70' : 'text-gray-400'"
-                  >
-                    {{ book.total_hadiths }} {{ t('hadith.narrations') }}
-                  </span>
-                </button>
-              </li>
-            </template>
-          </ul>
-        </div>
-      </aside>
-
-      <section ref="mainPane" class="lg:col-span-8 xl:col-span-9 min-w-0" tabindex="-1">
-        <!-- Topics -->
-        <template v-if="mode === 'topics'">
-          <div
-            v-if="!categoryId"
-            class="rounded-2xl bg-white border border-dashed border-gray-200 px-6 py-16 text-center"
-          >
-            <p class="text-base font-semibold text-gray-800">{{ t('hadith.pickCategory') }}</p>
-            <p class="mt-1 text-sm text-gray-500 max-w-sm mx-auto">{{ t('hadith.pickCategoryHint') }}</p>
-          </div>
-
-          <article v-else-if="selected" class="space-y-3">
-            <div class="flex flex-wrap items-center gap-2">
-              <button type="button" class="athar-btn-secondary gap-1.5" @click="closeDetail">
-                <span aria-hidden="true">←</span> {{ t('hadith.back') }}
-              </button>
-              <div class="ms-auto flex gap-2">
-                <button
-                  type="button"
-                  class="athar-btn-secondary"
-                  :disabled="!topicPrevId"
-                  @click="openOne(topicPrevId)"
-                >
-                  {{ t('hadith.prev') }}
-                </button>
-                <button
-                  type="button"
-                  class="athar-btn-secondary"
-                  :disabled="!topicNextId"
-                  @click="openOne(topicNextId)"
-                >
-                  {{ t('hadith.next') }}
-                </button>
-              </div>
-            </div>
-
-            <div class="rounded-2xl bg-white border border-gray-100 overflow-hidden">
-              <header class="px-5 sm:px-8 pt-5 sm:pt-7 pb-4 border-b border-gray-50 space-y-3">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span
-                    v-if="selected.grade || selected.grade_ar"
-                    class="inline-flex items-center min-h-8 px-2.5 rounded-lg bg-brand-muted text-brand text-xs font-semibold"
-                  >
-                    {{ selected.grade || selected.grade_ar }}
-                  </span>
-                  <span v-if="activeCategoryTitle" class="text-xs text-gray-400">{{ activeCategoryTitle }}</span>
-                </div>
-                <h2 class="text-xl sm:text-2xl font-semibold text-gray-900 tracking-tight text-pretty">
-                  {{ selected.title }}
-                </h2>
-                <p v-if="topicNarrator" class="text-sm text-gray-600">
-                  <span class="font-semibold text-gray-500">{{ t('hadith.narratorLabel') }}:</span>
-                  {{ topicNarrator }}
-                </p>
-              </header>
-
-              <div class="px-5 sm:px-8 py-5 sm:py-7 space-y-7">
-                <section v-if="topicArabic" aria-labelledby="topic-ar-label">
-                  <h3 id="topic-ar-label" class="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-3">
-                    {{ t('hadith.arabicLabel') }}
-                  </h3>
-                  <div class="rounded-2xl bg-[#f4f7f5] px-4 sm:px-5 py-4 sm:py-5">
-                    <p
-                      class="font-arabic text-[1.25rem] sm:text-[1.4rem] leading-[2] text-gray-900 whitespace-pre-wrap text-start"
-                      dir="rtl"
-                      lang="ar"
-                    >{{ topicArabic }}</p>
-                  </div>
-                </section>
-
-                <section v-if="topicTranslation" aria-labelledby="topic-tr-label">
-                  <h3 id="topic-tr-label" class="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-3">
-                    {{ t('hadith.translationLabel') }}
-                  </h3>
-                  <p class="text-base sm:text-lg leading-relaxed text-gray-800 whitespace-pre-wrap text-pretty">
-                    {{ topicTranslation }}
-                  </p>
-                </section>
-
-                <section
-                  v-if="selected.explanation"
-                  class="pt-6 border-t border-gray-100"
-                  aria-labelledby="topic-exp-label"
-                >
-                  <h3 id="topic-exp-label" class="text-sm font-semibold text-gray-800 mb-2">
-                    {{ t('hadith.explanation') }}
-                  </h3>
-                  <p class="text-sm sm:text-base leading-relaxed text-gray-600 whitespace-pre-wrap text-pretty">
-                    {{ selected.explanation }}
-                  </p>
-                </section>
-              </div>
-            </div>
-          </article>
-
-          <div v-else class="space-y-2.5">
-            <div v-if="listLoading && !items.length" class="space-y-2">
-              <div v-for="n in 6" :key="n" class="h-[4.75rem] rounded-2xl bg-white border border-gray-100 animate-pulse" />
-            </div>
-            <p v-else-if="listError" class="text-sm text-red-600 px-1">{{ listError }}</p>
-            <ul v-else class="space-y-2" role="list">
-              <li v-for="(item, idx) in items" :key="item.id">
-                <button
-                  type="button"
-                  class="group w-full text-start rounded-2xl bg-white border border-gray-100 px-4 py-3.5
-                         hover:border-brand/25 hover:bg-brand-muted/15 transition-colors touch-manipulation min-h-14"
-                  @click="openOne(item.id)"
-                >
-                  <span class="flex gap-3 items-start">
-                    <span class="shrink-0 w-8 text-xs font-semibold tabular-nums text-gray-300 pt-1 group-hover:text-brand/50">
-                      {{ idx + 1 }}
-                    </span>
-                    <span class="min-w-0 flex-1">
-                      <span class="block text-sm sm:text-base font-semibold text-gray-900 leading-snug text-pretty">
-                        {{ item.title }}
-                      </span>
-                    </span>
-                    <span class="shrink-0 text-gray-300 group-hover:text-brand mt-1 text-lg" aria-hidden="true">›</span>
-                  </span>
-                </button>
-              </li>
-              <li
-                v-if="!items.length"
-                class="rounded-2xl bg-white border border-dashed border-gray-200 px-6 py-12 text-center text-sm text-gray-500"
-              >
-                {{ t('hadith.empty') }}
-              </li>
-            </ul>
-            <div v-if="hasMore" class="pt-3 flex justify-center">
-              <button type="button" class="athar-btn-secondary" :disabled="listLoading" @click="loadMore">
-                {{ listLoading ? '…' : t('hadith.more') }}
-              </button>
-            </div>
-          </div>
-        </template>
-
-        <!-- Books -->
-        <template v-else>
-          <div
-            v-if="!collectionKey"
-            class="rounded-2xl bg-white border border-dashed border-gray-200 px-6 py-16 text-center"
-          >
-            <p class="text-base font-semibold text-gray-800">{{ t('hadith.pickBook') }}</p>
-            <p class="mt-1 text-sm text-gray-500 max-w-sm mx-auto">{{ t('hadith.pickBookHint') }}</p>
-          </div>
-
-          <article v-else-if="bookSelected" class="space-y-3">
-            <div class="flex flex-wrap items-center gap-2">
-              <button type="button" class="athar-btn-secondary gap-1.5" @click="closeDetail">
-                <span aria-hidden="true">←</span> {{ t('hadith.back') }}
-              </button>
-              <div class="ms-auto flex gap-2">
-                <button
-                  type="button"
-                  class="athar-btn-secondary"
-                  :disabled="!bookPrevNumber"
-                  @click="openBookHadith(bookPrevNumber)"
-                >
-                  {{ t('hadith.prev') }}
-                </button>
-                <button
-                  type="button"
-                  class="athar-btn-secondary"
-                  :disabled="!bookNextNumber"
-                  @click="openBookHadith(bookNextNumber)"
-                >
-                  {{ t('hadith.next') }}
-                </button>
-              </div>
-            </div>
-
-            <div class="rounded-2xl bg-white border border-gray-100 overflow-hidden">
-              <header class="px-5 sm:px-8 pt-5 sm:pt-7 pb-4 border-b border-gray-50 space-y-3">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="inline-flex items-center min-h-8 px-2.5 rounded-lg bg-gray-100 text-gray-700 text-xs font-semibold tabular-nums">
-                    #{{ bookSelected.hadithnumber }}
-                  </span>
-                  <span
-                    v-if="bookSelected.grade"
-                    class="inline-flex items-center min-h-8 px-2.5 rounded-lg bg-gray-100 text-gray-700 text-xs font-semibold"
-                  >
-                    {{ t('hadith.collectionLabel', { label: bookSelected.grade }) }}
-                  </span>
-                  <span class="text-xs text-gray-400">{{ bookSelected.collection_name || activeBookName }}</span>
-                </div>
-                <h2 class="text-lg sm:text-xl font-semibold text-gray-900 tracking-tight">
-                  {{ t('hadith.narrationN', { n: bookSelected.hadithnumber }) }}
-                </h2>
-                <p v-if="bookNarrator" class="text-sm text-gray-600">
-                  <span class="font-semibold text-gray-500">{{ t('hadith.narratorLabel') }}:</span>
-                  {{ bookNarrator }}
-                </p>
-                <p v-if="bookSelected.grade" class="text-xs text-gray-500">{{ t('hadith.collectionLabelNote') }}</p>
-              </header>
-
-              <div class="px-5 sm:px-8 py-5 sm:py-7 space-y-7">
-                <section v-if="bookSelected.arabic" aria-labelledby="book-ar-label">
-                  <h3 id="book-ar-label" class="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-3">
-                    {{ t('hadith.arabicLabel') }}
-                  </h3>
-                  <div class="rounded-2xl bg-[#f4f7f5] px-4 sm:px-5 py-4 sm:py-5">
-                    <p
-                      class="font-arabic text-[1.25rem] sm:text-[1.4rem] leading-[2] text-gray-900 whitespace-pre-wrap text-start"
-                      dir="rtl"
-                      lang="ar"
-                    >{{ bookSelected.arabic }}</p>
-                  </div>
-                </section>
-
-                <section v-if="bookSelected.english" aria-labelledby="book-en-label">
-                  <h3 id="book-en-label" class="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-3">
-                    {{ t('hadith.translationLabel') }}
-                  </h3>
-                  <p class="text-base sm:text-lg leading-relaxed text-gray-800 whitespace-pre-wrap text-pretty">
-                    {{ bookSelected.english }}
-                  </p>
-                </section>
-              </div>
-            </div>
-          </article>
-
-          <div v-else class="space-y-2.5">
-            <div v-if="bookListLoading && !bookItems.length" class="space-y-2">
-              <div v-for="n in 6" :key="n" class="h-28 rounded-2xl bg-white border border-gray-100 animate-pulse" />
-            </div>
-            <p v-else-if="bookListError" class="text-sm text-red-600 px-1">{{ bookListError }}</p>
-            <ul v-else class="space-y-2" role="list">
-              <li v-for="item in bookItems" :key="item.id || item.hadithnumber">
-                <button
-                  type="button"
-                  class="group w-full text-start rounded-2xl bg-white border border-gray-100 px-4 py-4
-                         hover:border-brand/25 hover:bg-brand-muted/15 transition-colors touch-manipulation"
-                  @click="openBookHadith(item.hadithnumber)"
-                >
-                  <span class="flex gap-3 items-start">
-                    <span class="shrink-0 min-w-[2.5rem] text-xs font-semibold tabular-nums text-brand pt-0.5">
-                      #{{ item.hadithnumber }}
-                    </span>
-                    <span class="min-w-0 flex-1 space-y-2">
-                      <span
-                        v-if="extractBookNarrator(item.english)"
-                        class="block text-xs font-semibold text-gray-500"
-                      >
-                        {{ t('hadith.narratorLabel') }}: {{ extractBookNarrator(item.english) }}
-                      </span>
-                      <span
-                        v-if="item.arabic"
-                        class="block font-arabic text-[1.05rem] leading-[1.85] text-gray-900 line-clamp-3 text-start"
-                        dir="rtl"
-                        lang="ar"
-                      >{{ item.arabic }}</span>
-                      <span
-                        v-if="item.english"
-                        class="block text-sm text-gray-600 leading-snug line-clamp-2"
-                      >{{ stripNarratorPrefix(item.english) }}</span>
-                      <span
-                        v-if="item.grade"
-                        class="inline-flex text-xs font-semibold text-gray-600 bg-gray-100 px-2 py-0.5 rounded"
-                      >{{ t('hadith.collectionLabel', { label: item.grade }) }}</span>
-                    </span>
-                    <span class="shrink-0 text-gray-300 group-hover:text-brand mt-1 text-lg" aria-hidden="true">›</span>
-                  </span>
-                </button>
-              </li>
-              <li
-                v-if="!bookItems.length"
-                class="rounded-2xl bg-white border border-dashed border-gray-200 px-6 py-12 text-center text-sm text-gray-500"
-              >
-                {{ t('hadith.empty') }}
-              </li>
-            </ul>
-            <div v-if="bookHasMore" class="pt-3 flex justify-center">
-              <button type="button" class="athar-btn-secondary" :disabled="bookListLoading" @click="loadMoreBooks">
-                {{ bookListLoading ? '…' : t('hadith.more') }}
-              </button>
-            </div>
-          </div>
-        </template>
-      </section>
     </div>
-  </div>
+  </PageShell>
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useSeo, SEO_ORIGIN } from '@/composables/useSeo'
+import PageShell from '@/components/common/PageShell.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
 import { hadeethApi } from '@/api/hadeeth'
 import { UMMAH_STRONG_COLLECTIONS, ummahHadithApi } from '@/api/ummahHadith'
+import HadithTopicList from './HadithTopicList.vue'
+import HadithTopicPane from './HadithTopicPane.vue'
+import HadithBookRow from './HadithBookRow.vue'
+import HadithBookPane from './HadithBookPane.vue'
+import HadithSearchInput from './HadithSearchInput.vue'
+import HadithPicker from './HadithPicker.vue'
+import HadithLanguageSelect from './HadithLanguageSelect.vue'
+import HadithCoverCredits from './HadithCoverCredits.vue'
+import { bookName } from './citations.js'
+import { lastViewed, savedList } from './savedHadith.js'
+import { loadBookIndex, splitByBook } from './topicBooks.js'
+import { createTitleIndex, excerpt, isArabic, matches, normalizeForSearch, parseReference, queryVariants } from './hadithSearch.js'
+
+const LANGUAGES = [
+  { code: 'en', native: 'English', short: 'EN' },
+  { code: 'ar', native: 'العربية', short: 'AR' },
+  { code: 'sw', native: 'Kiswahili', short: 'SW' },
+]
+const MAX_RESULTS = 100
 
 const { t, locale } = useI18n({ useScope: 'global' })
 const route = useRoute()
@@ -521,465 +292,241 @@ useSeo(() => {
   }
 })
 
-const mode = ref('topics')
-const language = ref(locale.value === 'ar' ? 'ar' : locale.value === 'sw' ? 'sw' : 'en')
-const languages = ref([
-  { code: 'en', native: 'English' },
-  { code: 'ar', native: 'العربية' },
-  { code: 'sw', native: 'Kiswahili' },
-])
+// The URL is the state, so the phone's back gesture returns to the list.
+const query = computed(() => route.query)
+// Books open first; topic links carry mode=topics, a topic or a narration.
+const mode = computed(() => {
+  const q = query.value
+  if (q.mode === 'topics' || q.cat) return 'topics'
+  return q.id && !q.book && !q.topic ? 'topics' : 'books'
+})
+const defaultLanguage = computed(() => (['ar', 'sw'].includes(locale.value) ? locale.value : 'en'))
+const language = computed(() =>
+  LANGUAGES.some(l => l.code === query.value.lang) ? query.value.lang : defaultLanguage.value,
+)
+const languageName = computed(() => LANGUAGES.find(l => l.code === language.value).native)
+const narrationId = computed(() => (query.value.id ? String(query.value.id) : null))
+const savedOpen = computed(() => Boolean(query.value.saved))
+const detailOpen = computed(() =>
+  mode.value === 'books' ? Boolean(query.value.book) : Boolean(query.value.cat || query.value.id || query.value.saved),
+)
+
+function go({ mode: nextMode, ...rest }, { replace = false } = {}) {
+  const next = { ...rest }
+  if (nextMode === 'books') next.mode = 'books'
+  else if (nextMode === 'topics' && !next.cat && !next.id) next.mode = 'topics'
+  if (query.value.lang) next.lang = query.value.lang
+  for (const key of Object.keys(next)) if (!next[key]) delete next[key]
+  router[replace ? 'replace' : 'push']({ query: next })
+}
+
+const picked = computed(() => {
+  if (mode.value === 'books') return filterTopic.value ? `cat:${filterTopic.value.id}` : ''
+  return activeCategory.value ? `cat:${activeCategory.value.id}` : ''
+})
+const otherView = computed(() => t(mode.value === 'books' ? 'hadith.modeTopics' : 'hadith.modeBooks'))
+
+// On books the picker filters; on topics it opens the topic.
+function pick(value) {
+  const id = value.startsWith('cat:') ? value.slice(4) : null
+  if (value === 'view') go({ mode: mode.value === 'books' ? 'topics' : 'books' })
+  else if (mode.value === 'books') go({ mode: 'books', book: query.value.book, topic: id })
+  else go(id ? { cat: id } : { mode: 'topics' })
+}
+
+// Typing a number updates one history entry instead of adding one per digit.
+function jumpTo(n) {
+  go({ mode: 'books', book: activeBook.value.key, ...(n ? { n } : {}) }, { replace: Boolean(query.value.n) })
+}
+
+function setLanguage(code) {
+  router.replace({ query: { ...query.value, lang: code } })
+}
+
+// Wide screens open the first item so the panel is never empty.
+const wide = ref(false)
+let media = null
+const onMedia = (event) => {
+  wide.value = event.matches
+}
+
 const categories = ref([])
-const categoryId = ref(null)
-const items = ref([])
-const page = ref(1)
-const hasMore = ref(false)
-const selected = ref(null)
 const catLoading = ref(true)
-const catError = ref('')
-const listLoading = ref(false)
-const listError = ref('')
-
+const catError = ref(false)
 const books = ref([])
-const collectionKey = ref(null)
-const bookItems = ref([])
-const bookPage = ref(1)
-const bookHasMore = ref(false)
-const bookSelected = ref(null)
 const bookLoading = ref(false)
-const bookError = ref('')
-const bookListLoading = ref(false)
-const bookListError = ref('')
-const booksLoaded = ref(false)
-const syncingFromRoute = ref(false)
-const writingQuery = ref(false)
+const bookError = ref(false)
 let catSeq = 0
-let listSeq = 0
-let detailSeq = 0
-let bookListSeq = 0
-let bookDetailSeq = 0
 
-const mainPane = ref(null)
-const mobileRail = ref(null)
-
-const topCategories = computed(() =>
-  (categories.value || []).filter(c => !c.parent_id).slice(0, 40),
-)
-
-const preferredLanguages = computed(() => {
-  const prefer = new Set(['ar', 'en', 'sw'])
-  const list = languages.value || []
-  const ranked = list.filter(l => prefer.has(String(l.code || l).toLowerCase()))
-  return ranked.length ? ranked : list
+const titles = createTitleIndex({
+  fetchList: async (lang, categoryId) => {
+    const data = await hadeethApi.list({ language: lang, categoryId, page: 1, perPage: 2000 })
+    return data?.data || []
+  },
 })
 
-const activeCategoryTitle = computed(() => {
-  const cat = topCategories.value.find(c => String(c.id) === String(categoryId.value))
-  return cat?.title || ''
+const topCategories = computed(() => categories.value.filter(c => !c.parent_id))
+
+const activeCategory = computed(() => {
+  if (mode.value !== 'topics') return null
+  if (query.value.cat) return topCategories.value.find(c => String(c.id) === String(query.value.cat)) || null
+  return wide.value && !query.value.id ? topCategories.value[0] || null : null
 })
 
-const activeBookName = computed(() => {
-  const book = books.value.find(b => b.key === collectionKey.value)
-  return book?.name || ''
+const filterTopic = computed(() =>
+  mode.value === 'books' && query.value.topic
+    ? topCategories.value.find(c => String(c.id) === String(query.value.topic)) || null
+    : null,
+)
+
+// Narration ids per book for the filtered topic.
+const split = ref(null)
+const splitError = ref(false)
+let splitSeq = 0
+
+const activeBook = computed(() => {
+  if (mode.value !== 'books') return null
+  if (query.value.book) return books.value.find(b => b.key === query.value.book) || null
+  if (!wide.value) return null
+  if (!query.value.topic) return books.value[0] || null
+  return books.value.find(b => split.value?.[b.key]?.size) || null
 })
 
-const sidebarLoading = computed(() =>
-  mode.value === 'topics' ? catLoading.value : bookLoading.value,
-)
-
-const sidebarError = computed(() =>
-  mode.value === 'topics' ? catError.value : bookError.value,
-)
-
-const sidebarCount = computed(() =>
-  mode.value === 'topics' ? topCategories.value.length : books.value.length,
-)
-
-const showingDetail = computed(() =>
-  mode.value === 'topics' ? Boolean(selected.value) : Boolean(bookSelected.value),
-)
-
-const crumbMid = computed(() =>
-  mode.value === 'topics' ? activeCategoryTitle.value : activeBookName.value,
-)
-
-const crumbDetail = computed(() => {
-  if (mode.value === 'topics') return selected.value?.title || t('hadith.narration')
-  if (bookSelected.value?.hadithnumber != null) {
-    return t('hadith.narrationN', { n: bookSelected.value.hadithnumber })
+// On phones the opened item takes over the page heading.
+const header = computed(() => {
+  const item = !wide.value && detailOpen.value ? activeBook.value || activeCategory.value : null
+  if (item) {
+    const narrowed = mode.value === 'books' && filterTopic.value && split.value
+    const count = narrowed ? split.value[item.key].size : item.total_hadiths || item.hadeeths_count
+    const description = count || narrowed ? `${count} ${t('hadith.narrations')}` : ''
+    return {
+      title: item.key ? bookName(item, language.value) : item.title,
+      description: narrowed ? `${description} · ${filterTopic.value.title}` : description,
+    }
   }
-  return t('hadith.narration')
-})
-
-const listCountLabel = computed(() => {
-  if (mode.value === 'topics' && categoryId.value && !selected.value && items.value.length) {
-    return `${items.value.length}${hasMore.value ? '+' : ''} ${t('hadith.narrations')}`
+  return {
+    title: t('hadith.title'),
+    description: mode.value === 'topics'
+      ? t('hadith.subtitle')
+      : filterTopic.value
+        ? t('hadith.booksByTopic', { topic: filterTopic.value.title })
+        : t('hadith.booksSubtitle'),
   }
-  if (mode.value === 'books' && collectionKey.value && !bookSelected.value && bookItems.value.length) {
-    return `${bookItems.value.length}${bookHasMore.value ? '+' : ''} ${t('hadith.narrations')}`
+})
+
+const topicQuery = ref('')
+const bookQuery = ref('')
+const results = ref([])
+const searchState = ref('ready')
+let searchSeq = 0
+
+const searching = computed(() => topicQuery.value.trim().length >= 3)
+
+const topicMatches = computed(() =>
+  topCategories.value.filter(c => matches(normalizeForSearch(c.title), topicQuery.value)),
+)
+
+let searchTimer = null
+
+async function search(text, lang, topics, mine) {
+  const searchLang = isArabic(text) ? 'ar' : lang
+  const [found, titled] = await Promise.allSettled([
+    Promise.all(queryVariants(text).map(phrase => hadeethApi.search(phrase, searchLang))),
+    titles.all(searchLang, topics.map(c => c.id)),
+  ])
+  if (mine !== searchSeq) return
+  const rows = new Map()
+  for (const row of found.value?.flatMap(list => list || []) || []) {
+    rows.set(String(row.id), { id: row.id, title: row.title, excerpt: excerpt(row.hadith_text_highlights) })
   }
-  return ''
-})
-
-const topicArabic = computed(() => {
-  const s = selected.value
-  if (!s) return ''
-  return s.hadeeth_ar || (language.value === 'ar' ? s.hadeeth : '') || ''
-})
-
-const topicTranslation = computed(() => {
-  const s = selected.value
-  if (!s || language.value === 'ar') return ''
-  const text = s.hadeeth || ''
-  if (topicArabic.value && text === topicArabic.value) return ''
-  return text
-})
-
-const topicNarrator = computed(() => {
-  const s = selected.value
-  if (!s) return ''
-  if (language.value === 'ar') return s.attribution_ar || s.attribution || ''
-  return s.attribution || s.attribution_ar || ''
-})
-
-const bookNarrator = computed(() => extractBookNarrator(bookSelected.value?.english))
-
-const topicIndex = computed(() => {
-  if (!selected.value) return -1
-  return items.value.findIndex(i => String(i.id) === String(selected.value.id))
-})
-
-const topicPrevId = computed(() => {
-  const i = topicIndex.value
-  return i > 0 ? items.value[i - 1]?.id : null
-})
-
-const topicNextId = computed(() => {
-  const i = topicIndex.value
-  if (i < 0) return null
-  return i < items.value.length - 1 ? items.value[i + 1]?.id : null
-})
-
-const bookIndex = computed(() => {
-  if (!bookSelected.value) return -1
-  return bookItems.value.findIndex(
-    i => String(i.hadithnumber) === String(bookSelected.value.hadithnumber),
-  )
-})
-
-const bookPrevNumber = computed(() => {
-  const i = bookIndex.value
-  return i > 0 ? bookItems.value[i - 1]?.hadithnumber : null
-})
-
-const bookNextNumber = computed(() => {
-  const i = bookIndex.value
-  if (i < 0) return null
-  return i < bookItems.value.length - 1 ? bookItems.value[i + 1]?.hadithnumber : null
-})
-
-function bookShortName(book) {
-  const name = String(book?.name || book?.key || '')
-  return name
-    .replace(/^Sahih\s+/i, '')
-    .replace(/^Sunan\s+/i, '')
-    .replace(/^Jami(?:\s+at-)?/i, '')
-    || name
-}
-
-function extractBookNarrator(english) {
-  const m = String(english || '').match(/^Narrated\s+([^:]+):/i)
-  return m ? m[1].trim() : ''
-}
-
-function stripNarratorPrefix(english) {
-  return String(english || '').replace(/^Narrated\s+[^:]+:\s*/i, '')
-}
-
-function focusMain() {
-  nextTick(() => {
-    mainPane.value?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
-  })
-}
-
-function scrollActiveChip() {
-  nextTick(() => {
-    const id = mode.value === 'topics'
-      ? (categoryId.value != null ? `cat-${categoryId.value}` : '')
-      : (collectionKey.value ? `book-${collectionKey.value}` : '')
-    if (!id || !mobileRail.value) return
-    const el = mobileRail.value.querySelector(`[data-rail-id="${id}"]`)
-    el?.scrollIntoView?.({ behavior: 'smooth', inline: 'center', block: 'nearest' })
-  })
-}
-
-function syncQuery() {
-  if (syncingFromRoute.value || writingQuery.value) return
-  const q = {}
-  if (mode.value === 'books') q.mode = 'books'
-  if (mode.value === 'topics' && language.value && language.value !== 'en') q.lang = language.value
-  if (mode.value === 'topics' && categoryId.value) q.cat = String(categoryId.value)
-  if (mode.value === 'topics' && selected.value?.id) q.id = String(selected.value.id)
-  if (mode.value === 'books' && collectionKey.value) q.book = collectionKey.value
-  if (mode.value === 'books' && bookSelected.value?.hadithnumber != null) {
-    q.n = String(bookSelected.value.hadithnumber)
+  for (const row of titled.value || []) {
+    if (!rows.has(String(row.id)) && matches(row.key, text)) rows.set(String(row.id), row)
   }
-  const cur = route.query
-  const same =
-    String(cur.mode || '') === String(q.mode || '')
-    && String(cur.lang || '') === String(q.lang || '')
-    && String(cur.cat || '') === String(q.cat || '')
-    && String(cur.id || '') === String(q.id || '')
-    && String(cur.book || '') === String(q.book || '')
-    && String(cur.n || '') === String(q.n || '')
-  if (same) return
-  writingQuery.value = true
-  router.replace({ query: q }).finally(() => {
-    writingQuery.value = false
-  })
+  results.value = [...rows.values()]
+  searchState.value = !rows.size && found.status === 'rejected' ? 'error' : 'ready'
 }
 
-async function loadLanguages() {
+watch([topicQuery, language, topCategories], ([text, lang, topics]) => {
+  const mine = ++searchSeq
+  clearTimeout(searchTimer)
+  results.value = []
+  if (text.trim().length < 3 || !topics.length) return
+  searchState.value = 'loading'
+  searchTimer = setTimeout(() => search(text.trim(), lang, topics, mine), 300)
+})
+
+const matchBooks = text =>
+  books.value.filter(b => matches(normalizeForSearch(`${b.name} ${b.arabic_name} ${b.key}`), text))
+
+const bookMatches = computed(() => {
+  const found = matchBooks(parseReference(bookQuery.value)?.name ?? bookQuery.value)
+  return split.value ? found.filter(b => split.value[b.key]?.size) : found
+})
+
+watch([filterTopic, language], async ([topic, lang]) => {
+  const mine = ++splitSeq
+  split.value = null
+  splitError.value = false
+  if (!topic) return
   try {
-    const data = await hadeethApi.languages()
-    const list = Array.isArray(data) ? data : (data?.data || [])
-    if (list.length) languages.value = list
+    const [rows, index] = await Promise.all([titles.titlesFor(lang, topic.id), loadBookIndex()])
+    if (mine === splitSeq) split.value = splitByBook(rows, index)
   } catch {
-    /* keep defaults */
+    if (mine === splitSeq) splitError.value = true
   }
-}
+}, { immediate: true })
+
+const references = computed(() => {
+  const ref_ = parseReference(bookQuery.value)
+  return ref_ ? matchBooks(ref_.name).map(book => ({ book, number: ref_.number })) : []
+})
 
 async function loadCategories() {
-  const seq = ++catSeq
+  const mine = ++catSeq
   catLoading.value = true
-  catError.value = ''
+  catError.value = false
   try {
     const data = await hadeethApi.categories(language.value)
-    if (seq !== catSeq) return
+    if (mine !== catSeq) return
     categories.value = Array.isArray(data) ? data : (data?.data || [])
   } catch {
-    if (seq !== catSeq) return
-    catError.value = t('hadith.loadError')
+    if (mine !== catSeq) return
     categories.value = []
+    catError.value = true
   } finally {
-    if (seq === catSeq) catLoading.value = false
+    if (mine === catSeq) catLoading.value = false
   }
-}
-
-async function loadList({ append = false } = {}) {
-  if (!categoryId.value) return
-  const seq = ++listSeq
-  const cat = categoryId.value
-  const lang = language.value
-  listLoading.value = true
-  listError.value = ''
-  try {
-    const data = await hadeethApi.list({
-      language: lang,
-      categoryId: cat,
-      page: page.value,
-      perPage: 20,
-    })
-    if (seq !== listSeq) return
-    const rows = data?.data || data?.hadeeths || (Array.isArray(data) ? data : [])
-    items.value = append ? [...items.value, ...rows] : rows
-    const meta = data?.meta || data?.pagination
-    hasMore.value = Boolean(meta?.next_page || (rows.length >= 20))
-  } catch {
-    if (seq !== listSeq) return
-    listError.value = t('hadith.loadError')
-    if (!append) items.value = []
-  } finally {
-    if (seq === listSeq) listLoading.value = false
-  }
-}
-
-function selectCategory(id) {
-  categoryId.value = id
-  selected.value = null
-  items.value = []
-  detailSeq += 1
-  page.value = 1
-  loadList()
-  scrollActiveChip()
-  syncQuery()
-}
-
-async function openOne(id) {
-  if (!id) return
-  const seq = ++detailSeq
-  try {
-    const row = await hadeethApi.one(id, language.value)
-    if (seq !== detailSeq) return
-    selected.value = row
-    focusMain()
-    syncQuery()
-  } catch {
-    if (seq !== detailSeq) return
-    listError.value = t('hadith.loadError')
-  }
-}
-
-function loadMore() {
-  page.value += 1
-  loadList({ append: true })
-}
-
-function onLanguageChange() {
-  selected.value = null
-  categoryId.value = null
-  items.value = []
-  detailSeq += 1
-  listSeq += 1
-  listLoading.value = false
-  loadCategories()
-  syncQuery()
 }
 
 async function loadBooks() {
+  if (books.value.length || bookLoading.value) return
   bookLoading.value = true
-  bookError.value = ''
+  bookError.value = false
   try {
     const data = await ummahHadithApi.collections()
-    const rows = data?.collections || (Array.isArray(data) ? data : [])
     const allow = new Set(UMMAH_STRONG_COLLECTIONS)
-    books.value = rows.filter(c => allow.has(c.key))
-    booksLoaded.value = true
+    books.value = (data?.collections || []).filter(c => allow.has(c.key))
   } catch {
-    bookError.value = t('hadith.loadError')
-    books.value = []
+    bookError.value = true
   } finally {
     bookLoading.value = false
   }
 }
 
-async function loadBookList({ append = false } = {}) {
-  if (!collectionKey.value) return
-  const seq = ++bookListSeq
-  const key = collectionKey.value
-  bookListLoading.value = true
-  bookListError.value = ''
-  try {
-    const data = await ummahHadithApi.list({
-      collection: key,
-      page: bookPage.value,
-      limit: 20,
-    })
-    if (seq !== bookListSeq) return
-    const rows = data?.hadiths || []
-    bookItems.value = append ? [...bookItems.value, ...rows] : rows
-    const totalPages = Number(data?.total_pages || 0)
-    bookHasMore.value = bookPage.value < totalPages || (!totalPages && rows.length >= 20)
-  } catch {
-    if (seq !== bookListSeq) return
-    bookListError.value = t('hadith.loadError')
-    if (!append) bookItems.value = []
-  } finally {
-    if (seq === bookListSeq) bookListLoading.value = false
+onMounted(() => {
+  media = window.matchMedia?.('(min-width: 1024px)')
+  if (media) {
+    wide.value = media.matches
+    media.addEventListener('change', onMedia)
   }
-}
+  loadCategories()
+  loadBooks()
+})
 
-function selectBook(key) {
-  collectionKey.value = key
-  bookSelected.value = null
-  bookItems.value = []
-  bookDetailSeq += 1
-  bookPage.value = 1
-  loadBookList()
-  scrollActiveChip()
-  syncQuery()
-}
+watch(language, loadCategories)
 
-async function openBookHadith(number) {
-  if (number == null) return
-  const seq = ++bookDetailSeq
-  const key = collectionKey.value
-  try {
-    const row = await ummahHadithApi.one(key, number)
-    if (seq !== bookDetailSeq) return
-    bookSelected.value = row
-    focusMain()
-    syncQuery()
-  } catch {
-    if (seq !== bookDetailSeq) return
-    bookListError.value = t('hadith.loadError')
-  }
-}
-
-function loadMoreBooks() {
-  bookPage.value += 1
-  loadBookList({ append: true })
-}
-
-function closeDetail() {
-  detailSeq += 1
-  bookDetailSeq += 1
-  if (mode.value === 'topics') selected.value = null
-  else bookSelected.value = null
-  syncQuery()
-}
-
-async function setMode(next) {
-  if (mode.value === next) return
-  mode.value = next
-  detailSeq += 1
-  bookDetailSeq += 1
-  selected.value = null
-  bookSelected.value = null
-  if (next === 'books' && !booksLoaded.value) await loadBooks()
-  scrollActiveChip()
-  syncQuery()
-}
-
-async function applyRouteQuery() {
-  syncingFromRoute.value = true
-  try {
-    const q = route.query
-    const nextMode = q.mode === 'books' ? 'books' : 'topics'
-    mode.value = nextMode
-
-    if (nextMode === 'topics') {
-      if (q.lang && ['ar', 'en', 'sw'].includes(String(q.lang))) {
-        language.value = String(q.lang)
-      }
-      await loadCategories()
-      if (q.cat) {
-        categoryId.value = String(q.cat)
-        page.value = 1
-        await loadList()
-        if (q.id) await openOne(String(q.id))
-      }
-    } else {
-      if (!booksLoaded.value) await loadBooks()
-      if (q.book && UMMAH_STRONG_COLLECTIONS.includes(String(q.book))) {
-        collectionKey.value = String(q.book)
-        bookPage.value = 1
-        await loadBookList()
-        if (q.n) await openBookHadith(String(q.n))
-      }
-    }
-    scrollActiveChip()
-  } finally {
-    syncingFromRoute.value = false
-  }
-}
-
-watch(
-  () => route.query,
-  async (q, prev) => {
-    if (syncingFromRoute.value || writingQuery.value) return
-    const keys = ['mode', 'lang', 'cat', 'id', 'book', 'n']
-    const changed = keys.some(k => String(q[k] || '') !== String(prev?.[k] || ''))
-    if (!changed) return
-    await applyRouteQuery()
-  },
-)
-
-onMounted(async () => {
-  await loadLanguages()
-  if (Object.keys(route.query || {}).length) {
-    await applyRouteQuery()
-  } else {
-    await loadCategories()
-  }
+onBeforeUnmount(() => {
+  clearTimeout(searchTimer)
+  media?.removeEventListener('change', onMedia)
 })
 </script>

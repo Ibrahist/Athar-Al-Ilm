@@ -1,278 +1,182 @@
 <template>
   <!-- Pattern: Detail / Record -->
-  <div class="min-h-screen" style="background:#020205;">
-
-    <!-- ── Breadcrumb ────────────────────────────────────────────────── -->
-    <div class="max-w-7xl mx-auto px-4 pt-6 sm:pt-8 pb-4">
-      <nav class="text-sm text-white/35 flex items-center gap-2 flex-wrap">
-        <RouterLink to="/library" class="hover:text-brand-light transition-colors">Library</RouterLink>
-        <span>/</span>
-        <span class="text-white/60 truncate max-w-[200px] sm:max-w-xs">{{ book?.title || '…' }}</span>
-      </nav>
-    </div>
+  <PageShell width="detail">
 
     <!-- ── Loading skeleton ──────────────────────────────────────────── -->
-    <div v-if="loading" class="max-w-7xl mx-auto px-4 pb-20">
-      <div class="animate-pulse space-y-6">
-        <div class="h-8 bg-white/[0.06] rounded-xl w-2/3"></div>
-        <div class="h-4 bg-white/[0.04] rounded-xl w-1/3"></div>
-        <div class="h-[60vh] bg-white/[0.04] rounded-2xl mt-8"></div>
-      </div>
+    <div v-if="loading" class="animate-pulse space-y-6">
+      <div class="h-8 bg-gray-100 rounded-xl w-2/3"></div>
+      <div class="h-4 bg-gray-100 rounded-xl w-1/3"></div>
+      <div class="h-[60vh] bg-gray-100 rounded-2xl"></div>
     </div>
 
     <!-- ── Error ─────────────────────────────────────────────────────── -->
-    <div v-else-if="error"
-         class="max-w-7xl mx-auto px-4 pb-20">
-      <div class="bg-red-900/20 border border-red-500/30 text-red-300 px-6 py-4 rounded-xl text-sm">
-        {{ error }}
-      </div>
+    <div
+      v-else-if="error"
+      role="alert"
+      class="bg-red-50 border border-red-200 text-red-700 px-6 py-4 rounded-xl text-sm"
+    >
+      {{ error }}
     </div>
 
     <!-- ── Content ───────────────────────────────────────────────────── -->
     <template v-else-if="book">
-      <div class="max-w-7xl mx-auto px-4 pb-20">
+      <PageHeader :title="book.title" :description="book.author || 'Unknown Author'" />
 
-        <!-- Desktop: 2-col layout | Mobile: stacked (info first, then PDF) -->
-        <div class="flex flex-col lg:flex-row gap-6 lg:gap-8 lg:items-start">
+      <!-- Desktop: viewer left, info right | Mobile: info first, then viewer -->
+      <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start">
 
-          <!-- ── Info panel ─────────────────────────────────────────── -->
-          <div class="w-full lg:w-80 xl:w-96 shrink-0 order-1 lg:order-2">
-            <div class="lg:sticky lg:top-28 space-y-4">
+        <!-- ── Info panel ─────────────────────────────────────────── -->
+        <div class="order-1 lg:order-2 space-y-4">
+          <div class="athar-card">
+            <div class="aspect-[3/4] max-w-[160px] mx-auto rounded-xl overflow-hidden mb-4 bg-gray-100">
+              <img v-if="book.cover_url && !coverBroken" :src="book.cover_url" :alt="book.title"
+                   class="w-full h-full object-cover" @error="brokenCoverUrl = book.cover_url" />
+              <BrandCover v-else :seed="book.slug || String(book.id)" :title="book.title" icon="pi-book" />
+            </div>
 
-              <!-- Cover + title card -->
-              <div class="rounded-2xl overflow-hidden p-5 sm:p-6"
-                   style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.07);">
+            <p v-if="book.category" class="text-xs font-semibold uppercase tracking-wider text-brand mb-2">
+              {{ book.category }}
+            </p>
 
-                <!-- Cover image -->
-                <div class="aspect-[3/4] max-w-[160px] mx-auto rounded-xl overflow-hidden mb-5"
-                     style="background:rgba(255,255,255,0.06);">
-                  <img v-if="book.cover_url" :src="book.cover_url" :alt="book.title"
-                       class="w-full h-full object-cover" />
-                  <div v-else class="w-full h-full flex items-center justify-center">
-                    <svg class="w-10 h-10 text-white/15" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1"
-                            d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-                    </svg>
-                  </div>
-                </div>
+            <p v-if="infoLine" class="text-sm text-gray-500 mb-4">{{ infoLine }}</p>
 
-                <!-- Category badge -->
-                <span v-if="book.category"
-                      class="inline-block text-xs font-semibold uppercase tracking-widest px-2.5 py-1 rounded-full mb-3"
-                      style="background:rgba(35,78,204,0.15); color:#3d65e8; border:1px solid rgba(35,78,204,0.25);">
-                  {{ book.category }}
-                </span>
-
-                <h1 class="text-white font-semibold text-lg sm:text-xl leading-snug mb-1">{{ book.title }}</h1>
-                <p class="text-white/45 text-sm mb-4">{{ book.author || 'Unknown Author' }}</p>
-
-                <!-- Meta chips -->
-                <div class="flex flex-wrap gap-2 mb-5">
-                  <span v-if="displayPageCount"
-                        class="text-xs text-white/40 border border-white/10 rounded-lg px-2.5 py-1">
-                    {{ displayPageCount }} pages
-                  </span>
-                  <span v-if="displaySizeMb"
-                        class="text-xs text-white/40 border border-white/10 rounded-lg px-2.5 py-1">
-                    {{ displaySizeMb.toFixed(1) }} MB
-                  </span>
-                  <span v-if="book.language"
-                        class="text-xs text-white/40 border border-white/10 rounded-lg px-2.5 py-1 uppercase">
-                    {{ book.language }}
-                  </span>
-                </div>
-
-                <!-- Volume selector (multi-volume books) -->
-                <div v-if="isMultiVolume" class="mb-5">
-                  <p class="text-xs font-semibold uppercase tracking-widest text-white/25 mb-2">
-                    {{ volumes.length }} Volumes
-                  </p>
-                  <div class="space-y-1.5 max-h-72 overflow-y-auto pr-1">
-                    <button
-                      v-for="(vol, i) in volumes"
-                      :key="i"
-                      type="button"
-                      @click="selectVolume(i)"
-                      class="w-full text-left flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors"
-                      :class="i === selectedIndex
-                        ? 'bg-brand/15 border border-brand/40'
-                        : 'border border-white/[0.08] hover:border-white/20'"
-                    >
-                      <span class="shrink-0 w-7 h-7 rounded-lg flex items-center justify-center text-xs font-semibold"
-                            :class="i === selectedIndex ? 'bg-brand text-white' : 'bg-white/[0.06] text-white/50'">
-                        {{ vol.number }}
-                      </span>
-                      <span class="min-w-0 flex-1">
-                        <span class="block text-sm font-semibold truncate"
-                              :class="i === selectedIndex ? 'text-white' : 'text-white/60'">
-                          {{ vol.title || `Volume ${vol.number}` }}
-                        </span>
-                        <span v-if="vol.page_count" class="block text-xs text-white/30">{{ vol.page_count }} pages</span>
-                      </span>
-                    </button>
-                  </div>
-                </div>
-
-                <!-- Download button -->
-                <a v-if="currentPdfUrl"
-                   :href="currentPdfUrl"
-                   download
-                   target="_blank"
-                   rel="noopener noreferrer"
-                   class="w-full flex items-center justify-center gap-2 bg-brand hover:bg-brand-dark text-white
-                          font-semibold text-sm px-5 py-3 rounded-xl transition-all duration-200
-                          shadow-lg shadow-brand/25 hover:shadow-brand/40 hover:-translate-y-0.5 mb-3"
+            <!-- Volume selector (multi-volume books) -->
+            <div v-if="isMultiVolume" class="mb-4">
+              <p class="text-sm font-semibold text-gray-900 mb-2">{{ volumes.length }} Volumes</p>
+              <div class="space-y-2 max-h-72 overflow-y-auto">
+                <button
+                  v-for="(vol, i) in volumes"
+                  :key="i"
+                  type="button"
+                  @click="selectVolume(i)"
+                  class="w-full min-h-11 text-left flex items-center gap-3 rounded-xl px-3 py-2 border transition-colors"
+                  :class="i === selectedIndex
+                    ? 'border-brand/40 bg-brand-muted'
+                    : 'border-gray-200 hover:border-brand/30'"
                 >
-                  <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2z"/>
-                  </svg>
-                  {{ isMultiVolume ? `Download Vol ${currentVolume?.number}` : 'Download PDF' }}
-                </a>
-
-                <!-- Open in new tab (mobile friendly) -->
-                <a v-if="currentPdfUrl"
-                   :href="currentPdfUrl"
-                   target="_blank"
-                   rel="noopener noreferrer"
-                   class="w-full flex items-center justify-center gap-2 text-white/50 hover:text-white
-                          border border-white/10 hover:border-white/25 font-medium text-sm px-5 py-2.5
-                          rounded-xl transition-all duration-200"
-                >
-                  <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M10 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4M14 4h6m0 0v6m0-6L10 14"/>
-                  </svg>
-                  Open in new tab
-                </a>
-              </div>
-
-              <!-- Description -->
-              <div v-if="book.description"
-                   class="rounded-2xl p-5"
-                   style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.07);">
-                <p class="text-xs font-semibold uppercase tracking-widest text-white/25 mb-3">About this book</p>
-                <p class="text-white/50 text-sm leading-relaxed"
-                   :class="descExpanded ? '' : 'line-clamp-4'">
-                  {{ book.description }}
-                </p>
-                <button v-if="book.description.length > 200"
-                        @click="descExpanded = !descExpanded"
-                        class="text-brand-light text-xs font-semibold mt-2 hover:underline">
-                  {{ descExpanded ? 'Show less' : 'Read more' }}
+                  <span class="shrink-0 w-7 h-7 rounded-lg flex items-center justify-center text-xs font-semibold"
+                        :class="i === selectedIndex ? 'bg-brand text-white' : 'bg-gray-100 text-gray-600'">
+                    {{ vol.number }}
+                  </span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block text-sm font-semibold truncate text-gray-900">
+                      {{ vol.title || `Volume ${vol.number}` }}
+                    </span>
+                    <span v-if="vol.page_count" class="block text-xs text-gray-500">{{ vol.page_count }} pages</span>
+                  </span>
                 </button>
               </div>
-
-              <!-- Tags -->
-              <div v-if="book.tags?.length"
-                   class="flex flex-wrap gap-2">
-                <span v-for="tag in book.tags" :key="tag"
-                      class="text-xs text-white/35 border border-white/08 rounded-lg px-2.5 py-1">
-                  #{{ tag }}
-                </span>
-              </div>
-
             </div>
-          </div>
 
-          <!-- ── PDF / Audio viewer ──────────────────────────────────── -->
-          <div class="flex-1 order-2 lg:order-1 space-y-4">
-
-            <!-- Audio player -->
-            <div v-if="book.audio_url"
-                 class="rounded-2xl p-5"
-                 style="background:rgba(35,78,204,0.08); border:1px solid rgba(35,78,204,0.2);">
-              <div class="flex items-center gap-3 mb-3">
-                <div class="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
-                     style="background:rgba(35,78,204,0.25);">
-                  <svg class="w-4 h-4 text-brand-light" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M3 18v-6a9 9 0 0 1 18 0v6"/>
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z"/>
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
-                  </svg>
-                </div>
-                <p class="text-brand-light font-semibold text-sm">Audiobook available</p>
-              </div>
-              <audio
-                controls
-                :src="book.audio_url"
-                class="w-full rounded-xl"
-                style="accent-color:#0B3D2E;"
+            <div class="flex flex-col gap-2">
+              <a v-if="currentPdfUrl"
+                 :href="currentPdfUrl"
+                 download
+                 target="_blank"
+                 rel="noopener noreferrer"
+                 class="athar-btn-primary w-full"
               >
-                Your browser does not support the audio element.
-              </audio>
+                {{ isMultiVolume ? `Download Vol ${currentVolume?.number}` : 'Download PDF' }}
+              </a>
+              <a v-if="currentPdfUrl"
+                 :href="currentPdfUrl"
+                 target="_blank"
+                 rel="noopener noreferrer"
+                 class="athar-btn-secondary w-full"
+              >
+                Open in new tab
+              </a>
             </div>
-
-            <!-- PDF Viewer -->
-            <div v-if="currentPdfUrl"
-                 class="rounded-2xl overflow-hidden"
-                 style="border:1px solid rgba(255,255,255,0.07);">
-              <!-- Label bar -->
-              <div class="flex items-center justify-between px-4 py-2.5"
-                   style="background:#0d0d12; border-bottom:1px solid rgba(255,255,255,0.06);">
-                <span class="text-white/40 text-xs font-semibold truncate pr-3">
-                  {{ isMultiVolume ? (currentVolume?.title || `Volume ${currentVolume?.number}`) : 'PDF Preview' }}
-                </span>
-                <a :href="currentPdfUrl" target="_blank" rel="noopener noreferrer"
-                   class="text-brand-light text-xs font-semibold hover:underline flex items-center gap-1 shrink-0">
-                  <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M10 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4M14 4h6m0 0v6m0-6L10 14"/>
-                  </svg>
-                  Full screen
-                </a>
-              </div>
-
-              <!-- iframe — hidden on mobile (too small), button shown instead.
-                   :key forces a reload when switching volumes. -->
-              <iframe
-                :key="currentPdfUrl"
-                :src="currentPdfUrl + '#toolbar=1&navpanes=0'"
-                class="hidden sm:block w-full"
-                style="height:80vh; background:#09090f;"
-                frameborder="0"
-                title="PDF Preview"
-              ></iframe>
-
-              <!-- Mobile: open-in-browser button instead of iframe -->
-              <div class="sm:hidden py-10 text-center px-6"
-                   style="background:#09090f;">
-                <svg class="w-12 h-12 text-white/15 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1"
-                        d="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2z"/>
-                </svg>
-                <p class="text-white/35 text-sm mb-4">PDF preview works best on desktop.<br>Tap below to open on your phone.</p>
-                <a :href="currentPdfUrl" target="_blank" rel="noopener noreferrer"
-                   class="inline-flex items-center gap-2 bg-brand text-white font-semibold text-sm px-6 py-3 rounded-xl">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M10 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4M14 4h6m0 0v6m0-6L10 14"/>
-                  </svg>
-                  Open PDF
-                </a>
-              </div>
-            </div>
-
-            <!-- No PDF state -->
-            <div v-else
-                 class="rounded-2xl py-16 text-center"
-                 style="background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.06);">
-              <svg class="w-12 h-12 text-white/10 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1"
-                      d="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2z"/>
-              </svg>
-              <p class="text-white/25 text-sm">No PDF available for this book yet.</p>
-            </div>
-
           </div>
+
+          <!-- Description -->
+          <div v-if="book.description" class="athar-card">
+            <h2 class="text-sm font-semibold text-gray-900 mb-3">About this book</h2>
+            <p class="text-gray-600 text-sm leading-relaxed"
+               :class="descExpanded ? '' : 'line-clamp-4'">
+              {{ book.description }}
+            </p>
+            <button v-if="book.description.length > 200"
+                    type="button"
+                    @click="descExpanded = !descExpanded"
+                    class="inline-flex min-h-11 items-center text-brand text-sm font-semibold hover:underline">
+              {{ descExpanded ? 'Show less' : 'Read more' }}
+            </button>
+          </div>
+
+          <!-- Tags -->
+          <p v-if="book.tags?.length" class="text-xs text-gray-500 leading-relaxed">
+            <span v-for="tag in book.tags" :key="tag" class="me-2">#{{ tag }}</span>
+          </p>
+        </div>
+
+        <!-- ── PDF / Audio viewer ──────────────────────────────────── -->
+        <div class="order-2 lg:order-1 space-y-4 min-w-0">
+
+          <!-- Audio player -->
+          <div v-if="book.audio_url" class="athar-card">
+            <div class="flex items-center gap-3 mb-3">
+              <div class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 bg-brand-muted">
+                <svg class="w-4 h-4 text-brand" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z"/>
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+                </svg>
+              </div>
+              <p class="text-gray-900 font-semibold text-sm">Audiobook available</p>
+            </div>
+            <audio
+              controls
+              :src="book.audio_url"
+              class="w-full"
+              style="accent-color:#0B3D2E;"
+            >
+              Your browser does not support the audio element.
+            </audio>
+          </div>
+
+          <!-- PDF Viewer -->
+          <div v-if="currentPdfUrl" class="athar-card p-0 overflow-hidden">
+            <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-gray-200">
+              <span class="text-gray-900 text-sm font-semibold truncate">
+                {{ isMultiVolume ? (currentVolume?.title || `Volume ${currentVolume?.number}`) : 'PDF Preview' }}
+              </span>
+            </div>
+
+            <!-- iframe — hidden on mobile (too small), button shown instead.
+                 :key forces a reload when switching volumes. -->
+            <iframe
+              :key="currentPdfUrl"
+              :src="currentPdfUrl + '#toolbar=1&navpanes=0'"
+              class="hidden sm:block w-full bg-gray-100"
+              style="height:80vh;"
+              frameborder="0"
+              title="PDF Preview"
+            ></iframe>
+
+            <!-- Mobile: open-in-browser button instead of iframe -->
+            <div class="sm:hidden py-12 text-center px-6">
+              <p class="text-gray-600 text-sm mb-4">PDF preview works best on desktop.<br>Tap below to open on your phone.</p>
+              <a :href="currentPdfUrl" target="_blank" rel="noopener noreferrer"
+                 class="athar-btn-secondary">
+                Open PDF
+              </a>
+            </div>
+          </div>
+
+          <!-- No PDF state -->
+          <div v-else class="athar-card py-12 text-center">
+            <p class="text-gray-600 text-sm">No PDF available for this book yet.</p>
+          </div>
+
         </div>
       </div>
     </template>
 
-  </div>
+  </PageShell>
 </template>
 
 <script setup>
@@ -281,6 +185,9 @@ import { useRoute, useRouter } from 'vue-router'
 import { libraryApi } from '@/api/library'
 import { useSsrDataStore } from '@/stores/ssrData'
 import { useSeo, SEO_ORIGIN } from '@/composables/useSeo'
+import BrandCover from '@/components/common/BrandCover.vue'
+import PageShell from '@/components/common/PageShell.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -292,6 +199,11 @@ const loading     = ref(book.value == null)
 const error       = ref('')
 const descExpanded = ref(false)
 
+// Real cover that failed to load → branded fallback. Keyed by URL so a
+// different book on the same route never inherits the failure.
+const brokenCoverUrl = ref('')
+const coverBroken = computed(() => !!book.value?.cover_url && brokenCoverUrl.value === book.value.cover_url)
+
 // ── Volumes ──────────────────────────────────────────────────────────────
 // The detail API always returns a `volumes` array (≥1 item when a PDF exists;
 // legacy single-PDF books get one synthesized volume). The reader picks one.
@@ -302,6 +214,13 @@ const currentVolume  = computed(() => volumes.value[selectedIndex.value] || null
 const currentPdfUrl  = computed(() => currentVolume.value?.pdf_url || '')
 const displayPageCount = computed(() => currentVolume.value?.page_count || book.value?.page_count || 0)
 const displaySizeMb    = computed(() => currentVolume.value?.file_size_mb || book.value?.file_size_mb || 0)
+const infoLine = computed(() => {
+  const parts = []
+  if (displayPageCount.value) parts.push(`${displayPageCount.value} pages`)
+  if (displaySizeMb.value) parts.push(`${displaySizeMb.value.toFixed(1)} MB`)
+  if (book.value?.language) parts.push(book.value.language.toUpperCase())
+  return parts.join(' · ')
+})
 
 function syncVolumeFromQuery() {
   const n = parseInt(route.query.vol, 10)

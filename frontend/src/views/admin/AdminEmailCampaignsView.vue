@@ -1,20 +1,17 @@
 <template>
   <!-- Pattern: List / Index -->
-  <div class="px-6 py-8 max-w-5xl mx-auto">
+  <PageShell class="space-y-8" width="list">
 
     <!-- ── LIST MODE ─────────────────────────────────────────────── -->
     <template v-if="!editing">
-      <div class="flex items-start justify-between mb-8 gap-4">
-        <div>
-          <h1 class="text-2xl font-semibold text-gray-900">Email Campaigns</h1>
-          <p class="text-gray-400 text-sm mt-0.5">Send an email to a segment of your audience.</p>
-        </div>
-        <button @click="startNew"
-          class="inline-flex items-center gap-2 bg-[#0B3D2E] hover:bg-[#1a3ba8] text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors shrink-0">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-          New campaign
-        </button>
-      </div>
+      <AdminPageHeader title="Email Campaigns" description="Send an email to a segment of your audience.">
+        <template #actions>
+          <button type="button" class="athar-btn-primary" @click="startNew">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            New campaign
+          </button>
+        </template>
+      </AdminPageHeader>
 
       <div v-if="error" class="bg-red-50 border border-red-200 text-red-700 px-5 py-4 rounded-xl text-sm mb-6">{{ error }}</div>
 
@@ -58,48 +55,44 @@
 
     <!-- ── EDIT MODE ─────────────────────────────────────────────── -->
     <template v-else>
-      <div class="sticky top-0 z-10 bg-gray-50/95 backdrop-blur -mx-6 px-6 py-3 flex items-center justify-between mb-6 border-b border-gray-200">
-        <button @click="editing = null" class="text-sm text-gray-500 hover:text-gray-800 inline-flex items-center gap-1.5">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-          Back
-        </button>
-        <div class="flex items-center gap-3">
-          <span v-if="saved" class="text-sm text-emerald-600 font-medium">Saved ✓</span>
+      <AdminPageHeader :title="form.id ? 'Edit campaign' : 'New campaign'">
+        <template #actions>
+          <span v-if="saved" class="text-sm font-medium text-emerald-600">Saved ✓</span>
           <span v-if="formError" class="text-sm text-red-600">{{ formError }}</span>
           <!-- Pause / Resume -->
-          <button v-if="form.id && form.status === 'scheduled'" :disabled="pausing" @click="doPause"
-            class="bg-amber-50 border border-amber-200 hover:bg-amber-100 disabled:opacity-60 text-amber-700 px-4 py-2 rounded-lg text-sm font-semibold transition-colors">
+          <button v-if="form.id && form.status === 'scheduled'" type="button" :disabled="pausing" @click="doPause"
+            class="athar-btn-secondary border-amber-200 text-amber-700 hover:border-amber-300 hover:text-amber-800 disabled:opacity-60">
             {{ pausing ? '…' : 'Pause' }}
           </button>
-          <button v-if="form.id && form.status === 'paused'" :disabled="pausing" @click="doPause"
-            class="bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 disabled:opacity-60 text-emerald-700 px-4 py-2 rounded-lg text-sm font-semibold transition-colors">
+          <button v-if="form.id && form.status === 'paused'" type="button" :disabled="pausing" @click="doPause"
+            class="athar-btn-secondary border-emerald-200 text-emerald-700 hover:border-emerald-300 hover:text-emerald-800 disabled:opacity-60">
             {{ pausing ? '…' : 'Resume' }}
           </button>
           <!-- Delete -->
-          <button v-if="form.id && !isActive" @click="confirmDelete = true"
-            class="bg-red-50 border border-red-200 hover:bg-red-100 text-red-600 px-4 py-2 rounded-lg text-sm font-semibold transition-colors">
+          <button v-if="form.id && !isActive" type="button" @click="confirmDelete = true"
+            class="athar-btn-secondary border-red-200 text-red-600 hover:border-red-300 hover:text-red-700">
             Delete
           </button>
-          <button v-if="!isSent" :disabled="saving" @click="save"
-            class="bg-white border border-gray-200 hover:bg-gray-50 disabled:opacity-60 text-gray-700 px-4 py-2 rounded-lg text-sm font-semibold transition-colors">
+          <button type="button" class="min-h-11 px-2 text-sm font-semibold text-gray-600 hover:text-gray-900 transition-colors" @click="editing = null">Cancel</button>
+          <button v-if="!isSent" :disabled="saving" @click="save" class="athar-btn-primary">
             {{ saving ? 'Saving…' : (form.id ? 'Save draft' : 'Create draft') }}
           </button>
-        </div>
-      </div>
+        </template>
+      </AdminPageHeader>
 
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <!-- Content -->
         <div class="lg:col-span-2 space-y-4">
-          <div class="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm space-y-4">
+          <div class="athar-card space-y-3">
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1.5">Campaign name <span class="text-red-500">*</span></label>
               <input v-model="form.name" :disabled="isSent" type="text" placeholder="Internal name"
-                class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 disabled:bg-gray-50" />
+                class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 disabled:bg-gray-50 min-h-11" />
             </div>
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1.5">Start from template</label>
               <select :disabled="isSent" @change="applyTemplate($event.target.value)"
-                class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 disabled:bg-gray-50">
+                class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 disabled:bg-gray-50 min-h-11">
                 <option value="">— None —</option>
                 <option v-for="t in templates" :key="t.id" :value="t.id">{{ t.name }}</option>
               </select>
@@ -107,7 +100,7 @@
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1.5">Subject</label>
               <input v-model="form.subject" :disabled="isSent" type="text"
-                class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 disabled:bg-gray-50" />
+                class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 disabled:bg-gray-50 min-h-11" />
             </div>
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1.5">HTML body</label>
@@ -119,11 +112,11 @@
 
         <!-- Settings -->
         <div class="lg:col-span-1 space-y-4">
-          <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-4">
+          <div class="athar-card space-y-3">
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1.5">Recipients</label>
               <select v-model="form.segment" :disabled="isSent" @change="previewCount"
-                class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 disabled:bg-gray-50">
+                class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 disabled:bg-gray-50 min-h-11">
                 <option v-for="s in segments" :key="s.key" :value="s.key">{{ s.label }}</option>
               </select>
               <p class="text-xs text-gray-400 mt-1">
@@ -145,13 +138,13 @@
           </div>
 
           <!-- Test send -->
-          <div v-if="form.id && !isSent" class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-3">
+          <div v-if="form.id && !isSent" class="athar-card space-y-3">
             <p class="text-sm font-medium text-gray-700">Send a test</p>
             <div class="flex gap-2">
               <input v-model="testEmail" type="email" placeholder="you@example.com"
-                class="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40" />
+                class="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11" />
               <button :disabled="testing || !testEmail" @click="doTest"
-                class="bg-gray-100 hover:bg-gray-200 disabled:opacity-50 text-gray-700 text-sm font-medium px-3 py-2 rounded-xl transition-colors">
+                class="bg-gray-100 hover:bg-gray-200 disabled:opacity-50 text-gray-700 text-sm font-medium px-3 py-2 rounded-xl transition-colors min-h-11">
                 {{ testing ? '…' : 'Send' }}
               </button>
             </div>
@@ -159,14 +152,14 @@
           </div>
 
           <!-- Send / schedule -->
-          <div v-if="form.id && !isSent" class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-3">
+          <div v-if="form.id && !isSent" class="athar-card space-y-3">
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1.5">Schedule (optional, UTC)</label>
               <input v-model="form.scheduled_at" type="datetime-local"
-                class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40" />
+                class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11" />
             </div>
             <button :disabled="sending" @click="confirmSend = true"
-              class="w-full bg-[#0B3D2E] hover:bg-[#1a3ba8] disabled:opacity-60 text-white text-sm font-semibold py-2.5 rounded-xl transition-colors">
+              class="w-full bg-[#0B3D2E] hover:bg-brand-dark disabled:opacity-60 text-white text-sm font-semibold py-2.5 rounded-xl transition-colors min-h-11">
               {{ form.scheduled_at ? 'Schedule send' : 'Send now' }}
             </button>
           </div>
@@ -182,8 +175,8 @@
           <strong>{{ form.name }}</strong> will be permanently deleted. This cannot be undone.
         </p>
         <div class="flex gap-3">
-          <button @click="confirmDelete = false" class="flex-1 px-4 py-2.5 text-sm text-gray-600 border border-gray-200 rounded-xl hover:text-gray-900 transition-colors">Cancel</button>
-          <button :disabled="deleting" @click="doDelete" class="flex-1 px-4 py-2.5 bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors">
+          <button @click="confirmDelete = false" class="flex-1 px-4 py-2.5 text-sm text-gray-600 border border-gray-200 rounded-xl hover:text-gray-900 transition-colors min-h-11">Cancel</button>
+          <button :disabled="deleting" @click="doDelete" class="flex-1 px-4 py-2.5 bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors min-h-11">
             {{ deleting ? 'Deleting…' : 'Delete' }}
           </button>
         </div>
@@ -199,18 +192,20 @@
           <strong>{{ form.segment }}</strong> segment. This can't be undone.
         </p>
         <div class="flex gap-3">
-          <button @click="confirmSend = false" class="flex-1 px-4 py-2.5 text-sm text-gray-600 border border-gray-200 rounded-xl hover:text-gray-900 transition-colors">Cancel</button>
-          <button :disabled="sending" @click="doSend" class="flex-1 px-4 py-2.5 bg-[#0B3D2E] hover:bg-[#1a3ba8] disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors">
+          <button @click="confirmSend = false" class="flex-1 px-4 py-2.5 text-sm text-gray-600 border border-gray-200 rounded-xl hover:text-gray-900 transition-colors min-h-11">Cancel</button>
+          <button :disabled="sending" @click="doSend" class="flex-1 px-4 py-2.5 bg-[#0B3D2E] hover:bg-brand-dark disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors min-h-11">
             {{ sending ? 'Working…' : (form.scheduled_at ? 'Schedule' : 'Send now') }}
           </button>
         </div>
       </div>
     </div>
 
-  </div>
+  </PageShell>
 </template>
 
 <script setup>
+import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
+import PageShell from '@/components/common/PageShell.vue'
 import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { adminApi } from '@/api/admin'
 import EmptyState from '@/components/common/EmptyState.vue'

@@ -1,0 +1,126 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { createI18n } from 'vue-i18n'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import en from '@/i18n/en.json'
+import HadithView from './HadithView.vue'
+
+vi.mock('@/composables/useSeo', () => ({ useSeo: () => {}, SEO_ORIGIN: '' }))
+vi.mock('@/api/hadeeth', () => ({
+  hadeethApi: {
+    categories: async () => [{ id: '1', title: 'Creed', hadeeths_count: 1, parent_id: null }],
+    list: async () => ({ data: [{ id: '9', title: 'Actions are by intentions' }] }),
+    search: async phrase => (phrase.includes('‘Ā’ishah')
+      ? [{ id: '7', title: 'On fasting', hadith_text_highlights: '<mark>‘Ā’ishah</mark> reported' }]
+      : []),
+    one: async () => ({ id: '9', hadeeth_ar: 'نص', hadeeth: 'Text', explanation: 'Why' }),
+  },
+}))
+vi.mock('./topicBooks.json', () => ({ default: { books: ['bukhari'], masks: { 9: 1 } } }))
+vi.mock('@/api/ummahHadith', () => ({
+  UMMAH_STRONG_COLLECTIONS: ['bukhari'],
+  ummahHadithApi: {
+    collections: async () => ({ collections: [{ key: 'bukhari', name: 'Sahih al-Bukhari', arabic_name: 'صحيح البخاري', total_hadiths: 100 }] }),
+    list: async () => ({ hadiths: [], total_pages: 1 }),
+    one: async () => ({ hadithnumber: 5, arabic: 'نص', english: 'Text' }),
+  },
+}))
+
+async function mountAt(path, { wide = false } = {}) {
+  window.matchMedia = () => ({ matches: wide, addEventListener() {}, removeEventListener() {} })
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/hadith', component: HadithView }] })
+  await router.push(path)
+  const i18n = createI18n({ legacy: false, locale: 'en', messages: { en } })
+  const wrapper = mount(HadithView, { global: { plugins: [router, i18n] } })
+  await flushPromises()
+  return { wrapper, router }
+}
+
+const button = (wrapper, text) => wrapper.findAll('button').find(b => b.text().includes(text))
+
+afterEach(() => {
+  delete window.matchMedia
+})
+
+describe('HadithView', () => {
+  it('on a phone shows the list, then the topic as its own screen, and back returns', async () => {
+    const { wrapper, router } = await mountAt('/hadith?mode=topics')
+    expect(wrapper.get('aside').classes()).not.toContain('hidden')
+    expect(wrapper.get('section.lg\\:col-span-8').classes()).toContain('hidden')
+
+    await button(wrapper, 'Creed').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ cat: '1' })
+    expect(wrapper.get('aside').classes()).toContain('hidden')
+    expect(wrapper.get('h1').text()).toBe('Creed')
+
+    router.back()
+    await new Promise(resolve => setTimeout(resolve))
+    await flushPromises()
+    expect(wrapper.get('aside').classes()).not.toContain('hidden')
+  })
+
+  it('on a wide screen opens the first topic beside the list without changing the URL', async () => {
+    const { wrapper, router } = await mountAt('/hadith?mode=topics', { wide: true })
+    expect(router.currentRoute.value.query).toEqual({ mode: 'topics' })
+    expect(wrapper.get('h2').text()).toBe('Creed')
+  })
+
+  it('finds a narration by words from its title and opens it', async () => {
+    const { wrapper, router } = await mountAt('/hadith?mode=topics')
+    await wrapper.get('input[type="search"]').setValue('intentions')
+    await new Promise(resolve => setTimeout(resolve, 350))
+    await flushPromises()
+    await button(wrapper, 'Actions are by intentions').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ id: '9' })
+    expect(wrapper.text()).toContain('Why')
+  })
+
+  it('searches the narration text as you type, including marked name spellings', async () => {
+    const { wrapper } = await mountAt('/hadith?mode=topics')
+    await wrapper.get('input[type="search"]').setValue('aisha')
+    await new Promise(resolve => setTimeout(resolve, 350))
+    await flushPromises()
+    expect(wrapper.text()).toContain('On fasting')
+    expect(wrapper.get('mark').text()).toBe('‘Ā’ishah')
+  })
+
+  it('filters the books by topic and opens that book on the topic', async () => {
+    const { wrapper, router } = await mountAt('/hadith')
+    const picker = () => wrapper.get('[data-testid="hadith-picker"]')
+    await picker().setValue('cat:1')
+    await flushPromises()
+    await vi.waitFor(() => expect(wrapper.text()).toContain('1 narrations'))
+    expect(router.currentRoute.value.query).toEqual({ mode: 'books', topic: '1' })
+    expect(wrapper.text()).toContain('1 narrations')
+    expect(wrapper.text()).not.toContain('100 narrations')
+
+    await button(wrapper, 'Sahih al-Bukhari').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ mode: 'books', book: 'bukhari', topic: '1' })
+    expect(wrapper.text()).toContain('Why')
+  })
+
+  it('switches to the topics view from the picker', async () => {
+    const { wrapper, router } = await mountAt('/hadith')
+    await wrapper.get('[data-testid="hadith-picker"]').setValue('view')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ mode: 'topics' })
+  })
+
+  it('opens on books by default', async () => {
+    const { wrapper } = await mountAt('/hadith')
+    expect(wrapper.text()).toContain('Sahih al-Bukhari')
+    expect(wrapper.get('[data-testid="hadith-picker"]').element.value).toBe('')
+  })
+
+  it('opens a book narration from a typed reference', async () => {
+    const { wrapper, router } = await mountAt('/hadith?mode=books')
+    await wrapper.get('input[type="search"]').setValue('bukhari 5')
+    await button(wrapper, 'narration 5').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ mode: 'books', book: 'bukhari', n: '5' })
+  })
+})

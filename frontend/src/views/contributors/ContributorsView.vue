@@ -1,23 +1,11 @@
 <template>
   <!-- Pattern: List / Index -->
-  <div class="min-h-screen bg-white">
-    <div class="max-w-3xl mx-auto px-4 sm:px-6 pt-10 pb-16 sm:pt-14">
-      <p class="text-xs font-semibold uppercase tracking-widest text-brand mb-4 flex items-center gap-2">
-        <span class="w-4 h-px bg-brand inline-block"></span>
-        {{ t('contributors.eyebrow') }}
-      </p>
-      <h1 class="text-3xl sm:text-4xl font-semibold text-gray-900 tracking-tight mb-3">
-        {{ t('contributors.title') }}
-      </h1>
-      <p class="text-gray-600 text-base sm:text-lg leading-relaxed mb-10">
-        {{ t('contributors.subtitle') }}
-      </p>
+  <PageShell width="detail">
+    <PageHeader :title="t('contributors.title')" :description="t('contributors.subtitle')" />
 
-      <section
-        class="mb-12 rounded-2xl border border-brand/20 bg-[#0B3D2E]/[0.04] p-5 sm:p-6"
-        aria-labelledby="dua-heading"
-      >
-        <h2 id="dua-heading" class="text-sm font-semibold uppercase tracking-wide text-brand mb-3">
+    <div class="space-y-8">
+      <section class="athar-card" aria-labelledby="dua-heading">
+        <h2 id="dua-heading" class="text-sm font-semibold text-gray-900 mb-3">
           {{ t('contributors.duaTitle') }}
         </h2>
         <p class="font-arabic text-xl sm:text-2xl leading-relaxed text-gray-900 text-end mb-3" dir="rtl" lang="ar">
@@ -31,37 +19,44 @@
         </p>
       </section>
 
-      <ul class="space-y-6">
+      <ul class="athar-card divide-y divide-gray-100 p-0">
         <li
           v-for="item in items"
           :key="item.id"
-          class="border-b border-gray-100 pb-6 last:border-0"
+          class="flex gap-4 p-4 sm:p-5"
         >
-          <h3 class="text-lg font-semibold text-gray-900 mb-1">{{ item.name }}</h3>
-          <p class="text-sm text-gray-600 leading-relaxed mb-2">{{ item.taken }}</p>
-          <a
-            v-if="item.href"
-            :href="item.href"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="text-sm font-semibold text-brand hover:underline"
-          >
-            {{ item.linkLabel || item.href }}
-          </a>
+          <span class="hidden sm:flex shrink-0 w-10 h-10 rounded-xl bg-brand/10 text-brand items-center justify-center" aria-hidden="true">
+            <i class="pi pi-user" />
+          </span>
+          <div class="min-w-0">
+            <h3 class="text-base font-semibold text-gray-900">{{ item.name }}</h3>
+            <p class="mt-1 text-sm text-gray-600 leading-relaxed">{{ item.taken }}</p>
+            <a
+              v-if="item.href"
+              :href="item.href"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-brand hover:underline"
+            >
+              {{ item.linkLabel || item.href }}
+            </a>
+          </div>
         </li>
       </ul>
 
-      <p class="mt-10 text-sm text-gray-500 leading-relaxed">
+      <p class="text-sm text-gray-500 leading-relaxed">
         {{ t('contributors.mitNote') }}
       </p>
     </div>
-  </div>
+  </PageShell>
 </template>
 
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useSeo, SEO_ORIGIN } from '@/composables/useSeo'
+import PageShell from '@/components/common/PageShell.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
 
 const { t } = useI18n({ useScope: 'global' })
 

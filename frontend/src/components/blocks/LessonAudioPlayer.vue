@@ -1,5 +1,5 @@
 <template>
-  <div class="rounded-2xl border border-[#0B3D2E]/15 bg-[#0B3D2E]/[0.04] px-4 py-4 sm:px-5">
+  <div class="athar-card">
     <div class="flex items-center gap-3">
       <button
         type="button"
@@ -28,7 +28,7 @@
           :aria-label="t('lesson.seek')"
           :aria-valuetext="formatAudioTime(current)"
           class="mt-2 h-11 w-full accent-[#0B3D2E] touch-manipulation"
-          :disabled="!duration"
+          :disabled="!isCurrent || !duration"
           @input="onSeek"
         />
         <div class="mt-1 flex justify-between text-xs tabular-nums text-gray-500">
@@ -41,45 +41,25 @@
         type="button"
         class="inline-flex h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-[#0B3D2E]/20 px-2 text-sm font-semibold tabular-nums text-[#0B3D2E] touch-manipulation"
         :aria-label="t('lesson.playbackSpeed')"
-        @click="cycleSpeed"
+        @click="player.cycleSpeed"
       >
-        {{ speed === 1 ? '1×' : `${speed}×` }}
+        {{ player.speed === 1 ? '1×' : `${player.speed}×` }}
       </button>
     </div>
 
     <p v-if="showResume" class="mt-3 text-xs text-[#0B3D2E]">
-      {{ t('lesson.resumedAt', { time: formatAudioTime(resumedAt) }) }}
+      {{ t('lesson.resumedAt', { time: formatAudioTime(player.resumedAt) }) }}
     </p>
     <p v-if="attribution" class="mt-2 text-xs text-gray-500">— {{ attribution }}</p>
-
-    <audio
-      ref="audioEl"
-      class="hidden"
-      aria-hidden="true"
-      preload="metadata"
-      :src="url"
-      @loadedmetadata="onLoaded"
-      @timeupdate="onTime"
-      @play="onPlay"
-      @pause="onPause"
-      @ended="onEnded"
-    />
   </div>
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { stripSiteBrand } from '@/utils/stripSiteBrand'
-import {
-  formatAudioTime,
-  loadPosition,
-  loadSpeed,
-  rememberLessonAudio,
-  resumeSeconds,
-  saveSpeed,
-  SPEEDS,
-} from '@/utils/lessonAudio'
+import { formatAudioTime, loadAudioDuration } from '@/utils/lessonAudio'
+import { usePlayerStore } from '@/stores/player'
 
 const props = defineProps({
   url: { type: String, default: '' },
@@ -88,176 +68,43 @@ const props = defineProps({
   source: { type: String, default: '' },
   lessonSlug: { type: String, default: '' },
   lessonTitle: { type: String, default: '' },
+  trackSlug: { type: String, default: '' },
 })
 
 const { t } = useI18n()
-const audioEl = ref(null)
-const playing = ref(false)
-const current = ref(0)
-const duration = ref(0)
-const speed = ref(1)
-const resumedAt = ref(0)
-const showResume = ref(false)
-let lastPersist = 0
+const player = usePlayerStore()
+
+// This block drives the shared player; it never owns a sound of its own.
+const isCurrent = computed(() => !!props.url && player.current?.url === props.url)
+const playing = computed(() => isCurrent.value && player.playing)
+const current = computed(() => (isCurrent.value ? player.position : 0))
+const duration = computed(() => {
+  void player.listenVersion
+  return isCurrent.value ? player.duration : loadAudioDuration(props.url)
+})
+const showResume = computed(() => isCurrent.value && !player.playing && player.resumedAt > 0)
 
 const attribution = computed(() => stripSiteBrand(props.source))
 const rangeValue = computed(() => (
   duration.value ? Math.round((current.value / duration.value) * 1000) : 0
 ))
 
-function persist(position) {
-  rememberLessonAudio({
+function toggle() {
+  if (!props.url) return
+  if (isCurrent.value) {
+    player.toggle()
+    return
+  }
+  player.playQueue([{
     slug: props.lessonSlug,
     title: props.lessonTitle || props.caption,
     url: props.url,
-    position,
-  })
-}
-
-function onLoaded() {
-  const el = audioEl.value
-  if (!el) return
-  duration.value = Number.isFinite(el.duration) ? el.duration : 0
-  el.playbackRate = speed.value
-  const resume = resumeSeconds(loadPosition(props.url), duration.value)
-  if (!resume) return
-  el.currentTime = resume
-  current.value = resume
-  resumedAt.value = resume
-  showResume.value = true
-}
-
-function onTime() {
-  const el = audioEl.value
-  if (!el) return
-  current.value = el.currentTime
-  if (Math.abs(el.currentTime - lastPersist) < 5) return
-  lastPersist = el.currentTime
-  persist(el.currentTime)
-}
-
-function toggle() {
-  const el = audioEl.value
-  if (!el) return
-  if (el.paused) el.play().catch(() => {})
-  else el.pause()
-}
-
-function onPlay() {
-  playing.value = true
-  showResume.value = false
-  syncMediaSession()
-  setPlaybackState('playing')
-}
-
-function onPause() {
-  playing.value = false
-  setPlaybackState('paused')
-}
-
-function seekTo(seconds) {
-  const el = audioEl.value
-  if (!el || !duration.value) return
-  const next = Math.min(Math.max(0, seconds), duration.value)
-  el.currentTime = next
-  current.value = next
-  lastPersist = next
-  persist(next)
+    speaker: props.speaker,
+    trackSlug: props.trackSlug,
+  }], 0)
 }
 
 function onSeek(event) {
-  seekTo((Number(event.target.value) / 1000) * duration.value)
+  player.seek((Number(event.target.value) / 1000) * duration.value)
 }
-
-const SEEK_STEP = 10
-
-function mediaSession() {
-  return typeof navigator !== 'undefined' && 'mediaSession' in navigator ? navigator.mediaSession : null
-}
-
-function setMediaAction(session, action, handler) {
-  try {
-    session.setActionHandler(action, handler)
-  } catch {
-    /* this browser does not support the action */
-  }
-}
-
-function setPlaybackState(state) {
-  const session = mediaSession()
-  if (session) session.playbackState = state
-}
-
-function syncMediaSession() {
-  const session = mediaSession()
-  if (!session) return
-  if (typeof MediaMetadata !== 'undefined') {
-    session.metadata = new MediaMetadata({
-      title: props.caption || props.lessonTitle,
-      artist: props.speaker,
-      album: props.lessonTitle,
-    })
-  }
-  setMediaAction(session, 'play', () => audioEl.value?.play().catch(() => {}))
-  setMediaAction(session, 'pause', () => audioEl.value?.pause())
-  setMediaAction(session, 'seekbackward', (details) => seekTo((audioEl.value?.currentTime || 0) - (details?.seekOffset || SEEK_STEP)))
-  setMediaAction(session, 'seekforward', (details) => seekTo((audioEl.value?.currentTime || 0) + (details?.seekOffset || SEEK_STEP)))
-  setMediaAction(session, 'seekto', (details) => {
-    if (Number.isFinite(details?.seekTime)) seekTo(details.seekTime)
-  })
-}
-
-function clearMediaSession() {
-  const session = mediaSession()
-  if (!session) return
-  for (const action of ['play', 'pause', 'seekbackward', 'seekforward', 'seekto']) {
-    setMediaAction(session, action, null)
-  }
-  session.metadata = null
-  session.playbackState = 'none'
-}
-
-function cycleSpeed() {
-  const index = SPEEDS.indexOf(speed.value)
-  const next = SPEEDS[(index + 1) % SPEEDS.length]
-  speed.value = next
-  if (audioEl.value) audioEl.value.playbackRate = next
-  saveSpeed(next)
-}
-
-function onEnded() {
-  playing.value = false
-  current.value = 0
-  resumedAt.value = 0
-  showResume.value = false
-  lastPersist = 0
-  persist(0)
-}
-
-function flush() {
-  const el = audioEl.value
-  if (!el || !props.url) return
-  persist(el.ended ? 0 : el.currentTime)
-}
-
-onMounted(() => {
-  speed.value = loadSpeed()
-  if (audioEl.value) audioEl.value.playbackRate = speed.value
-  window.addEventListener('pagehide', flush)
-})
-
-onBeforeUnmount(() => {
-  flush()
-  clearMediaSession()
-  if (typeof window !== 'undefined') window.removeEventListener('pagehide', flush)
-})
-
-watch(() => props.url, () => {
-  playing.value = false
-  current.value = 0
-  duration.value = 0
-  resumedAt.value = 0
-  showResume.value = false
-  lastPersist = 0
-})
 </script>

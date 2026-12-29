@@ -18,13 +18,19 @@
     @apply min-h-11 w-full bg-white border border-gray-200 text-gray-800 text-base rounded-xl px-3
            focus:outline-none focus:border-brand/50 focus:ring-2 focus:ring-brand/10;
   }
+  .athar-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-xl bg-brand text-white text-sm font-semibold whitespace-nowrap transition-colors hover:bg-brand-dark disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-2;
+  }
+  .athar-card {
+    @apply rounded-2xl border border-gray-200 bg-white p-4 sm:p-5;
+  }
   .athar-btn-secondary {
     @apply inline-flex items-center justify-center min-h-11 px-3.5 rounded-xl border border-gray-200
            text-sm font-semibold text-gray-700 hover:border-brand/30 hover:text-brand
            transition-colors touch-manipulation;
   }
   .athar-chip {
-    @apply inline-flex items-center min-h-11 px-3 rounded-xl border border-gray-200 text-sm font-semibold
+    @apply inline-flex items-center justify-center min-h-11 min-w-11 px-3 rounded-xl border border-gray-200 text-sm font-semibold
            text-gray-600 hover:border-brand/30 transition-colors touch-manipulation;
   }
   .athar-chip--on {
@@ -353,7 +359,7 @@ select:disabled {
 }
 /* Hero gradient headline: dark-navy→blue */
 :root.home-light .home-page [data-hero-section] [style*="-webkit-background-clip: text"] {
-  background-image: linear-gradient(135deg, #1e293b 20%, #3d65e8 100%) !important;
+  background-image: linear-gradient(135deg, #1e293b 20%, #3f9c7a 100%) !important;
 }
 
 /* ─── Section backgrounds — author hex form ──────────────────── */
@@ -506,3 +512,15 @@ select:disabled {
 :root.home-light .home-page section[style*="background: linear-gradient(135deg, #0a0f2e"] [style*="border:1px solid rgba(255,255,255"] {
   border: 1px solid rgba(255,255,255,0.15) !important;
 }
+
+/* PrimeVue injects `.pi { font-size: var(--p-icon-size) }`, which silently beats
+   Tailwind's size utilities. Restate them one class more specific. */
+.pi.text-xs   { font-size: 0.75rem; }
+.pi.text-sm   { font-size: 0.875rem; }
+.pi.text-base { font-size: 1rem; }
+.pi.text-lg   { font-size: 1.125rem; }
+.pi.text-xl   { font-size: 1.25rem; }
+.pi.text-2xl  { font-size: 1.5rem; }
+.pi.text-3xl  { font-size: 1.875rem; }
+.pi.text-4xl  { font-size: 2.25rem; }
+.pi.text-5xl  { font-size: 3rem; }

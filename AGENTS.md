@@ -4,7 +4,7 @@ Islamic educational platform on a **Tadabbur MIT fork** (Vue + Django), branded 
 
 ## Non-negotiables
 
-- **Salafi sources only** for Quran/Hadith/books: QuranEnc, HadeethEnc, IslamHouse (Dorar when `DORAR_API_KEY` exists). No Quran.com scrapers, no AI-invented religious content as source of truth. See **C-SRC**.
+- **Salafi sources only** for Quran/Hadith/books: QuranEnc, HadeethEnc, IslamHouse (Dorar when `DORAR_API_KEY` exists); UmmahAPI classical kutub shelf only per C-SRC delta (never Ummah search/random). No Quran.com scrapers, no AI-invented religious content as source of truth. See **C-SRC**.
 - Content APIs go through **`apps/athar-gateway`** (`/athar/` on prod). Browser never holds IslamHouse/Dorar keys.
 - Secrets never committed. Branch first (`feat/`, `fix/`, `chore/`). Push to **origin** only.
 - `origin` = `atomicbaassas/Athar-Al-Ilm`. `upstream` = `mohhomadfarman/Tadabbur`.
@@ -26,7 +26,10 @@ Islamic educational platform on a **Tadabbur MIT fork** (Vue + Django), branded 
 - Read `.ux-profile.md` before layout, copy, or interaction changes.
 - New page → name a `page-patterns` pattern before markup; finish with `ux-audit`.
 - Shared UI helpers: `EmptyState.vue`, `IconButton.vue` (PrimeVue `v-tooltip`), `useFieldErrors.js`.
-- Learner + admin strings: EN / AR / SW (`frontend/src/i18n/`).
+- Learner + admin strings: EN / AR / SW (`frontend/src/i18n/`) — EN/AR/SW key parity is tested.
+- **`docs/UI_RULES.md` is binding for layout:** `PageShell` + `PageHeader`, no back buttons or breadcrumbs, spacing scale (`space-y-8` sections, `gap-4` grids, `athar-card`), brand green only (no blue), 44px targets, `BrandCover.vue` for generated covers.
+- Hadith page: Books open first. Wide screens (`lg`) = list panel + reader panel (Topics/Books sections inside the panel, no mode dropdown). Phones = list then its own screen driven by URL query (back gesture returns). One narration per screen with `HadithPager` (prev/next, arrow keys, swipe), `HadeethEnc no. …` header and `Also in` book citations (no chapter: sources lack it). Reference data: regenerate `frontend/src/views/hadith/topicBooks.json` with `node frontend/scripts/hadithBookIndex.mjs` (never hand-edit).
+- Quran `/quran` Reading: `Ayah cards` (Hadith-card style) or `Mushaf` (`views/quran/MushafPage.vue`, real pages from fawazahmed0 `/pages/{n}`). Never alter Quran/Hadith source text (C-SRC). Header menu closes on outside click/Escape; menu icon has no X state.
 
 ## Commands
 
@@ -46,7 +49,12 @@ cd apps/athar-cli && node bin/athar.js practice correct --file ./a.wav --surah 1
 # Contabo app deploy (pulls origin/main into /opt/athar-tadabbur)
 ./deploy/contabo/deploy-tadabbur.sh
 
+# Hadith topic→book attribution index (rebuild if HadeethEnc content changes)
+node frontend/scripts/hadithBookIndex.mjs
+
 # Contabo gateway (only when gateway code or host nginx /athar changes)
+# Note: pushing to main runs GitHub Actions Deploy to production automatically;
+# gateway code is NOT deployed by the app workflow, so run deploy-gateway.sh when apps/athar-gateway changes.
 ./deploy/contabo/deploy-gateway.sh
 ```
 

@@ -53,6 +53,7 @@ export const useProgressStore = defineStore('progress', () => {
       if (gen !== generation) return
       completedLessons.value.add(slug)
       totalCompleted.value++
+      clearTrackFigures()
       // Refresh full progress to get updated streak and continue-learning
       loaded.value = false
       await fetchProgress()
@@ -70,11 +71,18 @@ export const useProgressStore = defineStore('progress', () => {
       if (gen !== generation) return
       completedLessons.value.delete(slug)
       totalCompleted.value = Math.max(0, totalCompleted.value - 1)
+      clearTrackFigures()
       loaded.value = false
       await fetchProgress()
     } finally {
       unmarking.value = false
     }
+  }
+
+  // Cached percentages are stale once a completion changes; bars refetch them.
+  function clearTrackFigures() {
+    trackProgressCache.value = {}
+    tracksProgress.value = {}
   }
 
   // Enrolling without an explicit language keeps the saved track language;

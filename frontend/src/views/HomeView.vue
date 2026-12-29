@@ -12,8 +12,8 @@
       <!-- Background grid -->
       <div
         class="absolute inset-0 pointer-events-none"
-        style="background-image: linear-gradient(rgba(35,78,204,0.04) 1px, transparent 1px),
-                                  linear-gradient(90deg, rgba(35,78,204,0.04) 1px, transparent 1px);
+        style="background-image: linear-gradient(rgba(31,107,82,0.04) 1px, transparent 1px),
+                                  linear-gradient(90deg, rgba(31,107,82,0.04) 1px, transparent 1px);
                background-size: 64px 64px;"
         aria-hidden="true"
       ></div>
@@ -22,7 +22,7 @@
       <div
         data-hero-glow
         class="absolute end-[-5%] top-[10%] w-[700px] h-[700px] pointer-events-none"
-        style="background: radial-gradient(ellipse at center, rgba(35,78,204,0.18) 0%, transparent 65%); border-radius: 50%;"
+        style="background: radial-gradient(ellipse at center, rgba(31,107,82,0.18) 0%, transparent 65%); border-radius: 50%;"
         aria-hidden="true"
       ></div>
 
@@ -54,7 +54,7 @@
           <!-- Headline -->
           <h1 class="font-semibold tracking-tight leading-[0.95] text-white mb-6" style="font-size: clamp(2.8rem, 6vw, 5rem);">
             <span data-h-line class="block">{{ t('home.heroLine1') }}</span>
-            <span data-h-line class="block" style="background: linear-gradient(135deg, #ffffff 30%, #3d65e8 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">{{ t('home.heroLine2') }}</span>
+            <span data-h-line class="block" style="background: linear-gradient(135deg, #ffffff 30%, #3f9c7a 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">{{ t('home.heroLine2') }}</span>
             <span data-h-line class="block">{{ t('home.heroLine3') }}</span>
           </h1>
 
@@ -100,7 +100,7 @@
         <div data-h-mockup class="relative">
           <!-- Glow behind frame -->
           <div class="absolute -inset-4 sm:-inset-8 rounded-3xl pointer-events-none"
-               style="background: radial-gradient(ellipse at 60% 40%, rgba(35,78,204,0.2) 0%, transparent 70%);"
+               style="background: radial-gradient(ellipse at 60% 40%, rgba(31,107,82,0.2) 0%, transparent 70%);"
                aria-hidden="true"></div>
 
           <!-- Browser frame -->
@@ -148,7 +148,7 @@
               <!-- Track cards -->
               <div class="grid grid-cols-3 gap-2 mb-3">
 
-                <div data-hero-track-card class="rounded-xl p-3" style="background:rgba(35,78,204,0.1); border:1px solid rgba(35,78,204,0.25);">
+                <div data-hero-track-card class="rounded-xl p-3" style="background:rgba(31,107,82,0.1); border:1px solid rgba(31,107,82,0.25);">
                   <div class="mb-1.5">
                     <svg class="w-4 h-4 text-blue-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
                   </div>
@@ -186,14 +186,14 @@
                 </p>
                 <div class="flex items-center gap-2.5">
                   <div class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold shrink-0"
-                       style="background:rgba(35,78,204,0.2); color:#3d65e8;">3</div>
+                       style="background:rgba(31,107,82,0.2); color:#3f9c7a;">3</div>
                   <div class="flex-1 min-w-0">
                     <p class="text-xs font-medium truncate" style="color:rgba(255,255,255,0.8);">{{ t('home.lessonTitle') }}</p>
                     <p class="text-xs" style="color:rgba(255,255,255,0.25);">{{ t('home.lessonMeta') }}</p>
                   </div>
                   <div class="w-5 h-5 rounded-full shrink-0 flex items-center justify-center"
-                       style="background:rgba(35,78,204,0.2);">
-                    <svg class="w-2.5 h-2.5" style="color:#3d65e8;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                       style="background:rgba(31,107,82,0.2);">
+                    <svg class="w-2.5 h-2.5" style="color:#3f9c7a;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/>
                     </svg>
                   </div>
@@ -264,11 +264,11 @@
     <!-- ══════════════════════════════════════════════════════════════ -->
     <!-- SECTION 3 — BENTO FEATURES                                    -->
     <!-- ══════════════════════════════════════════════════════════════ -->
-    <section class="py-24 sm:py-32 px-4" style="background:#020205;">
+    <section class="py-20 sm:py-28 px-4" style="background:#020205;">
       <div class="max-w-7xl mx-auto">
 
         <!-- Section header -->
-        <div class="text-center mb-14 max-w-2xl mx-auto">
+        <div class="text-center mb-12 max-w-2xl mx-auto">
           <p data-reveal class="section-eyebrow text-brand-light mb-4">
             <span class="w-4 h-px bg-brand-light inline-block align-middle me-2"></span>
             {{ t('home.diffBadge') }}
@@ -289,15 +289,15 @@
             class="bento-card lg:col-span-7 rounded-2xl p-6 sm:p-7 flex flex-col"
             style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.07);"
           >
-            <div class="icon-circle mb-5" style="background:rgba(35,78,204,0.15);">
-              <svg class="w-6 h-6" style="color:#3d65e8;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            <div class="icon-circle mb-5" style="background:rgba(31,107,82,0.15);">
+              <svg class="w-6 h-6" style="color:#3f9c7a;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
             </div>
             <h3 class="text-white text-xl font-semibold mb-2">{{ t('home.diff1Title') }}</h3>
             <p class="text-white/40 text-sm leading-relaxed mb-6">{{ t('home.diff1Desc') }}</p>
             <!-- Hierarchy tree visual -->
             <div class="mt-auto rounded-xl p-4 space-y-2" style="background:rgba(0,0,0,0.3); border:1px solid rgba(255,255,255,0.05);">
               <div class="flex items-center gap-2">
-                <div class="w-5 h-5 rounded flex items-center justify-center shrink-0" style="background:rgba(35,78,204,0.3);"><svg class="w-3 h-3 text-brand-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20"/></svg></div>
+                <div class="w-5 h-5 rounded flex items-center justify-center shrink-0" style="background:rgba(31,107,82,0.3);"><svg class="w-3 h-3 text-brand-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20"/></svg></div>
                 <span class="text-xs text-white/60 font-medium">{{ t('home.bentoTrack', { name: t('home.trackQuran') }) }}</span>
               </div>
               <div class="flex items-center gap-2 ms-5">
@@ -305,7 +305,7 @@
                 <span class="text-xs text-white/35">{{ t('home.bentoSubject') }}</span>
               </div>
               <div class="flex items-center gap-2 ms-10">
-                <div class="w-4 h-4 rounded flex items-center justify-center shrink-0" style="background:rgba(35,78,204,0.2);"><svg class="w-2.5 h-2.5 text-brand-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></div>
+                <div class="w-4 h-4 rounded flex items-center justify-center shrink-0" style="background:rgba(31,107,82,0.2);"><svg class="w-2.5 h-2.5 text-brand-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></div>
                 <span class="text-xs text-white/25">{{ t('home.bentoLesson1') }}</span>
               </div>
               <div class="flex items-center gap-2 ms-10">
@@ -380,14 +380,14 @@
             class="bento-card lg:col-span-7 rounded-2xl p-6 sm:p-7 flex flex-col"
             style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.07);"
           >
-            <div class="icon-circle mb-5" style="background:rgba(35,78,204,0.15);">
-              <svg class="w-6 h-6" style="color:#3d65e8;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            <div class="icon-circle mb-5" style="background:rgba(31,107,82,0.15);">
+              <svg class="w-6 h-6" style="color:#3f9c7a;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
             </div>
             <div class="flex items-start justify-between gap-4 mb-2">
               <h3 class="text-white text-xl font-semibold">{{ t('home.archTitle') }}</h3>
               <div class="flex gap-1.5 shrink-0">
-                <span class="text-xs px-2 py-0.5 rounded-full" style="background:rgba(35,78,204,0.15); color:#3d65e8; border:1px solid rgba(35,78,204,0.25);">EN</span>
-                <span class="text-xs px-2 py-0.5 rounded-full" style="background:rgba(35,78,204,0.25); color:#ffffff; border:1px solid rgba(35,78,204,0.4);">AR</span>
+                <span class="text-xs px-2 py-0.5 rounded-full" style="background:rgba(31,107,82,0.15); color:#3f9c7a; border:1px solid rgba(31,107,82,0.25);">EN</span>
+                <span class="text-xs px-2 py-0.5 rounded-full" style="background:rgba(31,107,82,0.25); color:#ffffff; border:1px solid rgba(31,107,82,0.4);">AR</span>
               </div>
             </div>
             <p class="text-white/40 text-sm leading-relaxed mb-6">
@@ -409,8 +409,8 @@
             class="bento-card lg:col-span-6 rounded-2xl p-6 sm:p-7 flex flex-col"
             style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.07);"
           >
-            <div class="icon-circle mb-5" style="background:rgba(35,78,204,0.15);">
-              <svg class="w-6 h-6" style="color:#3d65e8;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+            <div class="icon-circle mb-5" style="background:rgba(31,107,82,0.15);">
+              <svg class="w-6 h-6" style="color:#3f9c7a;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
             </div>
             <h3 class="text-white text-xl font-semibold mb-2">{{ t('home.progressTitle') }}</h3>
             <p class="text-white/40 text-sm leading-relaxed mb-6">
@@ -421,10 +421,10 @@
               <div>
                 <div class="flex justify-between mb-1.5">
                   <span class="text-xs text-white/40">{{ t('home.trackQuran') }}</span>
-                  <span class="text-xs font-semibold" style="color:#3d65e8;">34%</span>
+                  <span class="text-xs font-semibold" style="color:#3f9c7a;">34%</span>
                 </div>
                 <div class="w-full rounded-full h-1.5" style="background:rgba(255,255,255,0.06);">
-                  <div class="h-1.5 rounded-full" style="width:34%; background:linear-gradient(90deg, #0B3D2E, #3d65e8);"></div>
+                  <div class="h-1.5 rounded-full" style="width:34%; background:linear-gradient(90deg, #0B3D2E, #3f9c7a);"></div>
                 </div>
               </div>
               <div>
@@ -433,7 +433,7 @@
                   <span class="text-xs font-semibold text-white/30">12%</span>
                 </div>
                 <div class="w-full rounded-full h-1.5" style="background:rgba(255,255,255,0.06);">
-                  <div class="h-1.5 rounded-full" style="width:12%; background:rgba(35,78,204,0.5);"></div>
+                  <div class="h-1.5 rounded-full" style="width:12%; background:rgba(31,107,82,0.5);"></div>
                 </div>
               </div>
               <div>
@@ -477,11 +477,11 @@
     <!-- ══════════════════════════════════════════════════════════════ -->
     <!-- SECTION 4 — LESSON READER SHOWCASE                            -->
     <!-- ══════════════════════════════════════════════════════════════ -->
-    <section data-reader-section class="py-24 sm:py-32 px-4" style="background:#040408;">
+    <section data-reader-section class="py-20 sm:py-28 px-4" style="background:#040408;">
       <div class="max-w-6xl mx-auto">
 
         <!-- Header -->
-        <div class="text-center mb-14">
+        <div class="text-center mb-12">
           <p data-reveal class="section-eyebrow text-brand-light mb-4">
             <span class="w-4 h-px bg-brand-light inline-block align-middle me-2"></span>
             {{ t('home.experienceBadge') }}
@@ -498,7 +498,7 @@
         <!-- Lesson reader mockup -->
         <div data-reveal class="relative mx-auto max-w-2xl">
           <div class="absolute -inset-6 sm:-inset-10 rounded-3xl pointer-events-none"
-               style="background: radial-gradient(ellipse at center, rgba(35,78,204,0.12) 0%, transparent 65%);"
+               style="background: radial-gradient(ellipse at center, rgba(31,107,82,0.12) 0%, transparent 65%);"
                aria-hidden="true"></div>
 
           <div class="relative rounded-2xl overflow-hidden shadow-2xl shadow-black/70"
@@ -506,7 +506,7 @@
 
             <!-- Progress bar -->
             <div class="h-1" style="background:rgba(255,255,255,0.04);">
-              <div data-reader-progress class="h-full" style="width:0%; background:linear-gradient(90deg,#0B3D2E,#3d65e8);"></div>
+              <div data-reader-progress class="h-full" style="width:0%; background:linear-gradient(90deg,#0B3D2E,#3f9c7a);"></div>
             </div>
 
             <!-- Lesson header -->
@@ -580,7 +580,7 @@
                 <p class="text-xs text-white/25"><span class="inline-block rtl:rotate-180" aria-hidden="true">←</span> {{ t('home.readerPrev') }}</p>
                 <p class="text-xs text-white/40 mt-0.5 truncate">{{ t('home.readerPrevTitle') }}</p>
               </div>
-              <div class="rounded-xl p-3 text-center" style="background:rgba(35,78,204,0.15); border:1px solid rgba(35,78,204,0.25);">
+              <div class="rounded-xl p-3 text-center" style="background:rgba(31,107,82,0.15); border:1px solid rgba(31,107,82,0.25);">
                 <p class="text-xs text-brand-light">{{ t('home.readerNext') }} <span class="inline-block rtl:rotate-180" aria-hidden="true">→</span></p>
                 <p class="text-xs text-white/60 mt-0.5 truncate">{{ t('home.readerNextTitle') }}</p>
               </div>
@@ -601,7 +601,7 @@
         <!-- Top: stat + headline -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-20 items-start mb-12">
           <div data-reveal>
-            <p class="section-eyebrow text-brand-light mb-6">
+            <p class="section-eyebrow text-brand-light mb-4">
               <span class="w-4 h-px bg-brand-light inline-block align-middle me-2"></span>
               {{ t('home.problemBadge') }}
             </p>
@@ -623,7 +623,7 @@
         </div>
 
         <!-- Pain points -->
-        <div class="space-y-3">
+        <div class="space-y-4">
           <div
             v-for="(pain, i) in painPoints"
             :key="pain.key"
@@ -654,7 +654,7 @@
     <section class="py-20 sm:py-28 px-4" style="background:#040408;">
       <div class="max-w-6xl mx-auto">
 
-        <div class="text-center mb-14">
+        <div class="text-center mb-12">
           <p data-reveal class="section-eyebrow text-brand-light mb-4">
             <span class="w-4 h-px bg-brand-light inline-block align-middle me-2"></span>
             {{ t('home.roadmapBadge') }}
@@ -672,7 +672,7 @@
             data-reveal
             class="relative rounded-2xl p-6 transition-all duration-300"
             :style="phase.current
-              ? 'background:rgba(35,78,204,0.08); border:1px solid rgba(35,78,204,0.3); box-shadow: 0 0 40px rgba(35,78,204,0.08);'
+              ? 'background:rgba(31,107,82,0.08); border:1px solid rgba(31,107,82,0.3); box-shadow: 0 0 40px rgba(31,107,82,0.08);'
               : phase.done
                 ? 'background:rgba(5,150,105,0.06); border:1px solid rgba(5,150,105,0.25);'
                 : 'background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.07);'"
@@ -691,10 +691,10 @@
               </span>
               <span class="text-2xl font-semibold select-none" data-ghost-num style="color:rgba(255,255,255,0.06);">{{ String(i + 1).padStart(2, '0') }}</span>
             </div>
-            <div class="icon-circle mb-4" :style="phase.current ? 'background:rgba(35,78,204,0.2);' : phase.done ? 'background:rgba(5,150,105,0.18);' : 'background:rgba(255,255,255,0.04);'">
-              <svg class="w-5 h-5" :style="phase.current ? 'color:#3d65e8;' : phase.done ? 'color:#10b981;' : 'color:rgba(255,255,255,0.2);'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" v-html="phase.iconPath"></svg>
+            <div class="icon-circle mb-4" :style="phase.current ? 'background:rgba(31,107,82,0.2);' : phase.done ? 'background:rgba(5,150,105,0.18);' : 'background:rgba(255,255,255,0.04);'">
+              <svg class="w-5 h-5" :style="phase.current ? 'color:#3f9c7a;' : phase.done ? 'color:#10b981;' : 'color:rgba(255,255,255,0.2);'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" v-html="phase.iconPath"></svg>
             </div>
-            <h3 class="font-semibold text-lg mb-2" :style="phase.current ? 'color:#3d65e8;' : phase.done ? 'color:#10b981;' : 'color:rgba(255,255,255,0.7);'">
+            <h3 class="font-semibold text-lg mb-2" :style="phase.current ? 'color:#3f9c7a;' : phase.done ? 'color:#10b981;' : 'color:rgba(255,255,255,0.7);'">
               {{ t(`home.${phase.key}Title`) }}
             </h3>
             <p class="text-sm leading-relaxed" style="color:rgba(255,255,255,0.35);">{{ t(`home.${phase.key}Desc`) }}</p>
@@ -710,7 +710,7 @@
     <section class="py-20 sm:py-28 px-4" style="background:#020205;">
       <div class="max-w-6xl mx-auto">
 
-        <div class="text-center mb-14">
+        <div class="text-center mb-12">
           <p data-reveal class="section-eyebrow text-brand-light mb-4">
             <span class="w-4 h-px bg-brand-light inline-block align-middle me-2"></span>
             {{ t('home.audienceBadge') }}
@@ -749,13 +749,13 @@
     <!-- SECTION 8 — FINAL CTA                                         -->
     <!-- ══════════════════════════════════════════════════════════════ -->
     <section
-      class="relative py-24 sm:py-36 px-4 overflow-hidden text-white"
-      style="background: linear-gradient(135deg, #0a0f2e 0%, #162060 40%, #1a3ba8 70%, #0B3D2E 100%);"
+      class="relative py-20 sm:py-28 px-4 overflow-hidden text-white"
+      style="background: linear-gradient(135deg, #0a0f2e 0%, #162060 40%, #1f6b52 70%, #0B3D2E 100%);"
     >
       <!-- Grid pattern -->
       <div class="absolute inset-0 pointer-events-none" style="background-image:linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px); background-size:40px 40px;" aria-hidden="true"></div>
       <!-- Glow -->
-      <div class="absolute bottom-0 left-1/2 -translate-x-1/2 w-[500px] h-[300px] pointer-events-none blur-3xl" style="background:radial-gradient(ellipse, rgba(61,101,232,0.5) 0%, transparent 70%);" aria-hidden="true"></div>
+      <div class="absolute bottom-0 left-1/2 -translate-x-1/2 w-[500px] h-[300px] pointer-events-none blur-3xl" style="background:radial-gradient(ellipse, rgba(63,156,122,0.5) 0%, transparent 70%);" aria-hidden="true"></div>
 
       <div class="relative z-10 max-w-2xl mx-auto text-center">
 

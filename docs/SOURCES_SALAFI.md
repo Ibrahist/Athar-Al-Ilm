@@ -21,6 +21,10 @@ Prefer Salafi-aligned translation keys from the list endpoint (verify labels bef
   - `/athar/v1/hadeeth/languages`
   - `/athar/v1/hadeeth/categories/list/?language=ar`
   - `/athar/v1/hadeeth/hadeeths/list/?language=ar&category_id=…`
+  - `/athar/v1/hadeeth/hadeeths/one/?language=en&id=…`
+  - `/athar/v1/hadeeth/hadeeths/multiple/?language=ar&ids=…` (batch fetch for index build)
+  - `/athar/v1/hadeeth/hadeeths/search/?language=en&phrase=…` (official HadeethEnc text search; 3–120 chars, max 100 hits. Upstream `204` = no matches → gateway normalises to HTTP `200` with `data: []`.)
+- Terms: credit HadeethEnc.com with a link to the hadith page (cards link `https://hadeethenc.com/{lang}/browse/hadith/{id}`) and do not modify translated text.
 
 ## 3. IslamHouse
 
@@ -40,6 +44,9 @@ Filter featured books to known Salafi publishers/authors in product UI — API i
 - Gateway: `GET /athar/v1/dorar/status`
 - Requires host env `DORAR_API_KEY`. Without it the gateway returns **501** `dorar_token_required` (no HTML scrape).
 - Upstream adapter ships after an Athar token is issued.
+
+- Quran reader also uses `/athar/v1/quranapi/editions/{edition}/pages/{1..604}` (fawazahmed0) for `/quran` Reading → **Mushaf** mode: exact mushaf page ranges from `info.pages.references`. Quran text is never altered (no injected basmala or markers inside the text).
+- Hadith Books filter by topic: HadeethEnc has no chapter numbers; `reference` cites `(volume/page) (number)`. `frontend/scripts/hadithBookIndex.mjs` builds `topicBooks.json` from HadeethEnc Arabic `attribution` (conservative: ignores "originally in …" remarks and non-Sahih works like Adab al-Mufrad) and `reference` citations. It is a static attribution view of HadeethEnc's selection, not a ruling.
 
 ## 4b. UmmahAPI — hadith kutub shelf only
 

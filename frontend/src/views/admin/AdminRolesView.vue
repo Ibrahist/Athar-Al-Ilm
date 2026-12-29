@@ -1,19 +1,16 @@
 <template>
   <!-- Pattern: List / Index -->
-  <div class="px-6 py-8 max-w-4xl mx-auto">
+  <PageShell class="space-y-8" width="detail">
 
     <!-- Header -->
-    <div class="flex items-start justify-between mb-8">
-      <div>
-        <h1 class="text-2xl font-semibold text-gray-900">Roles &amp; Permissions</h1>
-        <p class="text-gray-400 text-sm mt-0.5">Create roles and grant access to admin sections.</p>
-      </div>
-      <button @click="openCreate"
-        class="inline-flex items-center gap-2 bg-[#0B3D2E] hover:bg-[#1a3ba8] text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors shadow-sm">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 4v16m8-8H4"/></svg>
-        New role
-      </button>
-    </div>
+    <AdminPageHeader title="Roles &amp; Permissions" description="Create roles and grant access to admin sections.">
+      <template #actions>
+        <button type="button" class="athar-btn-primary" @click="openCreate">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m8-8H4"/></svg>
+          New role
+        </button>
+      </template>
+    </AdminPageHeader>
 
     <div v-if="actionError" class="bg-red-50 border border-red-200 text-red-700 px-5 py-3 rounded-xl text-sm mb-6 flex items-start justify-between gap-3">
       <span>{{ actionError }}</span>
@@ -27,7 +24,7 @@
 
     <!-- Role list -->
     <div v-else class="space-y-3">
-      <div v-for="r in roles" :key="r.id" class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
+      <div v-for="r in roles" :key="r.id" class="athar-card">
         <div class="flex items-start justify-between gap-4">
           <div class="min-w-0">
             <div class="flex items-center gap-2">
@@ -67,22 +64,22 @@
           <div v-if="!editing.id">
             <label class="block text-xs font-medium text-gray-500 mb-1">Name (lowercase, unique)</label>
             <input v-model="editing.name" type="text" placeholder="e.g. editor"
-              class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40" />
+              class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11" />
           </div>
           <div>
             <label class="block text-xs font-medium text-gray-500 mb-1">Label</label>
             <input v-model="editing.label" type="text" placeholder="e.g. Content Editor"
-              class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40" />
+              class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11" />
           </div>
           <div>
             <label class="block text-xs font-medium text-gray-500 mb-1">Description</label>
             <input v-model="editing.description" type="text" placeholder="What can this role do?"
-              class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40" />
+              class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11" />
           </div>
           <div>
             <label class="block text-xs font-medium text-gray-500 mb-2">Section access</label>
             <div class="grid grid-cols-2 gap-2">
-              <label v-for="s in sections" :key="s.key" class="flex items-center gap-2 text-sm text-gray-700 border border-gray-200 rounded-lg px-3 py-2 cursor-pointer hover:bg-gray-50">
+              <label v-for="s in sections" :key="s.key" class="flex items-center gap-2 text-sm text-gray-700 border border-gray-200 rounded-lg px-3 py-2 cursor-pointer hover:bg-gray-50 min-h-11">
                 <input type="checkbox" :value="s.key" v-model="editing.sections" class="accent-[#0B3D2E]" />
                 {{ s.label }}
               </label>
@@ -91,9 +88,9 @@
         </div>
 
         <div class="flex gap-3 mt-6">
-          <button @click="editing = null" class="flex-1 px-4 py-2.5 text-sm text-gray-600 border border-gray-200 rounded-xl hover:text-gray-900 transition-colors">Cancel</button>
+          <button @click="editing = null" class="flex-1 px-4 py-2.5 text-sm text-gray-600 border border-gray-200 rounded-xl hover:text-gray-900 transition-colors min-h-11">Cancel</button>
           <button :disabled="saving || (!editing.id && !validName)" @click="save"
-            class="flex-1 px-4 py-2.5 bg-[#0B3D2E] hover:bg-[#1a3ba8] disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors">
+            class="flex-1 px-4 py-2.5 bg-[#0B3D2E] hover:bg-brand-dark disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors min-h-11">
             {{ saving ? 'Saving…' : (editing.id ? 'Save changes' : 'Create role') }}
           </button>
         </div>
@@ -106,18 +103,20 @@
         <h3 class="font-semibold text-gray-900 mb-1">Delete role?</h3>
         <p class="text-sm text-gray-500 mb-5">"<strong>{{ deleteTarget.label || deleteTarget.name }}</strong>" will be removed. Users must be reassigned first.</p>
         <div class="flex gap-3">
-          <button @click="deleteTarget = null" class="flex-1 px-4 py-2.5 text-sm text-gray-600 border border-gray-200 rounded-xl hover:text-gray-900 transition-colors">Cancel</button>
-          <button :disabled="saving" @click="doDelete" class="flex-1 px-4 py-2.5 bg-red-500 hover:bg-red-600 disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors">
+          <button @click="deleteTarget = null" class="flex-1 px-4 py-2.5 text-sm text-gray-600 border border-gray-200 rounded-xl hover:text-gray-900 transition-colors min-h-11">Cancel</button>
+          <button :disabled="saving" @click="doDelete" class="flex-1 px-4 py-2.5 bg-red-500 hover:bg-red-600 disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors min-h-11">
             {{ saving ? 'Deleting…' : 'Delete' }}
           </button>
         </div>
       </div>
     </div>
 
-  </div>
+  </PageShell>
 </template>
 
 <script setup>
+import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
+import PageShell from '@/components/common/PageShell.vue'
 import { ref, computed, onMounted } from 'vue'
 import { adminApi } from '@/api/admin'
 

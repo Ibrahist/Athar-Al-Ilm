@@ -1,243 +1,132 @@
 <template>
   <!-- Pattern: Dashboard / Overview -->
-  <div class="max-w-6xl mx-auto px-4 py-8">
-
-    <!-- Header -->
-    <div class="mb-8">
-      <h1 class="text-xl sm:text-2xl font-semibold text-gray-900">
-        {{ auth.user?.full_name ? t('dashboard.welcomeName', { name: auth.user.full_name }) : t('dashboard.welcome') }}
-      </h1>
-      <p class="text-gray-500 mt-1 text-sm">{{ t('dashboard.subtitle') }}</p>
-    </div>
+  <PageShell>
+    <PageHeader :title="heading" :description="t('dashboard.subtitle')" />
 
     <!-- Loading skeleton -->
-    <div v-if="loading" class="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-pulse">
-      <div class="lg:col-span-2 space-y-4">
-        <div class="bg-gray-100 rounded-2xl h-32" />
-        <div class="grid grid-cols-2 gap-4">
-          <div v-for="i in 4" :key="i" class="bg-gray-100 rounded-2xl h-24" />
-        </div>
-        <div class="bg-gray-100 rounded-2xl h-28" />
-      </div>
-      <div class="space-y-4">
-        <div class="bg-gray-100 rounded-2xl h-36" />
-        <div class="bg-gray-100 rounded-2xl h-48" />
-      </div>
+    <div v-if="loading" class="space-y-8 animate-pulse" aria-busy="true">
+      <div class="h-28 rounded-2xl bg-gray-100" />
+      <div class="h-20 rounded-2xl bg-gray-100" />
+      <div class="h-56 rounded-2xl bg-gray-100" />
     </div>
 
-    <template v-else>
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div v-else class="space-y-8">
 
-        <!-- Main column -->
-        <div class="lg:col-span-2 space-y-6">
+      <!-- Continue: one block. Saved audio wins, otherwise the next lesson. -->
+      <ResumeCard v-if="hasAudio" />
 
-          <!-- Continue Learning hero -->
-          <div
-            v-if="progress.continueLesson"
-            class="bg-[#0B3D2E] rounded-2xl p-6 text-white"
-          >
-            <p class="text-white/60 text-xs uppercase tracking-wider font-medium mb-1">{{ t('dashboard.continueLearning') }}</p>
-            <p class="text-white/80 text-sm mb-1">{{ progress.continueLesson.subject_title }}</p>
-            <p class="text-xl font-semibold mb-4">{{ progress.continueLesson.lesson_title }}</p>
-            <RouterLink
-              :to="{ name: 'lesson', params: { lessonSlug: progress.continueLesson.lesson_slug } }"
-              class="inline-flex items-center gap-2 bg-white text-[#0B3D2E] font-semibold text-sm rounded-xl px-5 py-2.5 hover:bg-white/90 transition-colors"
-            >
-              {{ t('dashboard.resume') }}
-              <svg class="w-4 h-4 icon-dir" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-              </svg>
-            </RouterLink>
-          </div>
+      <section
+        v-else-if="progress.continueLesson"
+        class="athar-card flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+        aria-labelledby="continue-title"
+      >
+        <div class="min-w-0">
+          <p id="continue-title" class="text-sm font-semibold text-brand">{{ t('dashboard.continueLearning') }}</p>
+          <p class="mt-1 text-sm text-gray-600">{{ progress.continueLesson.subject_title }}</p>
+          <p class="text-base font-semibold leading-snug text-gray-900">{{ progress.continueLesson.lesson_title }}</p>
+        </div>
+        <RouterLink
+          :to="{ name: 'lesson', params: { lessonSlug: progress.continueLesson.lesson_slug } }"
+          class="athar-btn-primary w-full sm:w-auto sm:shrink-0"
+        >
+          {{ t('dashboard.resume') }}
+          <i class="pi pi-arrow-right text-xs icon-dir" aria-hidden="true" />
+        </RouterLink>
+      </section>
 
-          <!-- Stats grid (2×2) -->
-          <div class="grid grid-cols-2 gap-4">
-            <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
-              <div class="w-10 h-10 rounded-xl bg-[#0B3D2E]/10 flex items-center justify-center mb-3">
-                <svg class="w-5 h-5 text-[#0B3D2E]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                </svg>
-              </div>
-              <div class="text-2xl sm:text-3xl font-semibold text-gray-900">{{ progress.totalCompleted }}</div>
-              <div class="text-xs text-gray-500 mt-1">{{ t('dashboard.lessonsCompleted') }}</div>
-            </div>
-            <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
-              <div class="w-10 h-10 rounded-xl bg-purple-50 flex items-center justify-center mb-3">
-                <svg class="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
-                </svg>
-              </div>
-              <div class="text-2xl sm:text-3xl font-semibold text-gray-900">{{ progress.enrolledTracks.length }}</div>
-              <div class="text-xs text-gray-500 mt-1">{{ t('dashboard.tracksEnrolled') }}</div>
-            </div>
-            <!-- Day Streak stat -->
-            <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
-              <div class="w-10 h-10 rounded-xl flex items-center justify-center mb-3"
-                :class="progress.currentStreak > 0 ? 'bg-orange-50' : 'bg-gray-50'">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
-                  :class="streakFlameClass">
-                  <path fill-rule="evenodd" d="M12.963 2.286a.75.75 0 00-1.071-.136 9.742 9.742 0 00-3.539 6.177A7.547 7.547 0 016.648 6.61a.75.75 0 00-1.152-.082A9 9 0 1015.68 4.534a7.46 7.46 0 01-2.717-2.248ZM15.75 14.25a3.75 3.75 0 11-7.313-1.172c.628.465 1.35.81 2.133 1A5.99 5.99 0 0112 12.75a.75.75 0 01.75.75v.008l-.001.008a3.75 3.75 0 013.001 2.734Z" clip-rule="evenodd"/>
-                </svg>
-              </div>
-              <div class="text-2xl sm:text-3xl font-semibold"
-                :class="progress.currentStreak > 0 ? 'text-gray-900' : 'text-gray-300'">
-                {{ progress.currentStreak }}
-              </div>
-              <div class="text-xs text-gray-500 mt-1">{{ t('dashboard.dayStreak') }}</div>
-              <div class="text-xs mt-1"
-                :class="progress.currentStreak === 0 ? 'text-[#0B3D2E]' : streakAtRisk ? 'text-orange-500' : 'text-emerald-600'">
-                {{ streakSubtext }}
-              </div>
-            </div>
+      <!-- Figures: three, once each -->
+      <dl class="grid grid-cols-3 divide-x divide-gray-200 rounded-2xl border border-gray-200 bg-white">
+        <div class="min-w-0 p-4 sm:p-5">
+          <dt class="text-sm text-gray-600">{{ t('dashboard.lessonsCompleted') }}</dt>
+          <dd class="mt-1 text-2xl font-semibold tabular-nums text-gray-900">{{ progress.totalCompleted }}</dd>
+        </div>
+        <div class="min-w-0 p-4 sm:p-5">
+          <dt class="text-sm text-gray-600">{{ t('dashboard.tracksEnrolled') }}</dt>
+          <dd class="mt-1 text-2xl font-semibold tabular-nums text-gray-900">{{ enrolledCount }}</dd>
+        </div>
+        <div class="min-w-0 p-4 sm:p-5">
+          <dt class="text-sm text-gray-600">{{ t('dashboard.dayStreak') }}</dt>
+          <dd class="mt-1 text-2xl font-semibold tabular-nums text-gray-900">{{ progress.currentStreak }}</dd>
+          <dd class="mt-1 text-xs" :class="streakTextClass">{{ streakSubtext }}</dd>
+        </div>
+      </dl>
 
-            <!-- Last Activity stat -->
-            <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
-              <div class="w-10 h-10 rounded-xl flex items-center justify-center mb-3"
-                :class="progress.lastActivity ? 'bg-teal-50' : 'bg-gray-50'">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                  :class="progress.lastActivity ? 'text-teal-600' : 'text-gray-300'">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                </svg>
-              </div>
-              <div class="text-2xl sm:text-3xl font-semibold"
-                :class="progress.lastActivity ? 'text-gray-900' : 'text-gray-300'">
-                {{ lastActivityLabel }}
-              </div>
-              <div class="text-xs text-gray-500 mt-1">{{ t('dashboard.lastActivity') }}</div>
-              <div v-if="lastActivityDate" class="text-xs text-gray-500 mt-1">{{ lastActivityDate }}</div>
-              <div v-else class="text-xs text-[#0B3D2E] mt-1">{{ t('dashboard.noActivityYet') }}</div>
-            </div>
-          </div>
+      <!-- Tracks: one row each; subjects are reached by opening the track -->
+      <section v-if="enrolledCount > 0" aria-labelledby="tracks-title">
+        <h2 id="tracks-title" class="mb-3 text-base font-semibold text-gray-900">{{ t('dashboard.yourTracks') }}</h2>
 
-          <!-- Subject cards grid -->
-          <div v-if="progress.enrolledTracks.length > 0">
-            <h2 class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-3">{{ t('dashboard.yourTracks') }}</h2>
-            <div class="grid grid-cols-2 gap-3">
-              <template v-for="slug in progress.enrolledTracks" :key="slug">
-                <template v-if="trackStats[slug]?.subjects?.length">
-                  <RouterLink
-                    v-for="subj in trackStats[slug].subjects"
-                    :key="subj.subject_slug"
-                    :to="{ name: 'subject', params: { trackSlug: slug, subjectSlug: subj.subject_slug } }"
-                    class="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm hover:border-[#0B3D2E]/40 hover:shadow-md transition-all"
-                  >
-                    <p class="text-xs text-[#0B3D2E] font-semibold uppercase tracking-wide mb-1.5 truncate">{{ trackStats[slug].track_title }}</p>
-                    <p class="font-semibold text-gray-900 text-sm mb-3 line-clamp-2 leading-snug">{{ subj.subject_title }}</p>
-                    <div class="w-full bg-gray-100 rounded-full h-1.5 mb-2">
-                      <div class="bg-[#0B3D2E] h-1.5 rounded-full transition-all duration-500" :style="{ width: subj.percent + '%' }" />
-                    </div>
-                    <div class="flex items-center justify-between">
-                      <span class="text-xs text-gray-500">{{ subj.completed_lessons }}/{{ subj.total_lessons }} {{ t('dashboard.lessons') }}</span>
-                      <span class="text-xs font-semibold text-[#0B3D2E]">{{ subj.percent }}%</span>
-                    </div>
-                  </RouterLink>
-                </template>
-                <div v-else class="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm animate-pulse">
-                  <div class="bg-gray-100 rounded h-2 w-16 mb-2" />
-                  <div class="bg-gray-100 rounded h-4 w-3/4 mb-3" />
-                  <div class="bg-gray-100 rounded-full h-1.5 mb-2" />
-                  <div class="flex justify-between">
-                    <div class="bg-gray-100 rounded h-3 w-14" />
-                    <div class="bg-gray-100 rounded h-3 w-8" />
-                  </div>
-                </div>
+        <ul class="divide-y divide-gray-100 rounded-2xl border border-gray-200 bg-white">
+          <li v-for="slug in progress.enrolledTracks" :key="slug" class="flex items-start gap-3 p-4 sm:p-5">
+            <BrandCover
+              variant="thumb"
+              :seed="slug"
+              :icon="iconForCurriculum(slug, trackStats[slug]?.track_title ?? '')"
+            />
+            <div class="min-w-0 flex-1">
+              <template v-if="trackStats[slug]">
+                <RouterLink
+                  :to="{ name: 'track', params: { trackSlug: slug } }"
+                  class="font-semibold text-gray-900 hover:text-brand transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand rounded"
+                >
+                  {{ trackStats[slug].track_title }}
+                </RouterLink>
+                <ProgressBar
+                  v-if="trackStats[slug].completed_lessons > 0"
+                  class="mt-2"
+                  size="md"
+                  :value="trackStats[slug].percent"
+                  :label="trackStats[slug].track_title"
+                />
+                <p class="mt-2 text-sm tabular-nums text-gray-600">
+                  {{ t('dashboard.lessonsProgress', { completed: trackStats[slug].completed_lessons, total: trackStats[slug].total_lessons }) }}
+                </p>
               </template>
-            </div>
-          </div>
 
-          <!-- Empty state -->
-          <div v-else class="bg-blue-50 border border-blue-100 rounded-2xl p-8 text-center">
-            <div class="mb-3 flex justify-center">
-              <svg class="w-12 h-12 text-[#0B3D2E]/40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
-              </svg>
-            </div>
-            <h2 class="font-semibold text-gray-900 mb-1">{{ t('dashboard.emptyTitle') }}</h2>
-            <p class="text-gray-500 text-sm mb-5">{{ t('dashboard.emptyDesc') }}</p>
-            <RouterLink
-              to="/learn"
-              class="inline-block bg-[#0B3D2E] hover:bg-[#1a3ba8] text-white px-6 py-2.5 rounded-xl text-sm font-semibold transition-colors"
-            >
-              {{ t('dashboard.browseCurriculum') }}
-            </RouterLink>
-          </div>
+              <p v-else-if="trackStats[slug] === null" class="text-sm text-gray-600">
+                {{ t('dashboard.trackProgressError') }}
+              </p>
 
-        </div>
-
-        <!-- Sidebar -->
-        <div class="lg:col-span-1 space-y-4">
-
-          <!-- Streak card -->
-          <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm text-center">
-            <svg class="w-10 h-10 mx-auto mb-2 transition-colors" viewBox="0 0 24 24" fill="currentColor"
-              :class="streakFlameClass">
-              <path fill-rule="evenodd" d="M12.963 2.286a.75.75 0 00-1.071-.136 9.742 9.742 0 00-3.539 6.177A7.547 7.547 0 016.648 6.61a.75.75 0 00-1.152-.082A9 9 0 1015.68 4.534a7.46 7.46 0 01-2.717-2.248ZM15.75 14.25a3.75 3.75 0 11-7.313-1.172c.628.465 1.35.81 2.133 1A5.99 5.99 0 0112 12.75a.75.75 0 01.75.75v.008l-.001.008a3.75 3.75 0 013.001 2.734Z" clip-rule="evenodd"/>
-            </svg>
-            <div class="text-4xl font-semibold transition-colors"
-              :class="progress.currentStreak > 0 ? 'text-gray-900' : 'text-gray-300'">
-              {{ progress.currentStreak }}
-            </div>
-            <div class="text-sm text-gray-500 mt-1">{{ t('dashboard.dayStreak') }}</div>
-            <div v-if="progress.longestStreak > 1" class="text-xs text-gray-500 mt-1">
-              {{ t('dashboard.bestStreak', { count: progress.longestStreak }) }}
-            </div>
-            <div class="text-xs font-medium mt-2"
-              :class="progress.currentStreak === 0 ? 'text-[#0B3D2E]' : streakAtRisk ? 'text-orange-500' : 'text-emerald-600'">
-              {{ streakSubtext }}
-            </div>
-          </div>
-
-          <!-- Badges earned -->
-          <div v-if="features.isEnabled('badges')" class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
-            <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-4">{{ t('badges.earned') }}</p>
-            <div v-if="badges.earned.length" class="grid grid-cols-4 gap-3">
-              <div v-for="b in badges.earned" :key="b.id" :title="b.name" class="flex flex-col items-center gap-1">
-                <div class="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center overflow-hidden">
-                  <img v-if="b.icon_url" :src="b.icon_url" :alt="b.name" class="w-full h-full object-cover" />
-                  <svg v-else class="w-6 h-6 text-amber-400" fill="currentColor" viewBox="0 0 24 24"><path d="M12 15a5 5 0 1 0 0-10 5 5 0 0 0 0 10z"/><path d="m8.5 13.5-1.8 7.5L12 18l5.3 3-1.8-7.5"/></svg>
-                </div>
-                <span class="text-xs text-gray-500 text-center leading-tight line-clamp-2">{{ b.name }}</span>
+              <div v-else class="animate-pulse space-y-3" aria-busy="true">
+                <div class="h-4 w-1/2 rounded bg-gray-100" />
+                <div class="h-2.5 rounded-full bg-gray-100" />
               </div>
             </div>
-            <p v-else class="text-xs text-gray-500">{{ t('badges.noBadges') }}</p>
-          </div>
+          </li>
+        </ul>
+      </section>
 
-          <!-- Quick links -->
-          <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
-            <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-4">{{ t('dashboard.exploreLabel') }}</p>
-            <div class="space-y-1">
-              <RouterLink to="/learn" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-gray-50 text-gray-700 hover:text-[#0B3D2E] transition-colors group">
-                <div class="w-8 h-8 rounded-lg bg-[#0B3D2E]/10 flex items-center justify-center group-hover:bg-[#0B3D2E]/20 transition-colors">
-                  <svg class="w-4 h-4 text-[#0B3D2E]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
-                  </svg>
-                </div>
-                <span class="text-sm font-medium">{{ t('dashboard.browseCurriculum') }}</span>
-              </RouterLink>
-              <RouterLink to="/library" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-gray-50 text-gray-700 hover:text-[#0B3D2E] transition-colors group">
-                <div class="w-8 h-8 rounded-lg bg-purple-50 flex items-center justify-center group-hover:bg-purple-100 transition-colors">
-                  <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z"/>
-                  </svg>
-                </div>
-                <span class="text-sm font-medium">{{ t('dashboard.openLibrary') }}</span>
-              </RouterLink>
-              <RouterLink to="/videos" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-gray-50 text-gray-700 hover:text-[#0B3D2E] transition-colors group">
-                <div class="w-8 h-8 rounded-lg bg-red-50 flex items-center justify-center group-hover:bg-red-100 transition-colors">
-                  <svg class="w-4 h-4 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.723v6.554a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
-                  </svg>
-                </div>
-                <span class="text-sm font-medium">{{ t('dashboard.watchVideos') }}</span>
-              </RouterLink>
+      <!-- No enrollment yet -->
+      <EmptyState
+        v-else
+        :title="t('dashboard.emptyTitle')"
+        :description="t('dashboard.emptyDesc')"
+      >
+        <template #action>
+          <RouterLink to="/learn" class="athar-btn-primary">
+            {{ t('dashboard.browseCurriculum') }}
+          </RouterLink>
+        </template>
+      </EmptyState>
+
+      <section
+        v-if="features.isEnabled('badges') && badges.earned.length"
+        class="athar-card"
+        aria-labelledby="badges-title"
+      >
+        <h2 id="badges-title" class="mb-3 text-base font-semibold text-gray-900">{{ t('badges.earned') }}</h2>
+        <ul class="grid grid-cols-4 gap-4 sm:grid-cols-6">
+          <li v-for="b in badges.earned" :key="b.id" :title="b.name" class="flex min-w-0 flex-col items-center gap-1">
+            <div class="flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-gray-100">
+              <img v-if="b.icon_url" :src="b.icon_url" :alt="b.name" class="h-full w-full object-cover" />
+              <i v-else class="pi pi-trophy text-amber-600" aria-hidden="true" />
             </div>
-          </div>
+            <span class="line-clamp-2 text-center text-xs leading-tight text-gray-600">{{ b.name }}</span>
+          </li>
+        </ul>
+      </section>
 
-        </div>
-      </div>
-    </template>
-
-  </div>
+    </div>
+  </PageShell>
 </template>
 
 <script setup>
@@ -245,18 +134,39 @@ import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import { useProgressStore } from '@/stores/progress'
+import { usePlayerStore } from '@/stores/player'
 import { useFeaturesStore } from '@/stores/features'
 import { useBadgesStore } from '@/stores/badges'
-import { formatDate } from '@/utils/datetime'
+import { loadLastLesson } from '@/utils/lessonAudio'
+import PageShell from '@/components/common/PageShell.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
+import ProgressBar from '@/components/common/ProgressBar.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
+import ResumeCard from '@/components/audio/ResumeCard.vue'
+import BrandCover from '@/components/common/BrandCover.vue'
+import { iconForCurriculum } from '../curriculum/curriculumIcons'
 
 const auth = useAuthStore()
 const progress = useProgressStore()
+const player = usePlayerStore()
 const features = useFeaturesStore()
 const badges = useBadgesStore()
 const { t } = useI18n()
 
 const loading = ref(true)
+// Per track: undefined = still loading, null = failed, object = loaded.
 const trackStats = ref({})
+
+const heading = computed(() => (
+  auth.user?.full_name ? t('dashboard.welcomeName', { name: auth.user.full_name }) : t('dashboard.welcome')
+))
+
+const enrolledCount = computed(() => progress.enrolledTracks.length)
+
+const hasAudio = computed(() => {
+  void player.listenVersion
+  return !!loadLastLesson()
+})
 
 // Parse "YYYY-MM-DD" as local midnight (not UTC) to avoid timezone off-by-one
 function parseLocalDate(str) {
@@ -272,31 +182,8 @@ function localToday() {
 
 function dayDiff(dateStr) {
   if (!dateStr) return null
-  const diff = Math.round((localToday() - parseLocalDate(dateStr)) / 86400000)
-  return diff
+  return Math.round((localToday() - parseLocalDate(dateStr)) / 86400000)
 }
-
-const lastActivityLabel = computed(() => {
-  const diff = dayDiff(progress.lastActivity)
-  if (diff === null) return '—'
-  if (diff === 0) return t('dashboard.today')
-  if (diff === 1) return t('dashboard.yesterday')
-  return t('dashboard.daysAgo', { count: diff })
-})
-
-const lastActivityDate = computed(() => {
-  if (!progress.lastActivity) return null
-  return formatDate(parseLocalDate(progress.lastActivity))
-})
-
-// Flame colour scales with streak length
-const streakFlameClass = computed(() => {
-  const s = progress.currentStreak
-  if (s === 0) return 'text-gray-300'
-  if (s < 3)  return 'text-yellow-400'
-  if (s < 7)  return 'text-orange-400'
-  return 'text-red-500'
-})
 
 // At risk = last activity was yesterday and user hasn't studied today yet
 const streakAtRisk = computed(() => {
@@ -304,23 +191,31 @@ const streakAtRisk = computed(() => {
   return dayDiff(progress.lastActivity) === 1
 })
 
+const streakTextClass = computed(() => {
+  if (progress.currentStreak === 0) return 'text-brand'
+  if (streakAtRisk.value) return 'text-orange-700'
+  return 'text-emerald-700'
+})
+
 const streakSubtext = computed(() => {
   if (progress.currentStreak === 0) return t('dashboard.startStreak')
-  if (streakAtRisk.value)          return t('dashboard.streakAtRisk')
+  if (streakAtRisk.value) return t('dashboard.streakAtRisk')
   return t('dashboard.streakActive')
 })
 
 async function loadTrackStats() {
   await Promise.all(
     progress.enrolledTracks.map(async (slug) => {
-      const data = await progress.fetchTrackProgress(slug)
-      if (data) trackStats.value[slug] = data
+      trackStats.value[slug] = (await progress.fetchTrackProgress(slug)) ?? null
     })
   )
 }
 
 onMounted(async () => {
+  // Figures must reflect the latest completions, so bypass both caches.
   progress.loaded = false
+  progress.trackProgressCache = {}
+  trackStats.value = {}
   await progress.fetchProgress()
   await loadTrackStats()
   if (features.isEnabled('badges')) badges.fetchEarned(true)

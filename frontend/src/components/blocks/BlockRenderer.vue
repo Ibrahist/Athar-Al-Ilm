@@ -1,6 +1,6 @@
 <template>
-  <div class="space-y-7" :dir="dir">
-    <div v-for="block in blocks" :key="block.order">
+  <div class="space-y-4" :dir="dir">
+    <div v-for="block in visibleBlocks" :key="block.order">
 
       <!-- Text -->
       <div v-if="block.type === 'text'">
@@ -74,6 +74,7 @@
         :source="block.body.source"
         :lesson-slug="lessonSlug"
         :lesson-title="lessonTitle"
+        :track-slug="trackSlug"
       />
 
       <!-- Quiz -->
@@ -127,8 +128,10 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import LessonAudioPlayer from '@/components/blocks/LessonAudioPlayer.vue'
+import { lessonSpeaker, isSpeakerPlaceholder } from '@/components/blocks/speakerRepeat'
 import { stripSiteBrand } from '@/utils/stripSiteBrand'
 
 const props = defineProps({
@@ -136,6 +139,7 @@ const props = defineProps({
   dir: { type: String, default: 'ltr' },
   lessonSlug: { type: String, default: '' },
   lessonTitle: { type: String, default: '' },
+  trackSlug: { type: String, default: '' },
   // { answers, pending, errors } keyed by block order, owned by the parent.
   // The server is the only source of the correct answer.
   quiz: {
@@ -147,6 +151,14 @@ const props = defineProps({
 const emit = defineEmits(['quiz-answer'])
 
 const { t } = useI18n()
+
+// The importer's "Sikiliza somo la … Mhutubu: …" line repeats the speaker; hide only that exact line.
+const visibleBlocks = computed(() => {
+  const speaker = lessonSpeaker(props.blocks, props.lessonTitle)
+  return props.blocks.filter(block => !(
+    block.type === 'text' && isSpeakerPlaceholder(block.body?.text, props.lessonTitle, speaker)
+  ))
+})
 
 function youtubeId(url) {
   if (!url) return null
