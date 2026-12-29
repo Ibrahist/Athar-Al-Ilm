@@ -288,66 +288,103 @@ class TracksProgressView(APIView):
         return Response(result)
 
 
-class SaveQuizAnswerView(APIView):
-    """Save a user's quiz answer for a specific block in a lesson."""
+def _visible_lesson(slug, user):
+    """The published lesson `user` may see, else None (missing and hidden look the same)."""
+    lesson = Lesson.objects(slug=slug, status='published').first()
+    if not lesson or not lesson_is_visible_to(lesson, user):
+        return None
+    return lesson
+
+
+def _json_int(value):
+    """Integers from JSON only; bools and strings are rejected."""
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+class QuizAnswerView(APIView):
+    """GET: the current user's saved quiz answers for a lesson.
+    POST: save (replace) one answer for a quiz block and grade it server-side."""
     permission_classes = [IsAuthenticated]
 
-    def post(self, request, slug):
-        lesson = Lesson.objects(slug=slug, status='published').first()
+    def get(self, request, slug):
+        lesson = _visible_lesson(slug, request.user)
         if not lesson:
             return Response({'detail': 'Lesson not found.'}, status=status.HTTP_404_NOT_FOUND)
-        if not lesson_is_visible_to(lesson, request.user):
+
+        attempts = QuizAttempt.objects(user=request.user, lesson_slug=slug).order_by('block_order')
+        return Response([
+            {
+                'block_order': a.block_order,
+                'selected_index': a.selected_index,
+                'is_correct': bool(a.is_correct),
+                'correct_index': a.correct_index,
+            }
+            for a in attempts
+        ])
+
+    def post(self, request, slug):
+        lesson = _visible_lesson(slug, request.user)
+        if not lesson:
             return Response({'detail': 'Lesson not found.'}, status=status.HTTP_404_NOT_FOUND)
 
-        block_order = request.data.get('block_order')
-        selected_index = request.data.get('selected_index')
+        data = request.data if isinstance(request.data, dict) else {}
+        block_order = _json_int(data.get('block_order'))
+        selected_index = _json_int(data.get('selected_index'))
         if block_order is None or selected_index is None:
-            return Response({'detail': 'block_order and selected_index are required.'}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {'detail': 'block_order and selected_index must be integers.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
-        # Find the quiz block for metadata
         quiz_block = next(
             (b for b in lesson.content_blocks if b.order == block_order and b.type == 'quiz'),
-            None
+            None,
         )
-        question = ''
-        selected_answer = ''
-        correct_index = None
-        is_correct = False
+        if not quiz_block:
+            return Response({'detail': 'No quiz block at that position.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        if quiz_block:
-            question = quiz_block.body.get('question', '')
-            options = quiz_block.body.get('options', [])
-            correct_index = quiz_block.body.get('correct')
-            selected_answer = options[selected_index] if 0 <= selected_index < len(options) else ''
-            is_correct = (selected_index == correct_index)
+        options = quiz_block.body.get('options') or []
+        if not isinstance(options, list) or not 0 <= selected_index < len(options):
+            return Response({'detail': 'selected_index is out of range.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        # Upsert — one record per user per lesson per block
-        attempt = QuizAttempt.objects(
+        question = quiz_block.body.get('question')
+        question = question if isinstance(question, str) else ''
+        selected_answer = str(options[selected_index])
+        correct_index = _json_int(quiz_block.body.get('correct'))
+        is_correct = selected_index == correct_index
+
+        # One record per user per lesson per block; replace any earlier answer.
+        QuizAttempt.objects(
             user=request.user,
             lesson_slug=slug,
             block_order=block_order,
-        ).first()
+        ).modify(
+            upsert=True,
+            set__question=question,
+            set__selected_index=selected_index,
+            set__selected_answer=selected_answer,
+            set__correct_index=correct_index,
+            set__is_correct=is_correct,
+            set__attempted_at=datetime.now(timezone.utc),
+        )
 
-        if attempt:
-            attempt.selected_index = selected_index
-            attempt.selected_answer = selected_answer
-            attempt.is_correct = is_correct
-            attempt.attempted_at = datetime.now(timezone.utc)
-        else:
-            attempt = QuizAttempt(
-                user=request.user,
-                lesson_slug=slug,
-                block_order=block_order,
-                question=question,
-                selected_index=selected_index,
-                selected_answer=selected_answer,
-                correct_index=correct_index,
-                is_correct=is_correct,
-                attempted_at=datetime.now(timezone.utc),
-            )
-        attempt.save()
+        return Response({'saved': True, 'is_correct': is_correct, 'correct_index': correct_index})
 
-        return Response({'saved': True, 'is_correct': is_correct})
+
+class UncompleteLessonView(APIView):
+    """Clear the current user's completion for a lesson (idempotent)."""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, slug):
+        lesson = _visible_lesson(slug, request.user)
+        if not lesson:
+            return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        LessonProgress.objects(user=request.user, lesson=lesson).update(
+            set__completed=False,
+            set__completed_at=None,
+        )
+        return Response({'lesson_slug': slug, 'completed': False})
 
 
 class AdminLessonStatsView(APIView):

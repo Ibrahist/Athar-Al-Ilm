@@ -292,3 +292,93 @@ class TestStreaks:
         _auth(client, learner)
         r = client.get('/api/v1/progress/')
         assert r.data['current_streak_days'] == 5
+
+
+@pytest.mark.django_db
+class TestQuizContract:
+
+    def _post(self, client, slug, payload):
+        return client.post(f'/api/v1/progress/quiz/{slug}/', payload, format='json')
+
+    def test_post_returns_correct_index(self, client, learner, published_lesson):
+        _auth(client, learner)
+        r = self._post(client, published_lesson.slug, {'block_order': 0, 'selected_index': 0})
+        assert r.status_code == 200
+        assert r.data == {'saved': True, 'is_correct': False, 'correct_index': 2}
+
+    def test_post_rejects_bad_input_with_400(self, client, learner, published_lesson):
+        _auth(client, learner)
+        slug = published_lesson.slug
+        bad = [
+            {'block_order': '0', 'selected_index': 0},
+            {'block_order': 0, 'selected_index': '1'},
+            {'block_order': 0, 'selected_index': True},
+            {'block_order': 0, 'selected_index': 3},
+            {'block_order': 0, 'selected_index': -1},
+            {'block_order': 5, 'selected_index': 0},
+            {'block_order': 0},
+            {'selected_index': 0},
+        ]
+        for payload in bad:
+            r = self._post(client, slug, payload)
+            assert r.status_code == 400, payload
+        assert QuizAttempt.objects(user=learner).count() == 0
+
+    def test_post_rejects_list_body_with_400(self, client, learner, published_lesson):
+        _auth(client, learner)
+        r = client.post(f'/api/v1/progress/quiz/{published_lesson.slug}/', [1, 2], format='json')
+        assert r.status_code == 400
+
+    def test_post_replaces_earlier_answer(self, client, learner, published_lesson):
+        _auth(client, learner)
+        self._post(client, published_lesson.slug, {'block_order': 0, 'selected_index': 0})
+        self._post(client, published_lesson.slug, {'block_order': 0, 'selected_index': 2})
+        assert QuizAttempt.objects(user=learner, lesson_slug=published_lesson.slug).count() == 1
+
+    def test_get_lists_saved_answers(self, client, learner, published_lesson):
+        _auth(client, learner)
+        self._post(client, published_lesson.slug, {'block_order': 0, 'selected_index': 1})
+        r = client.get(f'/api/v1/progress/quiz/{published_lesson.slug}/')
+        assert r.status_code == 200
+        assert r.data == [
+            {'block_order': 0, 'selected_index': 1, 'is_correct': False, 'correct_index': 2},
+        ]
+
+    def test_get_hidden_lesson_404(self, client, learner, vis_content):
+        _auth(client, learner)
+        QuizAttempt(
+            user=learner, lesson_slug='vis-lesson', block_order=0, selected_index=2,
+            correct_index=2, is_correct=True,
+        ).save()
+        vis_content['subject'].is_published = False
+        vis_content['subject'].save()
+        r = client.get('/api/v1/progress/quiz/vis-lesson/')
+        assert r.status_code == 404
+
+
+@pytest.mark.django_db
+class TestUncomplete:
+
+    def test_uncomplete_clears_completion(self, client, learner, published_lesson, monkeypatch):
+        monkeypatch.setattr('apps.badges.awards.evaluate_awards', lambda *a, **k: None)
+        monkeypatch.setattr('apps.automations.engine.handle_trigger', lambda *a, **k: None)
+        _auth(client, learner)
+        client.post(f'/api/v1/progress/complete/{published_lesson.slug}/')
+        r = client.post(f'/api/v1/progress/uncomplete/{published_lesson.slug}/')
+        assert r.status_code == 200
+        assert r.data == {'lesson_slug': 'prog-lesson', 'completed': False}
+        assert LessonProgress.objects(user=learner, lesson=published_lesson, completed=True).count() == 0
+        assert client.get('/api/v1/progress/').data['total_lessons_completed'] == 0
+
+    def test_uncomplete_without_progress_is_noop(self, client, learner, published_lesson):
+        _auth(client, learner)
+        r = client.post(f'/api/v1/progress/uncomplete/{published_lesson.slug}/')
+        assert r.status_code == 200
+        assert r.data['completed'] is False
+
+    def test_uncomplete_hidden_lesson_404(self, client, learner, vis_content):
+        vis_content['subject'].is_published = False
+        vis_content['subject'].save()
+        _auth(client, learner)
+        r = client.post('/api/v1/progress/uncomplete/vis-lesson/')
+        assert r.status_code == 404
