@@ -25,6 +25,9 @@
     "switchLanguage": "التبديل إلى {language}"
   },
   "hadith": {
+    "bookNumber": "{book}، رقم {n}",
+    "volumePage": "ج{v}، ص{p}",
+    "encyclopediaNumber": "موسوعة الأحاديث، رقم {n}",
     "booksByTopic": "الكتب التي فيها أحاديث في: {topic}.",
     "topicCountNote": "العدد خاص بأحاديث موسوعة HadeethEnc بحسب من رواه كما ذكرت. ولا يشمل ذلك الأربعينين.",
     "allTopics": "كل الموضوعات",
@@ -70,7 +73,7 @@
     "readLess": "عرض أقل",
     "noTranslation": "لا توجد ترجمة بـ{language} لهذا الحديث. يُعرض النص العربي.",
     "searchTopics": "بحث",
-    "searchBooks": "كتاب أو رقم",
+    "searchBooks": "بحث",
     "filterNarrations": "تصفية",
     "narrationResults": "الأحاديث",
     "searching": "جارٍ البحث…",

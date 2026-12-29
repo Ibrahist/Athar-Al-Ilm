@@ -12,9 +12,9 @@
           :aria-label="mode === 'topics' ? t('hadith.categories') : t('hadith.books')"
         >
           <div class="flex flex-col gap-4 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:rounded-2xl lg:border lg:border-gray-200 lg:bg-white lg:p-3">
-            <div class="flex gap-2">
+            <div class="flex gap-2 lg:flex-wrap">
               <HadithPicker
-                class="order-1"
+                class="order-1 lg:order-3 lg:basis-full"
                 :class="mode === 'topics' ? 'lg:hidden' : ''"
                 :model-value="picked"
                 :topics="topCategories"
@@ -23,9 +23,9 @@
               />
               <template v-if="mode === 'topics'">
                 <HadithSearchInput v-model="topicQuery" class="min-w-0 flex-1" :label="t('hadith.searchTopics')" />
-                <HadithLanguageSelect class="order-2" :model-value="language" :languages="LANGUAGES" :short="!wide" @update:model-value="setLanguage" />
-              </template>
+                </template>
               <HadithSearchInput v-else v-model="bookQuery" class="min-w-0 flex-1" :label="t('hadith.searchBooks')" />
+              <HadithLanguageSelect class="order-2" :model-value="language" :languages="LANGUAGES" @update:model-value="setLanguage" />
             </div>
 
             <div class="flex flex-col gap-4 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain">
@@ -49,7 +49,7 @@
                   <ul v-if="references.length" role="list" class="flex flex-col gap-2">
                     <li v-for="ref_ in references" :key="ref_.book.key">
                       <button type="button" class="athar-btn-secondary w-full" @click="go({ mode: 'books', book: ref_.book.key, n: ref_.number })">
-                        {{ t('hadith.openReference', { book: ref_.book.name, n: ref_.number }) }}
+                        {{ t('hadith.openReference', { book: bookName(ref_.book, language), n: ref_.number }) }}
                       </button>
                     </li>
                   </ul>
@@ -59,6 +59,7 @@
                     <li v-for="book in bookMatches" :key="book.key">
                       <HadithBookRow
                         :book="book"
+                        :language="language"
                         :step="books.indexOf(book)"
                         :count="split ? split[book.key].size : null"
                         :selected="activeBook?.key === book.key"
@@ -150,7 +151,7 @@
           >
             <template #tools>
               <HadithPicker class="lg:hidden" :model-value="picked" :topics="topCategories" :other-view="otherView" @pick="pick" />
-              <HadithLanguageSelect class="lg:hidden" short :model-value="language" :languages="LANGUAGES" @update:model-value="setLanguage" />
+              <HadithLanguageSelect class="lg:hidden" :model-value="language" :languages="LANGUAGES" @update:model-value="setLanguage" />
             </template>
           </HadithTopicPane>
           <HadithTopicPane
@@ -160,7 +161,8 @@
             :language-name="languageName"
             :category-id="filterTopic.id"
             :narration-id="narrationId"
-            :title="`${activeBook.name} · ${filterTopic.title}`"
+            :title="`${bookName(activeBook, language)} · ${filterTopic.title}`"
+            :prefer-book="activeBook.key"
             :step="topCategories.indexOf(filterTopic)"
             :titles="titles"
             :only="split[activeBook.key]"
@@ -168,18 +170,20 @@
           >
             <template #tools>
               <HadithPicker class="lg:hidden" :model-value="picked" :topics="topCategories" :other-view="otherView" @pick="pick" />
-              <HadithLanguageSelect short :model-value="language" :languages="LANGUAGES" @update:model-value="setLanguage" />
+              <HadithLanguageSelect class="lg:hidden" :model-value="language" :languages="LANGUAGES" @update:model-value="setLanguage" />
             </template>
           </HadithTopicPane>
           <HadithBookPane
             v-else-if="mode === 'books' && activeBook && !query.topic"
             :book="activeBook"
+            :language="language"
             :number="query.n ? String(query.n) : null"
             @open="n => go({ mode: 'books', book: activeBook.key, n: String(n) })"
             @jump="jumpTo"
           >
             <template #tools>
               <HadithPicker class="lg:hidden" :model-value="picked" :topics="topCategories" :other-view="otherView" @pick="pick" />
+              <HadithLanguageSelect class="lg:hidden" :model-value="language" :languages="LANGUAGES" @update:model-value="setLanguage" />
             </template>
           </HadithBookPane>
         </section>
@@ -205,12 +209,13 @@ import HadithSearchInput from './HadithSearchInput.vue'
 import HadithPicker from './HadithPicker.vue'
 import HadithLanguageSelect from './HadithLanguageSelect.vue'
 import HadithCoverCredits from './HadithCoverCredits.vue'
+import { bookName } from './citations.js'
 import { loadBookIndex, splitByBook } from './topicBooks.js'
 import { createTitleIndex, excerpt, isArabic, matches, normalizeForSearch, parseReference, queryVariants } from './hadithSearch.js'
 
 const LANGUAGES = [
   { code: 'en', native: 'English', short: 'EN' },
-  { code: 'ar', native: 'العربية', short: 'ع' },
+  { code: 'ar', native: 'العربية', short: 'AR' },
   { code: 'sw', native: 'Kiswahili', short: 'SW' },
 ]
 const MAX_RESULTS = 100
@@ -357,7 +362,7 @@ const header = computed(() => {
     const count = narrowed ? split.value[item.key].size : item.total_hadiths || item.hadeeths_count
     const description = count || narrowed ? `${count} ${t('hadith.narrations')}` : ''
     return {
-      title: item.name || item.title,
+      title: item.key ? bookName(item, language.value) : item.title,
       description: narrowed ? `${description} · ${filterTopic.value.title}` : description,
     }
   }

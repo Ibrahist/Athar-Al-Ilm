@@ -3,7 +3,7 @@
   <label class="shrink-0">
     <span class="sr-only">{{ t('hadith.categories') }}</span>
     <select
-      class="athar-control !w-36 sm:!w-56 lg:!w-32 truncate text-sm font-semibold"
+      class="athar-control !w-32 sm:!w-56 lg:!w-full truncate text-sm font-semibold"
       data-testid="hadith-picker"
       :value="modelValue"
       @change="emit('pick', $event.target.value)"

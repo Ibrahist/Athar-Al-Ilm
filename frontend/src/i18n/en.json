@@ -25,6 +25,9 @@
     "switchLanguage": "Switch to {language}"
   },
   "hadith": {
+    "bookNumber": "{book}, no. {n}",
+    "volumePage": "vol. {v}, p. {p}",
+    "encyclopediaNumber": "HadeethEnc no. {n}",
     "booksByTopic": "Books with narrations on {topic}.",
     "topicCountNote": "Counts cover HadeethEnc's narrations, by the collector it names. The two 40-hadith collections aren't listed this way.",
     "allTopics": "All topics",
@@ -70,7 +73,7 @@
     "readLess": "Show less",
     "noTranslation": "No {language} translation for this narration. The Arabic text is shown.",
     "searchTopics": "Search",
-    "searchBooks": "Book or number",
+    "searchBooks": "Search",
     "filterNarrations": "Filter",
     "narrationResults": "Narrations",
     "searching": "Searching…",

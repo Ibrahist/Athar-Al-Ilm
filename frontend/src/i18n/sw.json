@@ -25,6 +25,9 @@
     "switchLanguage": "Badili hadi {language}"
   },
   "hadith": {
+    "bookNumber": "{book}, na. {n}",
+    "volumePage": "juz. {v}, uk. {p}",
+    "encyclopediaNumber": "HadeethEnc na. {n}",
     "booksByTopic": "Vitabu vyenye hadithi kuhusu {topic}.",
     "topicCountNote": "Idadi ni ya hadithi za HadeethEnc, kulingana na mkusanyaji iliyemtaja. Vitabu viwili vya hadithi 40 haviorodheshwi hivi.",
     "allTopics": "Mada zote",
@@ -70,7 +73,7 @@
     "readLess": "Onyesha machache",
     "noTranslation": "Hakuna tafsiri ya {language} kwa hadithi hii. Maandishi ya Kiarabu yanaonyeshwa.",
     "searchTopics": "Tafuta",
-    "searchBooks": "Kitabu au namba",
+    "searchBooks": "Tafuta",
     "filterNarrations": "Chuja",
     "narrationResults": "Hadithi",
     "searching": "Inatafuta…",

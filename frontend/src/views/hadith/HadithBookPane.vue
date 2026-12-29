@@ -2,7 +2,7 @@
 <template>
   <div class="space-y-4">
     <header class="hidden lg:block space-y-1">
-      <h2 class="text-lg font-semibold leading-snug text-gray-900" dir="auto">{{ book.name }}</h2>
+      <h2 class="text-lg font-semibold leading-snug text-gray-900"><bdi>{{ bookName(book, language) }}</bdi></h2>
       <p v-if="book.total_hadiths" class="text-xs tabular-nums text-gray-500">{{ book.total_hadiths }} {{ t('hadith.narrations') }}</p>
     </header>
 
@@ -10,7 +10,7 @@
       <HadithSearchInput v-model="wanted" class="min-w-0 flex-1" :label="t('hadith.goToNumber')" />
       <slot name="tools" />
     </div>
-    <p class="text-xs text-gray-500 max-w-[70ch]">{{ t('hadith.booksLangNote') }}</p>
+    <p v-if="language !== 'ar'" class="text-xs text-gray-500 max-w-[70ch]">{{ t('hadith.booksLangNote') }}</p>
 
     <template v-if="number">
       <div class="flex justify-end gap-3">
@@ -27,7 +27,7 @@
       <div v-else-if="!one" class="athar-card h-48 animate-pulse bg-gray-50" />
       <HadithCard
         v-else
-        :label="t('hadith.narrationN', { n: one.hadithnumber })"
+        :label="labelFor(one)"
         :show-explanation="false"
         :grade-note="one.grade ? t('hadith.collectionLabelNote') : ''"
         v-bind="cardProps(one)"
@@ -46,7 +46,7 @@
         <li v-for="item in items" :key="item.id || item.hadithnumber">
           <HadithCard
             collapsible
-            :label="t('hadith.narrationN', { n: item.hadithnumber })"
+            :label="labelFor(item)"
             :show-explanation="false"
             v-bind="cardProps(item)"
           >
@@ -74,10 +74,12 @@ import { ummahHadithApi } from '@/api/ummahHadith'
 import HadithCard from './HadithCard.vue'
 import HadithSearchInput from './HadithSearchInput.vue'
 import { bookContent } from './hadithContent.js'
+import { bookName } from './citations.js'
 
 const props = defineProps({
   book: { type: Object, required: true },
   number: { type: String, default: null },
+  language: { type: String, default: 'en' },
 })
 
 const emit = defineEmits(['open', 'jump'])
@@ -111,14 +113,22 @@ function neighbour(step) {
 const prevNumber = computed(() => neighbour(-1))
 const nextNumber = computed(() => neighbour(1))
 
+// This source gives the hadith number only: no chapter or page.
+const labelFor = item => t(
+  'hadith.bookNumber',
+  { book: bookName(props.book, props.language), n: item.hadithnumber },
+  { locale: props.language },
+)
+
 function cardProps(item) {
   const c = bookContent(item)
+  const arabicOnly = props.language === 'ar'
   return {
     arabic: c.arabic,
-    translation: c.translation,
-    narrator: c.narrator,
+    translation: arabicOnly ? '' : c.translation,
+    narrator: arabicOnly ? '' : c.narrator,
     gradeText: c.grade ? t('hadith.collectionLabel', { label: c.grade }) : '',
-    sourceText: `${t('hadith.sourceLabel')}: ${item.collection_name || props.book.name}`,
+    sourceText: `${t('hadith.sourceLabel')}: ${bookName(props.book, props.language)}`,
   }
 }
 

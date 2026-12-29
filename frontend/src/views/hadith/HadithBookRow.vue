@@ -21,11 +21,10 @@
       @error="failed = true"
     />
     <BrandCover v-else variant="thumb" icon="pi-book" :seed="book.key" :step="step" />
-    <span class="min-w-0 flex-1">
-      <span class="block leading-snug"><bdi>{{ book.name }}</bdi></span>
-      <span v-if="book.arabic_name" class="block text-xs font-normal leading-relaxed text-gray-500" ><bdi lang="ar">{{ book.arabic_name }}</bdi></span>
-      <span v-if="count ?? book.total_hadiths" class="block text-xs font-normal tabular-nums text-gray-500">
-        {{ count ?? book.total_hadiths }} {{ t('hadith.narrations') }}
+    <span class="flex min-w-0 flex-1 flex-col gap-1">
+      <span class="block truncate leading-6" :lang="language === 'ar' ? 'ar' : undefined"><bdi>{{ bookName(book, language) }}</bdi></span>
+      <span v-if="count ?? book.total_hadiths" class="block text-xs font-normal leading-5 tabular-nums text-gray-500">
+        {{ count ?? book.total_hadiths }} {{ t('hadith.narrations', {}, { locale: language }) }}
       </span>
     </span>
   </button>
@@ -36,6 +35,7 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BrandCover from '@/components/common/BrandCover.vue'
 import { bookCoverSrc } from './bookCovers.js'
+import { bookName } from './citations.js'
 
 const { t } = useI18n({ useScope: 'global' })
 
@@ -45,6 +45,7 @@ defineProps({
   // Set when a topic filter narrows the book.
   count: { type: Number, default: null },
   selected: { type: Boolean, default: false },
+  language: { type: String, default: 'en' },
 })
 
 const emit = defineEmits(['select'])

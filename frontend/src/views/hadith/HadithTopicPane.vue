@@ -26,6 +26,7 @@
       <HadithCard
         :key="`${language}:${narrationId}`"
         :lang="language"
+        :label="labelFor(narrationId)"
         :loading="isLoading(narrationId)"
         :error="errorFor(narrationId)"
         v-bind="cardProps(narrationId)"
@@ -45,7 +46,7 @@
           <HadithCard
             :lang="language"
             collapsible
-            :label="t('hadith.narrationN', { n: numberOf(row.id) })"
+            :label="labelFor(row.id)"
             :loading="isLoading(row.id)"
             :error="errorFor(row.id)"
             v-bind="cardProps(row.id)"
@@ -76,6 +77,8 @@ import HadithSearchInput from './HadithSearchInput.vue'
 import { topicContent } from './hadithContent.js'
 import { createHadithDetails } from './hadithDetails.js'
 import { matches } from './hadithSearch.js'
+import { citationLabel } from './citations.js'
+import { loadBookIndex } from './topicBooks.js'
 
 const PAGE = 20
 
@@ -89,6 +92,7 @@ const props = defineProps({
   titles: { type: Object, required: true },
   // Narration ids to keep, when the topic is narrowed to one book.
   only: { type: Set, default: null },
+  preferBook: { type: String, default: '' },
 })
 
 const emit = defineEmits(['open'])
@@ -117,7 +121,14 @@ const position = computed(() => inScope.value.findIndex(r => String(r.id) === St
 const prevId = computed(() => (position.value > 0 ? inScope.value[position.value - 1].id : null))
 const nextId = computed(() => (position.value >= 0 ? inScope.value[position.value + 1]?.id ?? null : null))
 
-const numberOf = id => inScope.value.findIndex(r => r.id === id) + 1
+// Book, number, volume and page as the source cites them.
+const bookIndex = ref(null)
+loadBookIndex().then(index => { bookIndex.value = index }).catch(() => {})
+const labelFor = id => citationLabel(id, bookIndex.value, {
+  language: props.language,
+  prefer: props.preferBook,
+  translate: (key, named) => t(key, named, { locale: props.language }),
+})
 const entry = id => store.get(`${props.language}:${id}`)
 const isLoading = id => !entry(id) || entry(id).status === 'loading'
 const errorFor = id => (entry(id)?.status === 'error' ? t('hadith.loadError') : '')
