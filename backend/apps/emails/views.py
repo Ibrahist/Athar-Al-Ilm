@@ -1,3 +1,4 @@
+import uuid
 from datetime import datetime, timezone
 
 from django.http import HttpResponse
@@ -9,11 +10,12 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.common.permissions import section_required
+from apps.features.service import feature_enabled
 from .block_render import normalize_email_blocks, render_blocks_to_html
 from .models import EmailBlock, EmailTemplate, EmailCampaign, Unsubscribe, EmailSettings
 from .personalize import render_merge_tags
 from .segments import segment_options, resolve_segment, read_unsub_token
-from .tasks import send_campaign, deliver_message
+from .tasks import send_campaign, deliver_message, mark_failed
 
 # Fixed sample data for the "preview with sample data" pane — never a real user.
 _PREVIEW_SAMPLE_CONTEXT = {
@@ -340,6 +342,38 @@ class AdminEmailCampaignDetailView(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+SENDABLE_STATUSES = ('draft', 'scheduled', 'paused', 'failed')
+
+
+def _claim_dispatch(campaign, token, from_statuses, new_status, **extra):
+    """Atomically move a campaign from one of `from_statuses` to `new_status` and stamp
+    the dispatch token. False when another request already claimed the campaign, so
+    two concurrent sends or resumes can never both enqueue."""
+    updates = {
+        'set__status': new_status,
+        'set__dispatch_token': token,
+        'set__updated_at': datetime.now(timezone.utc),
+    }
+    for field, value in extra.items():
+        updates[f'set__{field}'] = value
+    return EmailCampaign.objects(id=campaign.id, status__in=list(from_statuses)).update_one(**updates) == 1
+
+
+def _conflict():
+    return Response({'detail': 'This campaign is already being sent or scheduled.'}, status=status.HTTP_409_CONFLICT)
+
+
+def _queue_failed():
+    return Response(
+        {'detail': 'Could not queue the campaign. It is marked failed and can be retried.'},
+        status=status.HTTP_503_SERVICE_UNAVAILABLE,
+    )
+
+
+def _reload(campaign):
+    return EmailCampaign.objects(id=campaign.id).first() or campaign
+
+
 class SendCampaignView(APIView):
     """Send now, or schedule for a future time if `scheduled_at` is provided."""
     permission_classes = [section_required('email')]
@@ -348,35 +382,43 @@ class SendCampaignView(APIView):
         c = _get(EmailCampaign, campaign_id)
         if not c:
             return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
+        if not feature_enabled('email_marketing', None):
+            return Response({'detail': 'Email marketing is turned off.'}, status=status.HTTP_403_FORBIDDEN)
         if c.status in ('sending', 'sent'):
             return Response({'detail': 'This campaign has already been sent.'}, status=status.HTTP_400_BAD_REQUEST)
-        if c.status not in ('draft', 'scheduled', 'paused', 'failed'):
+        if c.status not in SENDABLE_STATUSES:
             return Response({'detail': f'Cannot send a campaign with status "{c.status}".'}, status=status.HTTP_400_BAD_REQUEST)
         if not c.subject or not c.html_body:
             return Response({'detail': 'Add a subject and body before sending.'}, status=status.HTTP_400_BAD_REQUEST)
 
         eta = _parse_dt(request.data.get('scheduled_at'))
         now = datetime.now(timezone.utc)
+        token = uuid.uuid4().hex
         if eta and eta > now:
-            c.scheduled_at = eta
-            c.status = 'scheduled'
-            c.updated_at = now
-            c.save()
-            send_campaign.apply_async(args=[str(c.id)], eta=eta)
+            if not _claim_dispatch(c, token, SENDABLE_STATUSES, 'scheduled', scheduled_at=eta):
+                return _conflict()
+            try:
+                send_campaign.apply_async(args=[str(c.id), token], eta=eta)
+            except Exception:
+                mark_failed(str(c.id), token)
+                return _queue_failed()
             return Response({'scheduled': True, 'scheduled_at': _iso(eta)})
 
-        c.status = 'sending'
-        c.updated_at = now
-        c.save()
-        send_campaign.delay(str(c.id))
+        if not _claim_dispatch(c, token, SENDABLE_STATUSES, 'sending'):
+            return _conflict()
+        try:
+            send_campaign.delay(str(c.id), token)
+        except Exception:
+            mark_failed(str(c.id), token)
+            return _queue_failed()
         return Response({'sending': True})
 
 
 class PauseCampaignView(APIView):
     """Toggle a scheduled campaign between paused and scheduled.
-    - scheduled → paused  (the queued Celery task will bail on status check)
-    - paused → scheduled  (re-queues with the original scheduled_at if still future,
-                           otherwise moves back to draft so admin can re-schedule)"""
+    - scheduled → paused  (clears the dispatch token, so the queued task becomes a no-op)
+    - paused → scheduled  (issues a new dispatch token and re-queues with the original
+                           scheduled_at if still future, otherwise moves back to draft)"""
     permission_classes = [section_required('email')]
 
     def post(self, request, campaign_id):
@@ -387,25 +429,37 @@ class PauseCampaignView(APIView):
         now = datetime.now(timezone.utc)
 
         if c.status == 'scheduled':
-            c.status = 'paused'
-            c.updated_at = now
-            c.save()
-            return Response(_campaign_row(c))
+            moved = EmailCampaign.objects(id=c.id, status='scheduled').update_one(
+                set__status='paused', set__dispatch_token='', set__updated_at=now,
+            )
+            if not moved:
+                return _conflict()
+            return Response(_campaign_row(_reload(c)))
 
         if c.status == 'paused':
-            if c.scheduled_at and c.scheduled_at > now:
-                c.status = 'scheduled'
-                c.updated_at = now
-                c.save()
-                send_campaign.apply_async(args=[str(c.id)], eta=c.scheduled_at)
-                return Response(_campaign_row(c))
+            # Mongo hands back naive datetimes; they are UTC.
+            resume_at = c.scheduled_at and (c.scheduled_at if c.scheduled_at.tzinfo else c.scheduled_at.replace(tzinfo=timezone.utc))
+            if resume_at and resume_at > now:
+                token = uuid.uuid4().hex
+                if not _claim_dispatch(c, token, ('paused',), 'scheduled'):
+                    return _conflict()
+                try:
+                    send_campaign.apply_async(args=[str(c.id), token], eta=resume_at)
+                except Exception:
+                    mark_failed(str(c.id), token)
+                    return _queue_failed()
+                return Response(_campaign_row(_reload(c)))
             else:
                 # Scheduled time has passed — move to draft so admin re-schedules.
-                c.status = 'draft'
-                c.scheduled_at = None
-                c.updated_at = now
-                c.save()
-                return Response({**_campaign_row(c), 'info': 'Scheduled time has passed — campaign moved back to draft. Set a new send time.'})
+                moved = EmailCampaign.objects(id=c.id, status='paused').update_one(
+                    set__status='draft', set__scheduled_at=None, set__dispatch_token='', set__updated_at=now,
+                )
+                if not moved:
+                    return _conflict()
+                return Response({
+                    **_campaign_row(_reload(c)),
+                    'info': 'Scheduled time has passed — campaign moved back to draft. Set a new send time.',
+                })
 
         return Response({'detail': f'Cannot pause/resume a campaign with status "{c.status}".'}, status=status.HTTP_400_BAD_REQUEST)
 

@@ -36,8 +36,16 @@ def resolve_segment(segment):
         role = seg.split(':', 1)[1]
         emails = set(User.objects(is_active=True, role=role).scalar('email'))
 
-    unsub = set(Unsubscribe.objects.distinct('email'))
-    return sorted(e for e in emails if e and e not in unsub)
+    unsub = {e.lower() for e in Unsubscribe.objects.distinct('email') if e}
+    return sorted(e for e in emails if e and e.lower() not in unsub)
+
+
+def is_unsubscribed(email):
+    """True if this address opted out of marketing and workflow mail. Transactional
+    mail (verification, password reset) never consults this."""
+    if not email:
+        return False
+    return Unsubscribe.objects(email__iexact=email.strip()).first() is not None
 
 
 # ── Unsubscribe tokens (signed, so no per-recipient record is needed up front) ──
