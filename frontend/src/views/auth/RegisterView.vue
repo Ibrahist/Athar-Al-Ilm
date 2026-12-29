@@ -21,7 +21,7 @@
             {{ resent ? t('auth.verifyBanner.sent') : t('auth.verifyBanner.resend') }}
           </button>
           <p class="text-center text-sm text-gray-500 mt-6">
-            <RouterLink to="/login" class="text-emerald-700 hover:underline font-medium">
+            <RouterLink :to="loginLink" class="text-emerald-700 hover:underline font-medium">
               {{ t('auth.register.signIn') }}
             </RouterLink>
           </p>
@@ -37,7 +37,7 @@
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1">
                 {{ t('auth.register.fullName') }}
-                <span class="text-gray-400">{{ t('auth.register.optional') }}</span>
+                <span class="text-gray-500">{{ t('auth.register.optional') }}</span>
               </label>
               <input
                 v-model="form.fullName"
@@ -108,7 +108,7 @@
 
           <p class="text-center text-sm text-gray-500 mt-6">
             {{ t('auth.register.hasAccount') }}
-            <RouterLink to="/login" class="text-emerald-700 hover:underline font-medium">
+            <RouterLink :to="loginLink" class="text-emerald-700 hover:underline font-medium">
               {{ t('auth.register.signIn') }}
             </RouterLink>
           </p>
@@ -119,13 +119,26 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { resolvePostAuthPath } from '@/auth/postAuthPath'
 import GoogleSignInButton from '@/components/auth/GoogleSignInButton.vue'
 
 const auth = useAuthStore()
+const route = useRoute()
 const { t } = useI18n()
+
+// Same-origin check shared with login: only a safe path survives the round trip.
+const redirectPath = computed(() => {
+  const requested = route.query.redirect
+  return resolvePostAuthPath(null, requested) === requested ? requested : ''
+})
+const loginLink = computed(() => ({
+  name: 'login',
+  query: redirectPath.value ? { redirect: redirectPath.value } : {},
+}))
 
 const form = ref({ fullName: '', username: '', email: '', password: '' })
 const loading = ref(false)
