@@ -29,14 +29,9 @@
         <div class="order-1 lg:order-2 space-y-4">
           <div class="athar-card">
             <div class="aspect-[3/4] max-w-[160px] mx-auto rounded-xl overflow-hidden mb-4 bg-gray-100">
-              <img v-if="book.cover_url" :src="book.cover_url" :alt="book.title"
-                   class="w-full h-full object-cover" />
-              <div v-else class="w-full h-full flex items-center justify-center">
-                <svg class="w-10 h-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1"
-                        d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-                </svg>
-              </div>
+              <img v-if="book.cover_url && !coverBroken" :src="book.cover_url" :alt="book.title"
+                   class="w-full h-full object-cover" @error="brokenCoverUrl = book.cover_url" />
+              <BrandCover v-else :seed="book.slug || String(book.id)" :title="book.title" icon="pi-book" />
             </div>
 
             <p v-if="book.category" class="text-xs font-semibold uppercase tracking-wider text-brand mb-2">
@@ -190,6 +185,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { libraryApi } from '@/api/library'
 import { useSsrDataStore } from '@/stores/ssrData'
 import { useSeo, SEO_ORIGIN } from '@/composables/useSeo'
+import BrandCover from '@/components/common/BrandCover.vue'
 import PageShell from '@/components/common/PageShell.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 
@@ -202,6 +198,11 @@ const book        = ref(ssr.get(ssrKey))
 const loading     = ref(book.value == null)
 const error       = ref('')
 const descExpanded = ref(false)
+
+// Real cover that failed to load → branded fallback. Keyed by URL so a
+// different book on the same route never inherits the failure.
+const brokenCoverUrl = ref('')
+const coverBroken = computed(() => !!book.value?.cover_url && brokenCoverUrl.value === book.value.cover_url)
 
 // ── Volumes ──────────────────────────────────────────────────────────────
 // The detail API always returns a `volumes` array (≥1 item when a PDF exists;
