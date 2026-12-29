@@ -25,6 +25,8 @@
     "switchLanguage": "Switch to {language}"
   },
   "hadith": {
+    "allTopics": "All topics",
+    "allBooks": "All books",
     "title": "Hadith",
     "subtitle": "Browse authentic narrations by topic.",
     "booksSubtitle": "Read classical books — Bukhari, Muslim, and more.",

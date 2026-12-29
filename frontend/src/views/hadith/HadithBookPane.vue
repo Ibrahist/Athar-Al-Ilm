@@ -6,19 +6,7 @@
       <p v-if="book.total_hadiths" class="text-xs tabular-nums text-gray-500">{{ book.total_hadiths }} {{ t('hadith.narrations') }}</p>
     </header>
 
-    <form class="flex gap-3" @submit.prevent="jump">
-      <label class="min-w-0 flex-1">
-        <span class="sr-only">{{ t('hadith.goToNumber') }}</span>
-        <input
-          v-model="wanted"
-          class="athar-control text-base sm:text-sm"
-          inputmode="decimal"
-          autocomplete="off"
-          :placeholder="t('hadith.goToNumber')"
-        />
-      </label>
-      <button type="submit" class="athar-btn-secondary shrink-0">{{ t('hadith.openNarration') }}</button>
-    </form>
+    <HadithSearchInput v-model="wanted" :label="t('hadith.goToNumber')" />
     <p class="text-xs text-gray-500 max-w-[70ch]">{{ t('hadith.booksLangNote') }}</p>
 
     <template v-if="number">
@@ -77,10 +65,11 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ummahHadithApi } from '@/api/ummahHadith'
 import HadithCard from './HadithCard.vue'
+import HadithSearchInput from './HadithSearchInput.vue'
 import { bookContent } from './hadithContent.js'
 
 const props = defineProps({
@@ -88,7 +77,7 @@ const props = defineProps({
   number: { type: String, default: null },
 })
 
-const emit = defineEmits(['open'])
+const emit = defineEmits(['open', 'jump'])
 
 const { t } = useI18n({ useScope: 'global' })
 
@@ -154,10 +143,18 @@ function loadMore() {
   load({ append: true })
 }
 
-function jump() {
-  const n = wanted.value.trim()
-  if (/^\d+(\.\d+)?$/.test(n)) emit('open', n)
-}
+// The narration follows the typed number; clearing it returns to the list.
+let typing = null
+watch(wanted, (value) => {
+  clearTimeout(typing)
+  const n = value.trim()
+  if (n === (props.number || '') || (n && !/^\d+(\.\d+)?$/.test(n))) return
+  typing = setTimeout(() => emit('jump', n || null), 400)
+})
+watch(() => props.number, (number) => {
+  if (wanted.value) wanted.value = number || ''
+})
+onBeforeUnmount(() => clearTimeout(typing))
 
 watch(
   () => props.book.key,

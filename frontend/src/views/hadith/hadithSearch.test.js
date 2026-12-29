@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createTitleIndex, matches, normalizeForSearch, parseReference } from './hadithSearch.js'
+import { createTitleIndex, excerpt, matches, normalizeForSearch, parseReference, queryVariants } from './hadithSearch.js'
 
 describe('hadith search', () => {
   it('ignores Arabic vowel marks, hamza forms and Latin diacritics', () => {
@@ -17,6 +17,16 @@ describe('hadith search', () => {
     expect(parseReference('Sahih Muslim #2787.2')).toEqual({ name: 'Sahih Muslim', number: '2787.2' })
     expect(parseReference('bukhari')).toBeNull()
     expect(parseReference('52')).toBeNull()
+  })
+
+  it('adds the marked spelling for names and cuts an excerpt around the hit', () => {
+    expect(queryVariants('Aisha')).toEqual(['Aisha', '‘Ā’ishah'])
+    expect(queryVariants('prayer')).toEqual(['prayer'])
+    expect(excerpt(`${'word '.repeat(30)}<mark>fasting</mark> is a shield`)).toEqual([
+      { text: expect.stringMatching(/^…word/), hit: false },
+      { text: 'fasting', hit: true },
+      { text: ' is a shield', hit: false },
+    ])
   })
 
   it('fetches each topic once, lists a narration once, and retries after a failure', async () => {

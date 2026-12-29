@@ -18,6 +18,37 @@ export function matches(haystack, query) {
 
 export const isArabic = text => /[\u0600-\u06FF]/.test(String(text || ''))
 
+// English translations spell some names with marks that the source search needs typed exactly.
+const NAME_SPELLINGS = [
+  [/\ba['‘’]?i?sha?h?\b/i, '‘Ā’ishah'],
+  [/\buthman\b/i, '‘Uthmān'],
+]
+
+export function queryVariants(query) {
+  const text = String(query || '').trim()
+  const variants = NAME_SPELLINGS.filter(([re]) => re.test(text)).map(([re, spelled]) => text.replace(re, spelled))
+  return [...new Set([text, ...variants])]
+}
+
+/** Cuts the source's <mark>ed text around its first hit into plain and hit segments. */
+export function excerpt(highlighted, before = 50, length = 170) {
+  const parts = String(highlighted || '').split(/<\/?mark>/)
+  const segments = []
+  let room = length
+  parts.forEach((part, index) => {
+    const hit = index % 2 === 1
+    let text = part
+    if (index === 0 && parts.length > 1 && text.length > before) {
+      text = `…${text.slice(-before).replace(/^\S*\s/, '')}`
+    }
+    if (room <= 0 || !text) return
+    if (text.length > room) text = `${text.slice(0, room)}…`
+    room -= text.length
+    segments.push({ text, hit })
+  })
+  return segments
+}
+
 /** "bukhari 52" or "nawawi #4" → { name, number }; anything else → null. */
 export function parseReference(query) {
   const m = String(query || '').trim().match(/^(\D.*?)\s*#?\s*(\d+(?:\.\d+)?)$/)

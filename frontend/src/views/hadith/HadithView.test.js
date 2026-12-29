@@ -11,6 +11,9 @@ vi.mock('@/api/hadeeth', () => ({
   hadeethApi: {
     categories: async () => [{ id: '1', title: 'Creed', hadeeths_count: 1, parent_id: null }],
     list: async () => ({ data: [{ id: '9', title: 'Actions are by intentions' }] }),
+    search: async phrase => (phrase.includes('‘Ā’ishah')
+      ? [{ id: '7', title: 'On fasting', hadith_text_highlights: '<mark>‘Ā’ishah</mark> reported' }]
+      : []),
     one: async () => ({ id: '9', hadeeth_ar: 'نص', hadeeth: 'Text', explanation: 'Why' }),
   },
 }))
@@ -66,11 +69,32 @@ describe('HadithView', () => {
   it('finds a narration by words from its title and opens it', async () => {
     const { wrapper, router } = await mountAt('/hadith')
     await wrapper.get('input[type="search"]').setValue('intentions')
+    await new Promise(resolve => setTimeout(resolve, 350))
     await flushPromises()
     await button(wrapper, 'Actions are by intentions').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ id: '9' })
     expect(wrapper.text()).toContain('Why')
+  })
+
+  it('searches the narration text as you type, including marked name spellings', async () => {
+    const { wrapper } = await mountAt('/hadith')
+    await wrapper.get('input[type="search"]').setValue('aisha')
+    await new Promise(resolve => setTimeout(resolve, 350))
+    await flushPromises()
+    expect(wrapper.text()).toContain('On fasting')
+    expect(wrapper.get('mark').text()).toBe('‘Ā’ishah')
+  })
+
+  it('switches between topics and books from the dropdown', async () => {
+    const { wrapper, router } = await mountAt('/hadith')
+    const picker = wrapper.get('select')
+    await picker.setValue('book:bukhari')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ mode: 'books', book: 'bukhari' })
+    await picker.setValue('cat:1')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ cat: '1' })
   })
 
   it('opens a book narration from a typed reference', async () => {

@@ -25,6 +25,8 @@
     "switchLanguage": "Badili hadi {language}"
   },
   "hadith": {
+    "allTopics": "Mada zote",
+    "allBooks": "Vitabu vyote",
     "title": "Hadithi",
     "subtitle": "Vinjari hadithi sahihi kwa mada.",
     "booksSubtitle": "Soma vitabu vya hadithi — Bukhari, Muslim, na zaidi.",

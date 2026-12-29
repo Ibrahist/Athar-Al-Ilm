@@ -20,6 +20,11 @@ export const hadeethApi = {
       + `&category_id=${encodeURIComponent(categoryId)}`
       + `&page=${Number(page)}&per_page=${Number(perPage)}`,
     ),
+  // Official HadeethEnc text search: 3–120 characters, at most 100 results.
+  search: (phrase, language = 'en') =>
+    gatewayGet(
+      `/hadeeths/search/?language=${encodeURIComponent(language)}&phrase=${encodeURIComponent(phrase)}`,
+    ),
   one: (id, language = 'en') =>
     gatewayGet(`/hadeeths/one/?language=${encodeURIComponent(language)}&id=${encodeURIComponent(id)}`),
 }

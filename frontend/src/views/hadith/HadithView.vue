@@ -5,29 +5,24 @@
 
     <div class="space-y-8">
       <div class="flex flex-wrap items-center justify-between gap-4">
-        <div
-          class="inline-flex rounded-xl border border-gray-200 bg-white p-1"
-          role="tablist"
-          :aria-label="t('hadith.browseAs')"
-        >
-          <button
-            v-for="tab in tabs"
-            :key="tab.key"
-            type="button"
-            role="tab"
-            :aria-selected="mode === tab.key"
-            class="min-h-11 min-w-[5.5rem] px-3 sm:min-w-[6.75rem] sm:px-4 rounded-lg text-sm font-semibold touch-manipulation transition-colors"
-            :class="mode === tab.key ? 'bg-brand-muted text-brand' : 'text-gray-600 hover:text-gray-900'"
-            @click="go({ mode: tab.key })"
-          >
-            {{ tab.label }}
-          </button>
-        </div>
+        <label class="min-w-0 flex-1 sm:max-w-sm">
+          <span class="sr-only">{{ t('hadith.browseAs') }}</span>
+          <select class="athar-control text-sm font-semibold" :value="picked" @change="pick($event.target.value)">
+            <optgroup :label="t('hadith.modeTopics')">
+              <option value="topics">{{ t('hadith.allTopics') }}</option>
+              <option v-for="topic in topCategories" :key="topic.id" :value="`cat:${topic.id}`">{{ topic.title }}</option>
+            </optgroup>
+            <optgroup :label="t('hadith.modeBooks')">
+              <option value="books">{{ t('hadith.allBooks') }}</option>
+              <option v-for="book in books" :key="book.key" :value="`book:${book.key}`">{{ book.name }}</option>
+            </optgroup>
+          </select>
+        </label>
 
         <label v-if="mode === 'topics'">
           <span class="sr-only">{{ t('hadith.language') }}</span>
           <select
-            class="athar-control !w-auto !min-w-[8rem] text-sm"
+            class="athar-control !w-auto !min-w-[7.5rem] text-sm"
             :value="language"
             @change="setLanguage($event.target.value)"
           >
@@ -79,7 +74,13 @@
                             dir="auto"
                             @click="go({ id: String(row.id) })"
                           >
-                            <span class="line-clamp-3">{{ row.title }}</span>
+                            <span class="line-clamp-2 font-semibold">{{ row.title }}</span>
+                            <span v-if="row.excerpt" class="mt-1 block text-xs leading-relaxed text-gray-600">
+                              <template v-for="(part, i) in row.excerpt" :key="i">
+                                <mark v-if="part.hit" class="rounded bg-brand-muted text-brand">{{ part.text }}</mark>
+                                <template v-else>{{ part.text }}</template>
+                              </template>
+                            </span>
                           </button>
                         </li>
                       </ul>
@@ -137,6 +138,7 @@
             :book="activeBook"
             :number="query.n ? String(query.n) : null"
             @open="n => go({ mode: 'books', book: activeBook.key, n: String(n) })"
+            @jump="jumpTo"
           />
         </section>
       </div>
@@ -159,14 +161,14 @@ import HadithBookRow from './HadithBookRow.vue'
 import HadithBookPane from './HadithBookPane.vue'
 import HadithSearchInput from './HadithSearchInput.vue'
 import HadithCoverCredits from './HadithCoverCredits.vue'
-import { createTitleIndex, isArabic, matches, normalizeForSearch, parseReference } from './hadithSearch.js'
+import { createTitleIndex, excerpt, isArabic, matches, normalizeForSearch, parseReference, queryVariants } from './hadithSearch.js'
 
 const LANGUAGES = [
   { code: 'en', native: 'English' },
   { code: 'ar', native: 'العربية' },
   { code: 'sw', native: 'Kiswahili' },
 ]
-const MAX_RESULTS = 30
+const MAX_RESULTS = 100
 
 const { t, locale } = useI18n({ useScope: 'global' })
 const route = useRoute()
@@ -216,17 +218,29 @@ const detailOpen = computed(() =>
   mode.value === 'books' ? Boolean(query.value.book) : Boolean(query.value.cat || query.value.id),
 )
 
-const tabs = computed(() => [
-  { key: 'topics', label: t('hadith.modeTopics') },
-  { key: 'books', label: t('hadith.modeBooks') },
-])
-
-function go({ mode: nextMode, ...rest }) {
+function go({ mode: nextMode, ...rest }, { replace = false } = {}) {
   const next = { ...rest }
   if (nextMode === 'books') next.mode = 'books'
   if (query.value.lang) next.lang = query.value.lang
   if (!next.cat) delete next.cat
-  router.push({ query: next })
+  router[replace ? 'replace' : 'push']({ query: next })
+}
+
+const picked = computed(() => {
+  if (mode.value === 'books') return activeBook.value ? `book:${activeBook.value.key}` : 'books'
+  return activeCategory.value ? `cat:${activeCategory.value.id}` : 'topics'
+})
+
+function pick(value) {
+  const [kind, id] = value.split(':')
+  if (kind === 'cat') go({ cat: id })
+  else if (kind === 'book') go({ mode: 'books', book: id })
+  else go({ mode: kind })
+}
+
+// Typing a number updates one history entry instead of adding one per digit.
+function jumpTo(n) {
+  go({ mode: 'books', book: activeBook.value.key, ...(n ? { n } : {}) }, { replace: Boolean(query.value.n) })
 }
 
 function setLanguage(code) {
@@ -288,25 +302,39 @@ const results = ref([])
 const searchState = ref('ready')
 let searchSeq = 0
 
-const searching = computed(() => topicQuery.value.trim().length >= 2)
+const searching = computed(() => topicQuery.value.trim().length >= 3)
 
 const topicMatches = computed(() =>
   topCategories.value.filter(c => matches(normalizeForSearch(c.title), topicQuery.value)),
 )
 
-watch([topicQuery, language, topCategories], async ([text, lang, topics]) => {
-  const mine = ++searchSeq
-  results.value = []
-  if (text.trim().length < 2 || !topics.length) return
-  searchState.value = 'loading'
-  try {
-    const rows = await titles.all(isArabic(text) ? 'ar' : lang, topics.map(c => c.id))
-    if (mine !== searchSeq) return
-    results.value = rows.filter(row => matches(row.key, text))
-    searchState.value = 'ready'
-  } catch {
-    if (mine === searchSeq) searchState.value = 'error'
+let searchTimer = null
+
+async function search(text, lang, topics, mine) {
+  const searchLang = isArabic(text) ? 'ar' : lang
+  const [found, titled] = await Promise.allSettled([
+    Promise.all(queryVariants(text).map(phrase => hadeethApi.search(phrase, searchLang))),
+    titles.all(searchLang, topics.map(c => c.id)),
+  ])
+  if (mine !== searchSeq) return
+  const rows = new Map()
+  for (const row of found.value?.flatMap(list => list || []) || []) {
+    rows.set(String(row.id), { id: row.id, title: row.title, excerpt: excerpt(row.hadith_text_highlights) })
   }
+  for (const row of titled.value || []) {
+    if (!rows.has(String(row.id)) && matches(row.key, text)) rows.set(String(row.id), row)
+  }
+  results.value = [...rows.values()]
+  searchState.value = !rows.size && found.status === 'rejected' ? 'error' : 'ready'
+}
+
+watch([topicQuery, language, topCategories], ([text, lang, topics]) => {
+  const mine = ++searchSeq
+  clearTimeout(searchTimer)
+  results.value = []
+  if (text.trim().length < 3 || !topics.length) return
+  searchState.value = 'loading'
+  searchTimer = setTimeout(() => search(text.trim(), lang, topics, mine), 300)
 })
 
 const matchBooks = text =>
@@ -358,12 +386,13 @@ onMounted(() => {
     media.addEventListener('change', onMedia)
   }
   loadCategories()
-  watch(mode, (value) => {
-    if (value === 'books') loadBooks()
-  }, { immediate: true })
+  loadBooks()
 })
 
 watch(language, loadCategories)
 
-onBeforeUnmount(() => media?.removeEventListener('change', onMedia))
+onBeforeUnmount(() => {
+  clearTimeout(searchTimer)
+  media?.removeEventListener('change', onMedia)
+})
 </script>

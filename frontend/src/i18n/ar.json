@@ -25,6 +25,8 @@
     "switchLanguage": "التبديل إلى {language}"
   },
   "hadith": {
+    "allTopics": "كل الموضوعات",
+    "allBooks": "كل الكتب",
     "title": "الحديث",
     "subtitle": "تصفّح الأحاديث الصحيحة حسب الموضوع.",
     "booksSubtitle": "اقرأ الكتب الحديثية — البخاري ومسلم وغيرهما.",
