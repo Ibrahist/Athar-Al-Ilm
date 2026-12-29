@@ -388,11 +388,11 @@
                 <p class="text-sm font-medium text-brand mb-1">
                   {{ t('quran.tafsir.label') }} · {{ tafsirName }}
                 </p>
-                <p v-if="tafsirLoadingVerse === ayah.verse" class="text-sm text-gray-400">
+                <p v-if="tafsirIsLoading(ayah.verse)" class="text-sm text-gray-400">
                   {{ t('quran.tafsir.loading') }}
                 </p>
-                <p v-else-if="tafsirMap[ayah.verse]" class="text-sm text-gray-700 leading-relaxed font-arabic" dir="rtl" lang="ar">
-                  {{ tafsirMap[ayah.verse] }}
+                <p v-else-if="tafsirText(ayah.verse)" class="text-sm text-gray-700 leading-relaxed font-arabic" dir="rtl" lang="ar">
+                  {{ tafsirText(ayah.verse) }}
                 </p>
                 <button
                   v-else
@@ -654,6 +654,7 @@ import {
   quranApi,
   quranSharePath,
   QURAN_EDITIONS,
+  tafsirCacheKey,
   QURAN_RECITERS,
   QURAN_SLEEP_MINUTES,
   QURAN_SPEEDS,
@@ -1194,8 +1195,16 @@ const pendingScrollVerse = ref(null)
 const chapterTiming = ref(null)
 const usingChapterAudio = ref(false)
 const tafsirMap = ref({})
-const tafsirLoadingVerse = ref(null)
+const tafsirLoadingKey = ref(null)
 const tafsirName = ref("Al-Sa'di")
+
+function tafsirText(verse) {
+  return tafsirMap.value[tafsirCacheKey(selectedChapter.value, verse)] || ''
+}
+
+function tafsirIsLoading(verse) {
+  return tafsirLoadingKey.value === tafsirCacheKey(selectedChapter.value, verse)
+}
 
 const liveStatus = computed(() => {
   if (!isPlaying.value || !playingVerse.value) return ''
@@ -1784,17 +1793,21 @@ function onAudioError() {
 }
 
 async function loadTafsir(verse) {
-  if (!selectedChapter.value || !modes.tafsir) return
-  if (tafsirMap.value[verse]) return
-  tafsirLoadingVerse.value = verse
+  const chapter = selectedChapter.value
+  if (!chapter || !modes.tafsir) return
+  const key = tafsirCacheKey(chapter, verse)
+  if (tafsirMap.value[key]) return
+  tafsirLoadingKey.value = key
   try {
-    const result = await quranApi.getTafsir(selectedChapter.value, verse)
+    const result = await quranApi.getTafsir(chapter, verse)
+    if (selectedChapter.value !== chapter) return
     tafsirName.value = result.name || tafsirName.value
-    tafsirMap.value = { ...tafsirMap.value, [verse]: result.text }
+    tafsirMap.value = { ...tafsirMap.value, [key]: result.text }
   } catch {
-    tafsirMap.value = { ...tafsirMap.value, [verse]: t('quran.tafsir.error') }
+    if (selectedChapter.value !== chapter) return
+    tafsirMap.value = { ...tafsirMap.value, [key]: t('quran.tafsir.error') }
   } finally {
-    tafsirLoadingVerse.value = null
+    if (tafsirLoadingKey.value === key) tafsirLoadingKey.value = null
   }
 }
 
