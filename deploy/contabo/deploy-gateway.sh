@@ -43,6 +43,9 @@ grep -q '^ATHAR_INTERNAL_TOKEN=' "$ENV" || echo 'ATHAR_INTERNAL_TOKEN=' >> "$ENV
 
 SITE=/etc/nginx/sites-available/atharulilm
 if [[ -f "$SITE" ]] && ! grep -q 'location /athar/' "$SITE"; then
+  SITE_BACKUP="/root/athar-backups/nginx-site/atharulilm.$(date -u +%Y%m%dT%H%M%SZ)"
+  mkdir -p "$(dirname "$SITE_BACKUP")"
+  cp -p "$SITE" "$SITE_BACKUP"
   python3 - <<'PY'
 from pathlib import Path
 path = Path("/etc/nginx/sites-available/atharulilm")
@@ -76,8 +79,15 @@ while True:
 path.write_text("".join(out))
 print(f"inserted /athar/ before {inserted} location / blocks")
 PY
-  nginx -t
+  if ! nginx -t; then
+    echo "nginx -t failed after the /athar/ patch; restoring $SITE from $SITE_BACKUP"
+    cp -p "$SITE_BACKUP" "$SITE"
+    nginx -t
+    echo "previous site config restored; nginx was not reloaded"
+    exit 1
+  fi
   systemctl reload nginx
+  echo "patched $SITE (backup: $SITE_BACKUP)"
 fi
 
 systemctl daemon-reload
