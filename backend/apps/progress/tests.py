@@ -1,4 +1,5 @@
 import pytest
+from datetime import datetime, timezone
 from rest_framework.test import APIClient
 
 from apps.curriculum.models import Track, Subject
@@ -7,6 +8,11 @@ from apps.lessons.serializers import ContentBlockSerializer
 from apps.users.models import User
 from apps.users.utils import generate_tokens
 from .models import LessonProgress, UserProgress, QuizAttempt
+
+
+def _auth(client, user):
+    tokens = generate_tokens(user)
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {tokens['access']}")
 
 
 @pytest.fixture
@@ -34,7 +40,7 @@ def published_lesson():
     Lesson.objects(slug='prog-lesson').delete()
 
     track = Track(title='Prog Track', slug='prog-track', is_published=True).save()
-    subject = Subject(title='Prog Subject', slug='prog-subject', track=track, order=0).save()
+    subject = Subject(title='Prog Subject', slug='prog-subject', track=track, order=0, is_published=True).save()
     lesson = Lesson(
         subject=subject,
         title='Prog Lesson',
@@ -110,3 +116,145 @@ class TestQuizAnswerNotLeaked:
         assert data['type'] == 'quiz'
         assert 'correct' not in data['body']
         assert data['body']['options'] == ['1', '2', '3']
+
+
+VIS_SLUGS = {
+    'lessons': ('vis-lesson', 'vis-beta-lesson'),
+    'subjects': ('vis-subject', 'vis-beta-subject'),
+    'tracks': ('vis-track', 'vis-beta-track'),
+}
+
+
+def _wipe_vis():
+    Lesson.objects(slug__in=list(VIS_SLUGS['lessons']) + ['vis-lesson-2']).delete()
+    Subject.objects(slug__in=list(VIS_SLUGS['subjects'])).delete()
+    Track.objects(slug__in=list(VIS_SLUGS['tracks'])).delete()
+
+
+@pytest.fixture
+def vis_content(learner):
+    _wipe_vis()
+    track = Track(title='Vis Track', slug='vis-track', is_published=True).save()
+    subject = Subject(title='Vis Subject', slug='vis-subject', track=track, order=0, is_published=True).save()
+    lesson = Lesson(
+        subject=subject,
+        title='Vis Lesson',
+        slug='vis-lesson',
+        status='published',
+        order=0,
+        content_blocks=[
+            ContentBlock(type='quiz', order=0, body={
+                'question': 'How many?',
+                'options': ['1', '2', '3'],
+                'correct': 2,
+            }),
+        ],
+    ).save()
+    beta_track = Track(
+        title='Vis Beta', slug='vis-beta-track', is_published=True,
+        audience='selected', allowed_user_ids=[],
+    ).save()
+    beta_subject = Subject(
+        title='Vis Beta Subject', slug='vis-beta-subject', track=beta_track, order=0, is_published=True,
+    ).save()
+    beta_lesson = Lesson(
+        subject=beta_subject,
+        title='Vis Beta Lesson',
+        slug='vis-beta-lesson',
+        status='published',
+        order=0,
+        content_blocks=[ContentBlock(type='text', order=0, body={'text': 'x'})],
+    ).save()
+    Lesson(
+        subject=subject,
+        title='Vis Lesson 2',
+        slug='vis-lesson-2',
+        status='published',
+        order=1,
+        content_blocks=[ContentBlock(type='text', order=0, body={'text': 'x'})],
+    ).save()
+    yield {
+        'track': track, 'subject': subject, 'lesson': lesson,
+        'beta_track': beta_track, 'beta_subject': beta_subject, 'beta_lesson': beta_lesson,
+    }
+    _wipe_vis()
+
+
+@pytest.mark.django_db
+class TestContentVisibilityWrites:
+
+    def test_mark_complete_draft_subject_404_and_no_progress_row(
+        self, client, learner, vis_content, monkeypatch,
+    ):
+        monkeypatch.setattr('apps.badges.awards.evaluate_awards', lambda *a, **k: None)
+        monkeypatch.setattr('apps.automations.engine.handle_trigger', lambda *a, **k: None)
+        vis_content['subject'].is_published = False
+        vis_content['subject'].save()
+        _auth(client, learner)
+
+        r = client.post('/api/v1/progress/complete/vis-lesson/')
+        assert r.status_code == 404
+        assert LessonProgress.objects(user=learner).count() == 0
+
+    def test_mark_complete_beta_track_404_for_non_allowed_user(
+        self, client, learner, vis_content, monkeypatch,
+    ):
+        monkeypatch.setattr('apps.badges.awards.evaluate_awards', lambda *a, **k: None)
+        monkeypatch.setattr('apps.automations.engine.handle_trigger', lambda *a, **k: None)
+        _auth(client, learner)
+
+        r = client.post('/api/v1/progress/complete/vis-beta-lesson/')
+        assert r.status_code == 404
+        assert LessonProgress.objects(user=learner).count() == 0
+
+    def test_quiz_draft_subject_404_and_no_attempt(self, client, learner, vis_content):
+        vis_content['subject'].is_published = False
+        vis_content['subject'].save()
+        _auth(client, learner)
+
+        r = client.post(
+            '/api/v1/progress/quiz/vis-lesson/',
+            {'block_order': 0, 'selected_index': 2},
+            format='json',
+        )
+        assert r.status_code == 404
+        assert QuizAttempt.objects(user=learner).count() == 0
+
+    def test_track_progress_beta_hidden_404(self, client, learner, vis_content):
+        _auth(client, learner)
+        r = client.get('/api/v1/progress/track/vis-beta-track/')
+        assert r.status_code == 404
+
+    def test_tracks_progress_omits_hidden_beta_track(self, client, learner, vis_content):
+        _auth(client, learner)
+        r = client.get('/api/v1/progress/tracks-progress/')
+        assert r.status_code == 200
+        assert 'vis-track' in r.data
+        assert 'vis-beta-track' not in r.data
+
+    def test_tracks_progress_includes_beta_for_allowed_user(self, client, learner, vis_content):
+        vis_content['beta_track'].allowed_user_ids = [str(learner.id)]
+        vis_content['beta_track'].save()
+        _auth(client, learner)
+        r = client.get('/api/v1/progress/tracks-progress/')
+        assert r.status_code == 200
+        assert 'vis-track' in r.data
+        assert 'vis-beta-track' in r.data
+
+    def test_continue_learning_null_when_last_subject_unpublished(self, client, learner, vis_content):
+        LessonProgress(
+            user=learner,
+            lesson=vis_content['lesson'],
+            lesson_slug='vis-lesson',
+            subject_slug='vis-subject',
+            track_slug='vis-track',
+            completed=True,
+            completed_at=datetime.now(timezone.utc),
+        ).save()
+        vis_content['subject'].is_published = False
+        vis_content['subject'].save()
+        _auth(client, learner)
+
+        r = client.get('/api/v1/progress/')
+        assert r.status_code == 200
+        assert r.data['continue_learning'] is None
