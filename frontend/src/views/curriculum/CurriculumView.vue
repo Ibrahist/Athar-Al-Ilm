@@ -1,10 +1,10 @@
 <template>
   <!-- Pattern: List / Index -->
-  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+  <div class="max-w-6xl mx-auto px-4 pt-2 pb-10 sm:pt-4">
 
     <!-- Page Header -->
     <div
-      class="mb-8"
+      class="mb-6"
       :class="bannerActive ? 'rounded-2xl overflow-hidden relative px-6 py-12 sm:py-16' : ''"
       :style="bannerActive ? {
         backgroundImage: `url(${bannerImage})`,
@@ -31,23 +31,27 @@
       >{{ bannerActive && bannerSubtitle ? bannerSubtitle : t('curriculum.subtitle') }}</p>
     </div>
 
+    <div class="mb-6 empty:hidden">
+      <ResumeCard />
+    </div>
+
     <RouterLink
       v-if="lastLesson"
       :to="{ name: 'lesson', params: { lessonSlug: lastLesson.slug } }"
-      class="mb-6 flex items-center gap-3 rounded-2xl border border-[#0B3D2E]/15 bg-[#0B3D2E]/[0.04] px-4 py-3 transition-colors hover:border-[#0B3D2E]/40"
+      class="mb-6 flex items-center gap-3 rounded-xl border border-brand/15 bg-brand/[0.04] px-4 py-3 transition-colors hover:border-brand/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
     >
-      <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0B3D2E] text-white" aria-hidden="true">
-        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7L8 5z" /></svg>
+      <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-white" aria-hidden="true">
+        <i class="pi pi-play text-sm" />
       </span>
       <span class="min-w-0">
-        <span class="block text-xs font-semibold uppercase tracking-wide text-[#0B3D2E]">{{ t('lesson.continueListening') }}</span>
+        <span class="block text-xs font-semibold uppercase tracking-wide text-brand">{{ t('lesson.continueListening') }}</span>
         <span class="block truncate text-sm text-gray-800">{{ lastLesson.title }}</span>
       </span>
-      <span class="ms-auto text-sm tabular-nums text-[#0B3D2E]">{{ formatAudioTime(lastLesson.position) }}</span>
+      <span class="ms-auto shrink-0 text-sm tabular-nums text-brand">{{ formatAudioTime(lastLesson.position) }}</span>
     </RouterLink>
 
-    <!-- Category tabs -->
-    <div class="flex items-center gap-2 mb-4 flex-wrap">
+    <!-- Category tabs: one scrollable row, never wrapping -->
+    <div class="mb-4 flex min-w-0 items-center gap-2 overflow-x-auto whitespace-nowrap py-1 -my-1 px-1 -mx-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       <button
         v-for="cat in categoryTabs"
         :key="cat.slug"
@@ -55,14 +59,14 @@
         :aria-pressed="activeCategory === cat.slug ? 'true' : 'false'"
         @click="activeCategory = cat.slug"
         :class="activeCategory === cat.slug
-          ? 'bg-emerald-700 text-white border-emerald-700'
-          : 'bg-white text-gray-600 border-gray-200 hover:border-emerald-300 hover:text-emerald-700'"
-        class="inline-flex items-center gap-1.5 text-sm font-medium px-4 py-2 rounded-full border transition-all"
+          ? 'bg-brand text-white border-brand'
+          : 'bg-white text-gray-600 border-gray-200 hover:border-brand/30 hover:text-brand'"
+        class="inline-flex shrink-0 items-center gap-1.5 min-h-11 text-sm font-medium px-4 rounded-xl border transition-colors touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
       >
         <img
           v-if="cat.icon_url && features.isEnabled('learn_page_media')"
           :src="cat.icon_url"
-          class="w-4 h-4 rounded-sm object-cover shrink-0 transition-all"
+          class="w-4 h-4 rounded-sm object-cover shrink-0"
           :class="activeCategory === cat.slug ? 'invert' : ''"
           alt=""
         />
@@ -70,121 +74,100 @@
       </button>
     </div>
 
-    <!-- Level filter (once a specific category is active) -->
-    <div v-if="activeCategory !== 'all' && levelOptions.length" class="mb-4">
-      <select
-        v-model="activeLevel"
-        :aria-label="t('curriculum.levelLabel')"
-        class="text-sm bg-white border border-gray-200 rounded-xl px-3 py-2.5
-               focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400
-               text-gray-700 cursor-pointer transition-all"
-      >
-        <option value="">{{ t('curriculum.allLevels') }}</option>
-        <option v-for="lvl in levelOptions" :key="lvl.slug" :value="lvl.slug">{{ lvl.name }}</option>
-      </select>
-    </div>
-
-    <!-- Toolbar: Search + Sort + View toggle -->
-    <div class="flex flex-col sm:flex-row gap-3 mb-4">
-
-      <!-- Search input -->
-      <div class="relative flex-1">
-        <span class="absolute left-3 rtl:left-auto rtl:right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-          <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0"/>
-          </svg>
+    <!-- Toolbar row: search + sort -->
+    <div class="mb-3 flex min-w-0 items-center gap-2">
+      <div class="relative min-w-0 flex-1">
+        <span class="absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none">
+          <i class="pi pi-search text-sm text-gray-500" aria-hidden="true" />
         </span>
         <input
           v-model="searchQuery"
           type="search"
           :aria-label="t('curriculum.searchLabel')"
           :placeholder="t('curriculum.searchPlaceholder')"
-          class="w-full pl-9 pr-9 py-2.5 text-sm bg-white border border-gray-200 rounded-xl
-                 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400
-                 placeholder-gray-500 transition-all"
+          class="w-full min-h-11 ps-9 text-sm bg-white border border-gray-200 rounded-xl
+                 focus:outline-none focus:ring-2 focus:ring-brand/10 focus:border-brand/50
+                 placeholder-gray-500 transition-colors"
+          :class="searchQuery ? 'pe-9' : 'pe-3'"
         />
         <button
           v-if="searchQuery"
           type="button"
           :aria-label="t('curriculum.clearSearch')"
           @click="searchQuery = ''"
-          class="absolute right-3 rtl:right-auto rtl:left-3 top-1/2 -translate-y-1/2 min-h-11 min-w-11 flex items-center justify-center
-                 text-gray-500 hover:text-gray-600 transition-colors"
+          class="absolute end-0 top-1/2 -translate-y-1/2 min-h-11 min-w-11 flex items-center justify-center
+                 text-gray-500 hover:text-gray-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 rounded-xl"
         >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-          </svg>
+          <i class="pi pi-times text-xs" aria-hidden="true" />
         </button>
       </div>
 
-      <!-- Sort + View toggle -->
-      <div class="flex items-center gap-2 shrink-0">
-        <select
-          v-model="sortOrder"
-          :aria-label="t('curriculum.sortLabel')"
-          class="text-sm bg-white border border-gray-200 rounded-xl px-3 py-2.5
-                 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400
-                 text-gray-700 cursor-pointer transition-all"
-        >
-          <option value="default">{{ t('curriculum.sortDefault') }}</option>
-          <option value="az">{{ t('curriculum.sortAZ') }}</option>
-          <option value="za">{{ t('curriculum.sortZA') }}</option>
-        </select>
-
-        <!-- View mode toggle -->
-        <div class="flex items-center bg-gray-100 rounded-xl p-1 gap-0.5">
-          <button v-tooltip.top="t('curriculum.viewIcon')"
-            @click="viewMode = 'icon'"
-
-            :aria-label="t('curriculum.viewIcon')"
-            :aria-pressed="viewMode === 'icon' ? 'true' : 'false'"
-            :class="viewMode === 'icon' ? 'bg-white text-gray-800 shadow-sm' : 'text-gray-500 hover:text-gray-600'"
-            class="w-11 h-11 inline-flex items-center justify-center rounded-lg transition-all"
-          >
-            <!-- 2×2 grid (icon view) -->
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="3" y="3" width="7" height="7" rx="1.5" stroke-width="1.75"/>
-              <rect x="14" y="3" width="7" height="7" rx="1.5" stroke-width="1.75"/>
-              <rect x="3" y="14" width="7" height="7" rx="1.5" stroke-width="1.75"/>
-              <rect x="14" y="14" width="7" height="7" rx="1.5" stroke-width="1.75"/>
-            </svg>
-          </button>
-          <button v-tooltip.top="t('curriculum.viewCard')"
-            @click="viewMode = 'card'"
-
-            :aria-label="t('curriculum.viewCard')"
-            :aria-pressed="viewMode === 'card' ? 'true' : 'false'"
-            :class="viewMode === 'card' ? 'bg-white text-gray-800 shadow-sm' : 'text-gray-500 hover:text-gray-600'"
-            class="w-11 h-11 inline-flex items-center justify-center rounded-lg transition-all"
-          >
-            <!-- Card with image header (card view) -->
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="3" y="3" width="18" height="18" rx="2" stroke-width="1.75"/>
-              <line x1="3" y1="10" x2="21" y2="10" stroke-width="1.75"/>
-              <line x1="7" y1="14" x2="17" y2="14" stroke-width="1.5" stroke-linecap="round"/>
-              <line x1="7" y1="17" x2="13" y2="17" stroke-width="1.5" stroke-linecap="round"/>
-            </svg>
-          </button>
-        </div>
-      </div>
+      <select
+        v-model="sortOrder"
+        :aria-label="t('curriculum.sortLabel')"
+        class="shrink-0 min-h-11 w-[9.5rem] sm:w-44 text-sm whitespace-nowrap bg-white border border-gray-200 rounded-xl px-3
+               focus:outline-none focus:ring-2 focus:ring-brand/10 focus:border-brand/50
+               text-gray-700 cursor-pointer transition-colors"
+      >
+        <option value="default">{{ t('curriculum.sortDefault') }}</option>
+        <option value="az">{{ t('curriculum.sortAZ') }}</option>
+        <option value="za">{{ t('curriculum.sortZA') }}</option>
+      </select>
     </div>
 
-    <!-- Filter chips (logged-in users only) -->
-    <div v-if="auth.isLoggedIn" class="flex items-center gap-2 mb-6 flex-wrap">
-      <button
-        v-for="f in filterOptions"
-        :key="f.value"
-        type="button"
-        :aria-pressed="filterMode === f.value ? 'true' : 'false'"
-        @click="filterMode = f.value"
-        :class="filterMode === f.value
-          ? 'bg-emerald-700 text-white border-emerald-700'
-          : 'bg-white text-gray-600 border-gray-200 hover:border-emerald-300 hover:text-emerald-700'"
-        class="text-xs font-medium px-3.5 py-1.5 rounded-full border transition-all"
-      >
-        {{ f.label }}
-      </button>
+    <!-- Filter row: level + enrolment chips scroll on one line; view toggle stays pinned -->
+    <div class="mb-6 flex min-w-0 items-center gap-2">
+      <div class="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto whitespace-nowrap py-1 -my-1 px-1 -mx-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <select
+          v-if="activeCategory !== 'all' && levelOptions.length"
+          v-model="activeLevel"
+          :aria-label="t('curriculum.levelLabel')"
+          class="shrink-0 min-h-11 text-sm whitespace-nowrap bg-white border border-gray-200 rounded-xl px-3
+                 focus:outline-none focus:ring-2 focus:ring-brand/10 focus:border-brand/50
+                 text-gray-700 cursor-pointer transition-colors"
+        >
+          <option value="">{{ t('curriculum.allLevels') }}</option>
+          <option v-for="lvl in levelOptions" :key="lvl.slug" :value="lvl.slug">{{ lvl.name }}</option>
+        </select>
+
+        <template v-if="auth.isLoggedIn">
+          <button
+            v-for="f in filterOptions"
+            :key="f.value"
+            type="button"
+            :aria-pressed="filterMode === f.value ? 'true' : 'false'"
+            @click="filterMode = f.value"
+            :class="filterMode === f.value
+              ? 'bg-brand text-white border-brand'
+              : 'bg-white text-gray-600 border-gray-200 hover:border-brand/30 hover:text-brand'"
+            class="shrink-0 inline-flex items-center min-h-11 text-sm font-medium px-3.5 rounded-xl border transition-colors touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+          >
+            {{ f.label }}
+          </button>
+        </template>
+      </div>
+
+      <!-- View mode toggle -->
+      <div class="shrink-0 flex items-center bg-gray-100 rounded-xl p-1 gap-0.5">
+        <button v-tooltip.top="t('curriculum.viewIcon')"
+          @click="viewMode = 'icon'"
+          :aria-label="t('curriculum.viewIcon')"
+          :aria-pressed="viewMode === 'icon' ? 'true' : 'false'"
+          :class="viewMode === 'icon' ? 'bg-white text-gray-800 shadow-sm' : 'text-gray-500 hover:text-gray-700'"
+          class="w-11 h-11 inline-flex items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+        >
+          <i class="pi pi-th-large text-sm" aria-hidden="true" />
+        </button>
+        <button v-tooltip.top="t('curriculum.viewCard')"
+          @click="viewMode = 'card'"
+          :aria-label="t('curriculum.viewCard')"
+          :aria-pressed="viewMode === 'card' ? 'true' : 'false'"
+          :class="viewMode === 'card' ? 'bg-white text-gray-800 shadow-sm' : 'text-gray-500 hover:text-gray-700'"
+          class="w-11 h-11 inline-flex items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+        >
+          <i class="pi pi-id-card text-sm" aria-hidden="true" />
+        </button>
+      </div>
     </div>
 
     <!-- Loading skeleton -->
@@ -229,157 +212,72 @@
       @clear="clearFilters"
     />
 
-    <!-- ICON VIEW -->
-    <div v-else-if="viewMode === 'icon'" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-      <RouterLink
-        v-for="track in displayedTracks"
-        :key="track.id"
-        :to="{ name: 'track', params: { trackSlug: track.slug } }"
-        class="group relative bg-white rounded-2xl p-6 shadow-sm transition-all"
-        :class="auth.isLoggedIn && progress.isTrackComplete(track.slug)
-          ? 'border-2 border-emerald-300 hover:border-emerald-400'
-          : 'border border-gray-100 hover:shadow-md hover:border-emerald-200'"
-      >
-        <!-- Beta badge (opposite corner — can coexist with Completed/Enrolled) -->
-        <span
-          v-if="track.is_beta"
-          class="absolute top-4 left-4 rtl:left-auto rtl:right-4 text-xs font-semibold
-                 bg-amber-400 text-amber-950 px-2 py-0.5 rounded-full"
-        >
-          {{ t('curriculum.beta') }}
-        </span>
-
-        <!-- Completed / Enrolled badge -->
-        <span
-          v-if="auth.isLoggedIn && progress.isTrackComplete(track.slug)"
-          class="absolute top-4 right-4 rtl:right-auto rtl:left-4 inline-flex items-center gap-1
-                 text-xs font-semibold bg-emerald-600 text-white
-                 px-2 py-0.5 rounded-full"
-        >
-          <svg class="w-3 h-3 shrink-0" fill="currentColor" viewBox="0 0 20 20">
-            <path fill-rule="evenodd"
-                  d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                  clip-rule="evenodd"/>
-          </svg>
-          {{ t('curriculum.completed') }}
-        </span>
-        <span
-          v-else-if="auth.isLoggedIn && progress.isEnrolled(track.slug)"
-          class="absolute top-4 right-4 rtl:right-auto rtl:left-4 inline-flex items-center gap-1
-                 text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200
-                 px-2 py-0.5 rounded-full"
-        >
-          <svg class="w-3 h-3 shrink-0" fill="currentColor" viewBox="0 0 20 20">
-            <path fill-rule="evenodd"
-                  d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                  clip-rule="evenodd"/>
-          </svg>
-          {{ t('curriculum.enrolled') }}
-        </span>
-
-        <!-- Icon -->
-        <div class="mb-4" v-html="buildIcon(track.slug, '2rem')"></div>
-
-        <!-- Title -->
-        <h2 class="text-base font-semibold text-gray-900 group-hover:text-emerald-700 transition-colors mb-1.5">
-          {{ track.title }}
-        </h2>
-
-        <!-- Description -->
-        <p class="text-sm text-gray-500 line-clamp-2 mb-3">{{ stripSiteBrand(track.description) }}</p>
-
-        <!-- Available translation languages -->
-        <TrackLanguages :languages="track.languages" :title="t('curriculum.availableIn')" class="mb-4" />
-
-        <!-- CTA -->
-        <span class="inline-flex items-center gap-1 text-xs text-emerald-700 font-medium">
-          {{ t('curriculum.startLearning') }}
-          <svg class="w-3.5 h-3.5 icon-dir" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-          </svg>
-        </span>
-      </RouterLink>
-    </div>
-
-    <!-- CARD VIEW (image / gradient hero) -->
+    <!-- Track grid (icon or card view) -->
     <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
       <RouterLink
         v-for="track in displayedTracks"
         :key="track.id"
         :to="{ name: 'track', params: { trackSlug: track.slug } }"
-        class="group bg-white rounded-2xl shadow-sm transition-all overflow-hidden"
+        class="group flex h-full flex-col overflow-hidden bg-white rounded-2xl border shadow-sm transition-all hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
         :class="auth.isLoggedIn && progress.isTrackComplete(track.slug)
-          ? 'border-2 border-emerald-300 hover:border-emerald-400'
-          : 'border border-gray-100 hover:shadow-md hover:border-emerald-200'"
+          ? 'border-brand/30 hover:border-brand/50'
+          : 'border-gray-200 hover:border-brand/30'"
       >
-        <!-- Hero: real image or gradient + icon -->
-        <div class="relative h-36 overflow-hidden">
+        <!-- Card view: thumbnail or brand-tinted icon hero -->
+        <div v-if="viewMode === 'card'" class="relative h-36 overflow-hidden">
           <img
             v-if="track.thumbnail_url"
             :src="track.thumbnail_url"
             :alt="track.title"
-            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
           />
-          <div
-            v-else
-            class="w-full h-full flex items-center justify-center"
-            :style="trackGradient(track.slug)"
-          >
-            <div v-html="buildIcon(track.slug, '3rem', 'rgba(255,255,255,0.88)')"></div>
+          <div v-else class="flex h-full w-full items-center justify-center bg-brand/10 text-brand" aria-hidden="true">
+            <i :class="['pi', iconFor(track), 'text-5xl']" />
           </div>
-
-          <!-- Beta badge overlay (opposite corner) -->
-          <span
-            v-if="track.is_beta"
-            class="absolute top-3 left-3 rtl:left-auto rtl:right-3 text-xs font-semibold
-                   bg-amber-400 text-amber-950 px-2.5 py-1 rounded-full shadow-sm"
-          >
-            {{ t('curriculum.beta') }}
-          </span>
-
-          <!-- Completed / Enrolled badge overlay -->
-          <span
-            v-if="auth.isLoggedIn && progress.isTrackComplete(track.slug)"
-            class="absolute top-3 right-3 rtl:right-auto rtl:left-3 inline-flex items-center gap-1
-                   text-xs font-semibold bg-emerald-600 text-white px-2.5 py-1 rounded-full shadow-sm"
-          >
-            <svg class="w-3 h-3 shrink-0" fill="currentColor" viewBox="0 0 20 20">
-              <path fill-rule="evenodd"
-                    d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                    clip-rule="evenodd"/>
-            </svg>
-            {{ t('curriculum.completed') }}
-          </span>
-          <span
-            v-else-if="auth.isLoggedIn && progress.isEnrolled(track.slug)"
-            class="absolute top-3 right-3 rtl:right-auto rtl:left-3 inline-flex items-center gap-1
-                   text-xs font-semibold bg-white/95 text-emerald-700 px-2.5 py-1 rounded-full shadow-sm"
-          >
-            <svg class="w-3 h-3 shrink-0" fill="currentColor" viewBox="0 0 20 20">
-              <path fill-rule="evenodd"
-                    d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                    clip-rule="evenodd"/>
-            </svg>
-            {{ t('curriculum.enrolled') }}
-          </span>
         </div>
 
-        <!-- Card body -->
-        <div class="p-5">
-          <h2 class="text-base font-semibold text-gray-900 group-hover:text-emerald-700 transition-colors mb-1.5">
-            {{ track.title }}
-          </h2>
-          <p class="text-sm text-gray-500 line-clamp-2 mb-3">{{ stripSiteBrand(track.description) }}</p>
+        <div class="flex flex-1 flex-col p-5">
+          <div class="flex items-start gap-3">
+            <span
+              v-if="viewMode === 'icon'"
+              class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand"
+              aria-hidden="true"
+            >
+              <i :class="['pi', iconFor(track), 'text-lg']" />
+            </span>
+            <div class="min-w-0 flex-1">
+              <span
+                v-if="track.is_beta"
+                class="mb-1.5 inline-block text-xs font-semibold text-amber-900 bg-amber-50 border border-amber-300 px-1.5 py-0.5 rounded"
+              >
+                {{ t('curriculum.beta') }}
+              </span>
+              <h2 class="text-base font-semibold text-gray-900 group-hover:text-brand transition-colors line-clamp-2">
+                {{ track.title }}
+              </h2>
+              <p class="mt-1 text-sm text-gray-500 line-clamp-2">{{ stripSiteBrand(track.description) }}</p>
+            </div>
+          </div>
 
-          <!-- Available translation languages -->
-          <TrackLanguages :languages="track.languages" :title="t('curriculum.availableIn')" class="mb-4" />
+          <TrackLanguages :languages="track.languages" :title="t('curriculum.availableIn')" class="mt-3" />
 
-          <span class="inline-flex items-center gap-1 text-xs text-emerald-700 font-medium">
-            {{ t('curriculum.startLearning') }}
-            <svg class="w-3.5 h-3.5 icon-dir" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-            </svg>
-          </span>
+          <div class="mt-auto pt-5">
+            <template v-if="auth.isLoggedIn">
+              <div class="mb-2 flex items-center justify-between gap-3 text-xs">
+                <span class="inline-flex min-w-0 items-center gap-1.5 font-medium text-gray-700">
+                  <i :class="['pi', STATE_META[trackState(track.slug)].icon, 'shrink-0']" aria-hidden="true" />
+                  <span class="truncate">{{ t(STATE_META[trackState(track.slug)].label) }}</span>
+                </span>
+                <span class="shrink-0 tabular-nums font-medium text-gray-600">{{ trackPercent(track.slug) }}%</span>
+              </div>
+              <ProgressBar :value="trackPercent(track.slug)" :label="t('curriculum.progressLabel')" />
+            </template>
+
+            <span class="mt-4 flex items-center justify-between gap-2 text-sm font-semibold text-brand">
+              {{ t(auth.isLoggedIn ? STATE_META[trackState(track.slug)].action : 'curriculum.actionStart') }}
+              <i class="pi pi-arrow-right icon-dir text-xs" aria-hidden="true" />
+            </span>
+          </div>
         </div>
       </RouterLink>
     </div>
@@ -398,8 +296,11 @@ import { useSeo, SEO_ORIGIN } from '@/composables/useSeo'
 import { useFeaturesStore } from '@/stores/features'
 import TrackLanguages from '@/components/TrackLanguages.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
+import ProgressBar from '@/components/common/ProgressBar.vue'
+import ResumeCard from '@/components/audio/ResumeCard.vue'
 import { formatAudioTime, loadLastLesson } from '@/utils/lessonAudio'
 import { stripSiteBrand } from '@/utils/stripSiteBrand'
+import { iconForCurriculum } from './curriculumIcons'
 
 const { t } = useI18n()
 const auth = useAuthStore()
@@ -567,50 +468,26 @@ function clearFilters() {
   activeLevel.value = ''
 }
 
-// --- Icon & gradient system ---
+// --- Progress & status ---
 
-const iconData = {
-  'quran-sciences': {
-    path: 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253',
-    color: '#60a5fa',
-    gradient: 'linear-gradient(135deg, #3b82f6, #4338ca)',
-  },
-  'fiqh': {
-    path: 'M12 3v17.25m0 0c-1.472 0-2.882.265-4.185.75M12 20.25c1.472 0 2.882.265 4.185.75M18.75 4.97A48.416 48.416 0 0012 4.5c-2.291 0-4.545.16-6.75.47m13.5 0c1.01.143 2.01.317 3 .52m-3-.52l2.62 10.726c.122.499-.106 1.028-.589 1.202a5.988 5.988 0 01-2.031.352 5.988 5.988 0 01-2.031-.352c-.483-.174-.711-.703-.59-1.202L18.75 4.971zm-16.5.52c.99-.203 1.99-.377 3-.52m0 0l2.62 10.726c.122.499-.106 1.028-.589 1.202a5.989 5.989 0 01-2.031.352 5.989 5.989 0 01-2.031-.352c-.483-.174-.711-.703-.59-1.202L5.25 4.971z',
-    color: '#f59e0b',
-    gradient: 'linear-gradient(135deg, #f59e0b, #d97706)',
-  },
-  'aqeedah': {
-    path: 'M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z',
-    color: '#c084fc',
-    gradient: 'linear-gradient(135deg, #a855f7, #7c3aed)',
-  },
-  'seerah': {
-    path: 'M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z',
-    color: '#fb923c',
-    gradient: 'linear-gradient(135deg, #f97316, #e11d48)',
-  },
-  'arabic': {
-    path: 'M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125',
-    color: '#34d399',
-    gradient: 'linear-gradient(135deg, #10b981, #0891b2)',
-  },
+const STATE_META = {
+  completed:      { icon: 'pi-check-circle', label: 'curriculum.statusCompleted',  action: 'curriculum.actionReview' },
+  'in-progress':  { icon: 'pi-play-circle',  label: 'curriculum.statusInProgress', action: 'curriculum.actionContinue' },
+  'not-started':  { icon: 'pi-circle',       label: 'curriculum.statusNotStarted', action: 'curriculum.actionStart' },
 }
 
-const defaultIcon = {
-  path: 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253',
-  color: '#9ca3af',
-  gradient: 'linear-gradient(135deg, #6b7280, #4b5563)',
+function trackPercent(slug) {
+  return progress.tracksProgress[slug] ?? 0
 }
 
-function buildIcon(slug, size = '2rem', color = null) {
-  const data = iconData[slug] ?? defaultIcon
-  const c = color ?? data.color
-  return `<svg style="width:${size};height:${size};color:${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="${data.path}"/></svg>`
+function trackState(slug) {
+  if (progress.isTrackComplete(slug)) return 'completed'
+  if (trackPercent(slug) > 0) return 'in-progress'
+  return 'not-started'
 }
 
-function trackGradient(slug) {
-  return { background: (iconData[slug] ?? defaultIcon).gradient }
+function iconFor(track) {
+  return iconForCurriculum(track.slug, track.title)
 }
 
 onMounted(async () => {
