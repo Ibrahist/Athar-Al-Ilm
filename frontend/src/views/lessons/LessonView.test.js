@@ -154,15 +154,6 @@ describe('LessonView next/prev', () => {
     expect(mockCurriculum.getLesson).toHaveBeenLastCalledWith('lesson-d', '')
     expect(wrapper.text()).toContain('Title lesson-d')
   })
-
-  it('links the subject breadcrumb to the lesson track slug', async () => {
-    const wrapper = mountLesson('lesson-a')
-    await flushPromises()
-
-    const links = wrapper.findAllComponents({ name: 'RouterLinkStub' }).map(c => c.props('to'))
-    expect(links).toContainEqual({ name: 'subject', params: { trackSlug: 'track-1', subjectSlug: 'subject-1' } })
-    expect(links.some(to => to?.params?.trackSlug === '_')).toBe(false)
-  })
 })
 
 describe('LessonView quiz', () => {
@@ -269,7 +260,7 @@ describe('LessonView end of subject', () => {
 
     expect(mockCurriculum.getTrack).toHaveBeenCalledWith('track-1')
     expect(wrapper.text()).toContain('Next subject: Subject Two')
-    expect(wrapper.text()).toContain('Back to track')
+    expect(wrapper.text()).not.toContain('Back to track')
     expect(wrapper.text()).toContain('Go to dashboard')
   })
 
@@ -279,7 +270,72 @@ describe('LessonView end of subject', () => {
     const wrapper = mountLesson('lesson-a')
     await flushPromises()
 
-    expect(wrapper.text()).toContain('Back to track')
+    expect(wrapper.text()).not.toContain('Back to track')
     expect(wrapper.text()).not.toContain('Next subject:')
+  })
+})
+
+describe('LessonView has no back control', () => {
+  it('shows no back arrow to the subject', async () => {
+    const wrapper = mountLesson('lesson-a')
+    await flushPromises()
+
+    expect(wrapper.find('.pi-arrow-left').exists()).toBe(false)
+    expect(wrapper.findAllComponents({ name: 'RouterLinkStub' }).some(c => c.attributes('aria-label') === 'Back to subject')).toBe(false)
+  })
+})
+
+describe('LessonView says the speaker once', () => {
+  const AUDIO = {
+    order: 2,
+    type: 'audio',
+    body: { url: 'https://cdn.example.test/one.mp3', speaker: 'Sheikh Abu Hashim', caption: 'Lecture one' },
+  }
+
+  it('hides a short summary that only names the audio speaker', async () => {
+    mockCurriculum.getLesson.mockResolvedValue(lessonPayload('lesson-a', {
+      summary: 'Muhadhara wa Kiswahili — Sheikh Abu Hashim.',
+      content_blocks: [AUDIO],
+    }))
+    const wrapper = mountLesson('lesson-a')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Title lesson-a')
+    expect(wrapper.text()).not.toContain('Muhadhara wa Kiswahili')
+  })
+
+  it('keeps a longer summary that also mentions the speaker', async () => {
+    const summary = 'A full course of lectures on the etiquettes of prayer, prepared with care, and recorded by Sheikh Abu Hashim for listeners across the region.'
+    mockCurriculum.getLesson.mockResolvedValue(lessonPayload('lesson-a', {
+      summary,
+      content_blocks: [AUDIO],
+    }))
+    const wrapper = mountLesson('lesson-a')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain(summary)
+  })
+
+  it('hides the summary and the placeholder line on an anonymous lesson, where the line names the speaker', async () => {
+    mockCurriculum.getLesson.mockResolvedValue(lessonPayload('lesson-a', {
+      summary: 'Muhadhara wa Kiswahili — Sheikh Abu Hashim.',
+      content_blocks: [{ order: 1, type: 'text', body: { text: 'Sikiliza somo la Title lesson-a. Mhutubu: Sheikh Abu Hashim.' } }],
+    }))
+    const wrapper = mountLesson('lesson-a')
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('Muhadhara wa Kiswahili')
+    expect(wrapper.text()).not.toContain('Sikiliza somo la')
+  })
+
+  it('keeps a short summary when no audio block names the same speaker', async () => {
+    mockCurriculum.getLesson.mockResolvedValue(lessonPayload('lesson-a', {
+      summary: 'Muhadhara wa Kiswahili — Sheikh Abu Hashim.',
+      content_blocks: [],
+    }))
+    const wrapper = mountLesson('lesson-a')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Muhadhara wa Kiswahili')
   })
 })

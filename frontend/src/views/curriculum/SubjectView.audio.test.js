@@ -164,13 +164,26 @@ describe('SubjectView listen controls', () => {
     expect(buttonWith(wrapper, 'Play all')).toBeDefined()
   })
 
-  it('has no breadcrumb and keeps a single back icon to the track', async () => {
+  it('has no breadcrumb and no back link to the track', async () => {
     const wrapper = mountView()
     await flushPromises()
 
     expect(wrapper.find('nav').exists()).toBe(false)
-    const back = wrapper.findAllComponents({ name: 'RouterLinkStub' }).find(c => c.attributes('aria-label') === 'Back to track')
-    expect(back.props('to')).toEqual({ name: 'track', params: { trackSlug: 'track-a' } })
+    expect(wrapper.findAllComponents({ name: 'RouterLinkStub' }).some(c => c.attributes('aria-label') === 'Back to track')).toBe(false)
+    expect(wrapper.findAll('a').some(a => a.text() === 'Back to track')).toBe(false)
+  })
+
+  it('says the speaker once, in the header, and drops the shared summary line', async () => {
+    mockCurriculum.getSubject.mockResolvedValue(subject('ok', [
+      { ...withAudio[0], summary: 'Muhadhara wa Kiswahili — Shaykh A.' },
+      { ...withAudio[1], summary: 'Muhadhara wa Kiswahili — Shaykh A.' },
+    ]))
+    const wrapper = mountView()
+    await flushPromises()
+
+    expect(wrapper.text().split('Shaykh A')).toHaveLength(2)
+    expect(wrapper.text()).not.toContain('Muhadhara wa Kiswahili')
+    expect(wrapper.text()).toContain('Lesson One')
   })
 
   it('marks a finished lesson with a check and no status words', async () => {

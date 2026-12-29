@@ -1,7 +1,7 @@
 <template>
   <section
     v-if="last"
-    class="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4 sm:p-5"
+    class="athar-card flex items-center gap-3"
     :aria-label="t('player.continueListening')"
   >
     <button
