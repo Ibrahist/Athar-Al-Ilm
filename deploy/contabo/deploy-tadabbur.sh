@@ -10,6 +10,9 @@ echo "==> ensure remote dir + clone/pull on $HOST:$REMOTE_DIR"
 ssh -o BatchMode=yes "$HOST" "bash -s" <<REMOTE
 set -euo pipefail
 mkdir -p '$REMOTE_DIR'
+# Same host-wide lock as remote-deploy.sh, held across the pull and the deploy.
+exec 9>/var/lock/athar-tadabbur-deploy.lock
+flock -w 900 9 || { echo "another deploy holds the lock; aborting"; exit 4; }
 if [[ ! -d '$REMOTE_DIR/.git' ]]; then
   git clone --branch '$BRANCH' --no-single-branch https://github.com/atomicbaassas/Athar-Al-Ilm.git '$REMOTE_DIR'
 else
@@ -29,6 +32,6 @@ if [[ ! -f '$REMOTE_DIR/.env' ]]; then
   exit 2
 fi
 cd '$REMOTE_DIR'
-docker compose -f docker-compose.prod.yml up -d --build
+ATHAR_DEPLOY_LOCK_HELD=1 bash deploy/contabo/remote-deploy.sh </dev/null
 echo "==> Tadabbur listening on host :8080 (container nginx)"
 REMOTE

@@ -105,11 +105,8 @@ jobs:
           script: |
             set -e
             cd "${{ secrets.DEPLOY_PATH }}"
-            git pull
-            # Unique per deploy so the frontend SSG build re-runs against the
-            # current sitemap/content instead of reusing a stale cached layer.
-            export CACHEBUST=$(date +%s)
-            docker compose -f docker-compose.prod.yml build --pull
-            docker compose -f docker-compose.prod.yml up -d --remove-orphans
-            docker image prune -f
-            echo "Deployed $(git rev-parse --short HEAD)"
+            # Same host-wide lock as remote-deploy.sh, held across the pull and the deploy.
+            exec 9>/var/lock/athar-tadabbur-deploy.lock
+            flock -w 900 9 || { echo "another deploy holds the lock; aborting"; exit 4; }
+            git pull --ff-only origin main
+            ATHAR_DEPLOY_LOCK_HELD=1 bash deploy/contabo/remote-deploy.sh </dev/null
