@@ -15,6 +15,11 @@ export const authApi = {
   googleLogin: (idToken) =>
     client.post('/auth/google/', { id_token: idToken }).then(r => r.data),
 
+  // The server blacklists the refresh token. Never retried on 401: a stale
+  // access token here must not trigger a refresh just to log out.
+  logout: (refresh) =>
+    client.post('/auth/logout/', { refresh }, { skipAuthRefresh: true }).then(r => r.data),
+
   getProfile: () =>
     client.get('/auth/profile/').then(r => r.data),
 

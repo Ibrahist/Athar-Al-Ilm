@@ -8,10 +8,14 @@ export const useBadgesStore = defineStore('badges', () => {
   const queue = ref([])      // unseen badges to pop, one at a time
   const earned = ref([])     // all earned badges (dashboard)
   const earnedLoaded = ref(false)
+  // Bumped on reset so a request started before logout can't refill the queue.
+  let generation = 0
 
   async function fetchUnseen() {
+    const gen = generation
     try {
       const unseen = await badgesApi.getUnseen()
+      if (gen !== generation) return
       // Append any not already queued (avoid duplicates across polls).
       const have = new Set(queue.value.map(b => b.id))
       unseen.forEach(b => { if (!have.has(b.id)) queue.value.push(b) })
@@ -20,8 +24,11 @@ export const useBadgesStore = defineStore('badges', () => {
 
   async function fetchEarned(force = false) {
     if (earnedLoaded.value && !force) return
+    const gen = generation
     try {
-      earned.value = await badgesApi.getMine()
+      const mine = await badgesApi.getMine()
+      if (gen !== generation) return
+      earned.value = mine
       earnedLoaded.value = true
     } catch { /* ignore */ }
   }
@@ -35,6 +42,7 @@ export const useBadgesStore = defineStore('badges', () => {
   }
 
   function reset() {
+    generation++
     queue.value = []
     earned.value = []
     earnedLoaded.value = false
