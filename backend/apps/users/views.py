@@ -66,7 +66,15 @@ class RegisterView(APIView):
             full_name=data.get('full_name', ''),
         )
         user.set_password(data['password'])
-        user.save()
+        try:
+            user.save()
+        except NotUniqueError:
+            # Lost a race with a concurrent registration for the same email/username.
+            if User.objects(email=user.email).first():
+                return Response({'email': ['An account with this email already exists.']},
+                                status=status.HTTP_400_BAD_REQUEST)
+            return Response({'username': ['This username is already taken.']},
+                            status=status.HTTP_400_BAD_REQUEST)
         _send_verification_email(user)
 
         # No session until the mailbox is proven (stops email squatting).
