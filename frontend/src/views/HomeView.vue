@@ -21,14 +21,14 @@
       <!-- Radial glow behind mockup -->
       <div
         data-hero-glow
-        class="absolute right-[-5%] top-[10%] w-[700px] h-[700px] pointer-events-none"
+        class="absolute end-[-5%] top-[10%] w-[700px] h-[700px] pointer-events-none"
         style="background: radial-gradient(ellipse at center, rgba(35,78,204,0.18) 0%, transparent 65%); border-radius: 50%;"
         aria-hidden="true"
       ></div>
 
       <!-- Secondary glow left (Quiet Mihrab green near prayer card) -->
       <div
-        class="absolute left-[-10%] bottom-0 w-[400px] h-[400px] pointer-events-none"
+        class="absolute start-[-10%] bottom-0 w-[400px] h-[400px] pointer-events-none"
         style="background: radial-gradient(ellipse at center, rgba(11,61,46,0.35) 0%, transparent 70%); border-radius: 50%;"
         aria-hidden="true"
       ></div>
@@ -48,14 +48,14 @@
             <p class="arabic-text text-base text-brand-light leading-none" style="line-height:1.2;">
               وَقُل رَّبِّ زِدْنِي عِلْمًا
             </p>
-            <span class="text-white/50 text-xs font-medium hidden sm:inline">Quran 20:114</span>
+            <span class="text-white/50 text-xs font-medium hidden sm:inline">{{ t('home.heroVerseRef') }}</span>
           </div>
 
           <!-- Headline -->
           <h1 class="font-semibold tracking-tight leading-[0.95] text-white mb-6" style="font-size: clamp(2.8rem, 6vw, 5rem);">
-            <span data-h-line class="block">Structured</span>
-            <span data-h-line class="block" style="background: linear-gradient(135deg, #ffffff 30%, #3d65e8 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">Islamic</span>
-            <span data-h-line class="block">Learning.</span>
+            <span data-h-line class="block">{{ t('home.heroLine1') }}</span>
+            <span data-h-line class="block" style="background: linear-gradient(135deg, #ffffff 30%, #3d65e8 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">{{ t('home.heroLine2') }}</span>
+            <span data-h-line class="block">{{ t('home.heroLine3') }}</span>
           </h1>
 
           <!-- Sub -->
@@ -127,11 +127,11 @@
                  style="background:#0e0e14; border-color:rgba(255,255,255,0.05);">
               <span class="text-white text-sm font-semibold">Athar Al 'Ilm</span>
               <div class="hidden sm:flex gap-5 text-xs" style="color:rgba(255,255,255,0.35);">
-                <span style="color:rgba(255,255,255,0.75);">Learn</span>
-                <span>Dashboard</span>
+                <span style="color:rgba(255,255,255,0.75);">{{ t('home.navLearn') }}</span>
+                <span>{{ t('home.navDashboard') }}</span>
               </div>
               <div class="text-xs text-white font-semibold px-2.5 py-1 rounded-lg"
-                   style="background:#0B3D2E;">Start Free</div>
+                   style="background:#0B3D2E;">{{ t('home.startFree') }}</div>
             </div>
 
             <!-- App body -->
@@ -140,9 +140,9 @@
               <!-- Page heading -->
               <div class="flex items-center justify-between mb-3">
                 <p class="text-xs font-semibold uppercase tracking-widest" style="color:rgba(255,255,255,0.5);">
-                  Islamic Curriculum
+                  {{ t('home.curriculumTitle') }}
                 </p>
-                <p class="text-xs" style="color:rgba(255,255,255,0.2);">3 tracks available</p>
+                <p class="text-xs" style="color:rgba(255,255,255,0.2);">{{ t('home.tracksAvailable') }}</p>
               </div>
 
               <!-- Track cards -->
@@ -152,8 +152,8 @@
                   <div class="mb-1.5">
                     <svg class="w-4 h-4 text-blue-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
                   </div>
-                  <p class="text-xs font-semibold leading-tight mb-0.5" style="color:rgba(255,255,255,0.9);">Quran Sciences</p>
-                  <p class="text-xs mb-2" style="color:rgba(255,255,255,0.3);">12 subjects</p>
+                  <p class="text-xs font-semibold leading-tight mb-0.5" style="color:rgba(255,255,255,0.9);">{{ t('home.trackQuran') }}</p>
+                  <p class="text-xs mb-2" style="color:rgba(255,255,255,0.3);">{{ t('home.subjectsCount', { n: 12 }) }}</p>
                   <div class="w-full rounded-full h-1" style="background:rgba(255,255,255,0.06);">
                     <div data-hero-progress class="h-1 rounded-full" style="width:0%;background:#0B3D2E;"></div>
                   </div>
@@ -163,8 +163,8 @@
                   <div class="mb-1.5">
                     <svg class="w-4 h-4 text-yellow-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v17.25m0 0c-1.472 0-2.882.265-4.185.75M12 20.25c1.472 0 2.882.265 4.185.75M18.75 4.97A48.416 48.416 0 0012 4.5c-2.291 0-4.545.16-6.75.47m13.5 0c1.01.143 2.01.317 3 .52m-3-.52l2.62 10.726c.122.499-.106 1.028-.589 1.202a5.988 5.988 0 01-2.031.352 5.988 5.988 0 01-2.031-.352c-.483-.174-.711-.703-.59-1.202L18.75 4.971zm-16.5.52c.99-.203 1.99-.377 3-.52m0 0l2.62 10.726c.122.499-.106 1.028-.589 1.202a5.989 5.989 0 01-2.031.352 5.989 5.989 0 01-2.031-.352c-.483-.174-.711-.703-.59-1.202L5.25 4.971z"/></svg>
                   </div>
-                  <p class="text-xs font-semibold leading-tight mb-0.5" style="color:rgba(255,255,255,0.9);">Islamic Fiqh</p>
-                  <p class="text-xs mb-2" style="color:rgba(255,255,255,0.3);">8 subjects</p>
+                  <p class="text-xs font-semibold leading-tight mb-0.5" style="color:rgba(255,255,255,0.9);">{{ t('home.trackFiqh') }}</p>
+                  <p class="text-xs mb-2" style="color:rgba(255,255,255,0.3);">{{ t('home.subjectsCount', { n: 8 }) }}</p>
                   <div class="w-full rounded-full h-1" style="background:rgba(255,255,255,0.06);"></div>
                 </div>
 
@@ -172,8 +172,8 @@
                   <div class="mb-1.5">
                     <svg class="w-4 h-4 text-purple-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z"/></svg>
                   </div>
-                  <p class="text-xs font-semibold leading-tight mb-0.5" style="color:rgba(255,255,255,0.9);">Aqeedah</p>
-                  <p class="text-xs mb-2" style="color:rgba(255,255,255,0.3);">6 subjects</p>
+                  <p class="text-xs font-semibold leading-tight mb-0.5" style="color:rgba(255,255,255,0.9);">{{ t('home.trackAqeedah') }}</p>
+                  <p class="text-xs mb-2" style="color:rgba(255,255,255,0.3);">{{ t('home.subjectsCount', { n: 6 }) }}</p>
                   <div class="w-full rounded-full h-1" style="background:rgba(255,255,255,0.06);"></div>
                 </div>
 
@@ -182,14 +182,14 @@
               <!-- Recent lesson -->
               <div data-hero-lesson-row class="rounded-xl p-3" style="background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.04);">
                 <p class="text-xs uppercase tracking-wider font-medium mb-2" style="color:rgba(255,255,255,0.25);">
-                  Continue Learning
+                  {{ t('home.continueLearning') }}
                 </p>
                 <div class="flex items-center gap-2.5">
                   <div class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold shrink-0"
                        style="background:rgba(35,78,204,0.2); color:#3d65e8;">3</div>
                   <div class="flex-1 min-w-0">
-                    <p class="text-xs font-medium truncate" style="color:rgba(255,255,255,0.8);">Sources of Islamic Law</p>
-                    <p class="text-xs" style="color:rgba(255,255,255,0.25);">Lesson 3 of 12 · 15 min</p>
+                    <p class="text-xs font-medium truncate" style="color:rgba(255,255,255,0.8);">{{ t('home.lessonTitle') }}</p>
+                    <p class="text-xs" style="color:rgba(255,255,255,0.25);">{{ t('home.lessonMeta') }}</p>
                   </div>
                   <div class="w-5 h-5 rounded-full shrink-0 flex items-center justify-center"
                        style="background:rgba(35,78,204,0.2);">
@@ -204,22 +204,22 @@
           </div>
 
           <!-- Floating badge -->
-          <div data-hero-badge-success class="absolute -bottom-4 -left-4 sm:-bottom-5 sm:-left-6 bg-emerald-900/80 backdrop-blur-sm border border-emerald-500/30 rounded-xl px-3 py-2 shadow-xl hidden sm:block">
+          <div data-hero-badge-success class="absolute -bottom-4 -start-4 sm:-bottom-5 sm:-start-6 bg-emerald-900/80 backdrop-blur-sm border border-emerald-500/30 rounded-xl px-3 py-2 shadow-xl hidden sm:block">
             <div class="flex items-center gap-2">
               <div class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></div>
-              <p class="text-emerald-300 text-xs font-medium">Lesson completed</p>
+              <p class="text-emerald-300 text-xs font-medium">{{ t('home.lessonCompleted') }}</p>
             </div>
           </div>
 
           <!-- Floating streak badge -->
-          <div data-hero-badge-streak class="absolute -top-3 -right-3 sm:-top-4 sm:-right-4 bg-[#1a1a20] border border-white/10 rounded-xl px-3 py-2 shadow-xl hidden sm:block">
+          <div data-hero-badge-streak class="absolute -top-3 -end-3 sm:-top-4 sm:-end-4 bg-[#1a1a20] border border-white/10 rounded-xl px-3 py-2 shadow-xl hidden sm:block">
             <div class="flex items-center gap-1.5">
               <svg class="w-4 h-4 text-orange-400" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path fill-rule="evenodd" d="M12.963 2.286a.75.75 0 00-1.071-.136 9.742 9.742 0 00-3.539 6.177A7.547 7.547 0 016.648 6.61a.75.75 0 00-1.152-.082A9 9 0 1015.68 4.534a7.46 7.46 0 01-2.717-2.248ZM15.75 14.25a3.75 3.75 0 11-7.313-1.172c.628.465 1.35.81 2.133 1A5.99 5.99 0 0112 12.75a.75.75 0 01.75.75v.008l-.001.008a3.75 3.75 0 013.001 2.734Z" clip-rule="evenodd"/>
               </svg>
               <div>
-                <p class="text-white text-xs font-semibold leading-none">12 day</p>
-                <p class="text-white/40 text-xs mt-0.5">streak</p>
+                <p class="text-white text-xs font-semibold leading-none">{{ t('home.streakValue', { n: 12 }) }}</p>
+                <p class="text-white/40 text-xs mt-0.5">{{ t('home.streakLabel') }}</p>
               </div>
             </div>
           </div>
@@ -252,7 +252,7 @@
             data-stat-item
             class="py-7 px-6 text-center border-b md:border-b-0"
             style="border-color:rgba(255,255,255,0.06);"
-            :class="[i % 2 === 0 ? 'border-r' : '', i < heroStats.length - 1 ? 'md:border-r' : '']"
+            :class="[i % 2 === 0 ? 'border-e' : '', i < heroStats.length - 1 ? 'md:border-e' : '']"
           >
             <p class="text-2xl sm:text-3xl font-semibold text-white mb-1">{{ item.value }}</p>
             <p class="text-xs font-semibold uppercase tracking-widest" style="color:rgba(255,255,255,0.35);">{{ item.label }}</p>
@@ -298,19 +298,19 @@
             <div class="mt-auto rounded-xl p-4 space-y-2" style="background:rgba(0,0,0,0.3); border:1px solid rgba(255,255,255,0.05);">
               <div class="flex items-center gap-2">
                 <div class="w-5 h-5 rounded flex items-center justify-center shrink-0" style="background:rgba(35,78,204,0.3);"><svg class="w-3 h-3 text-brand-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20"/></svg></div>
-                <span class="text-xs text-white/60 font-medium">Track: Quran Sciences</span>
+                <span class="text-xs text-white/60 font-medium">{{ t('home.bentoTrack', { name: t('home.trackQuran') }) }}</span>
               </div>
               <div class="flex items-center gap-2 ms-5">
                 <div class="w-1 h-1 rounded-full shrink-0" style="background:rgba(255,255,255,0.2);"></div>
-                <span class="text-xs text-white/35">Subject: Usul al-Tafsir</span>
+                <span class="text-xs text-white/35">{{ t('home.bentoSubject') }}</span>
               </div>
               <div class="flex items-center gap-2 ms-10">
                 <div class="w-4 h-4 rounded flex items-center justify-center shrink-0" style="background:rgba(35,78,204,0.2);"><svg class="w-2.5 h-2.5 text-brand-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></div>
-                <span class="text-xs text-white/25">Lesson 1: Introduction</span>
+                <span class="text-xs text-white/25">{{ t('home.bentoLesson1') }}</span>
               </div>
               <div class="flex items-center gap-2 ms-10">
                 <div class="w-4 h-4 rounded flex items-center justify-center shrink-0" style="background:rgba(255,255,255,0.04);"><svg class="w-2.5 h-2.5 text-white/20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></div>
-                <span class="text-xs text-white/20">Lesson 2: Sources</span>
+                <span class="text-xs text-white/20">{{ t('home.bentoLesson2') }}</span>
               </div>
             </div>
           </div>
@@ -330,15 +330,15 @@
             <div class="mt-auto space-y-2">
               <div class="flex items-center gap-2.5 rounded-lg px-3 py-2.5" style="background:rgba(5,150,105,0.08); border:1px solid rgba(5,150,105,0.15);">
                 <div class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></div>
-                <span class="text-xs text-emerald-300/80 font-medium">Scholar-reviewed content</span>
+                <span class="text-xs text-emerald-300/80 font-medium">{{ t('home.trustReviewed') }}</span>
               </div>
               <div class="flex items-center gap-2.5 rounded-lg px-3 py-2.5" style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06);">
                 <div class="w-2 h-2 rounded-full shrink-0" style="background:rgba(255,255,255,0.2);"></div>
-                <span class="text-xs text-white/30 font-medium">Source citations included</span>
+                <span class="text-xs text-white/30 font-medium">{{ t('home.trustCitations') }}</span>
               </div>
               <div class="flex items-center gap-2.5 rounded-lg px-3 py-2.5" style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06);">
                 <div class="w-2 h-2 rounded-full shrink-0" style="background:rgba(255,255,255,0.2);"></div>
-                <span class="text-xs text-white/30 font-medium">No unverified opinions</span>
+                <span class="text-xs text-white/30 font-medium">{{ t('home.trustNoOpinions') }}</span>
               </div>
             </div>
           </div>
@@ -357,18 +357,18 @@
             <!-- Mini quiz mockup -->
             <div class="mt-auto rounded-xl overflow-hidden" style="border:1px solid rgba(255,255,255,0.07);">
               <div class="px-4 py-3" style="background:rgba(0,0,0,0.3);">
-                <p class="text-xs uppercase tracking-widest text-white/30 font-semibold mb-1">Quick Check</p>
-                <p class="text-xs text-white/60 leading-snug">What are the four main sources of Islamic law?</p>
+                <p class="text-xs uppercase tracking-widest text-white/30 font-semibold mb-1">{{ t('home.quickCheck') }}</p>
+                <p class="text-xs text-white/60 leading-snug">{{ t('home.quizQuestion1') }}</p>
               </div>
               <div class="p-3 space-y-1.5" style="background:rgba(0,0,0,0.15);">
                 <div class="flex items-center gap-2 rounded-lg px-3 py-2" style="background:rgba(5,150,105,0.12); border:1px solid rgba(5,150,105,0.3);">
                   <span class="text-xs font-semibold text-emerald-400">A.</span>
-                  <span class="text-xs text-emerald-300">Quran, Sunnah, Ijma, Qiyas</span>
+                  <span class="text-xs text-emerald-300">{{ t('home.quizOptionA') }}</span>
                   <svg class="w-3 h-3 text-emerald-400 ms-auto shrink-0" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
                 </div>
                 <div class="flex items-center gap-2 rounded-lg px-3 py-2" style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.05);">
                   <span class="text-xs font-semibold text-white/25">B.</span>
-                  <span class="text-xs text-white/25">Quran, Hadith, Fatwa, Ijtihad</span>
+                  <span class="text-xs text-white/25">{{ t('home.quizOptionB') }}</span>
                 </div>
               </div>
             </div>
@@ -384,22 +384,22 @@
               <svg class="w-6 h-6" style="color:#3d65e8;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
             </div>
             <div class="flex items-start justify-between gap-4 mb-2">
-              <h3 class="text-white text-xl font-semibold">Arabic & RTL Support</h3>
+              <h3 class="text-white text-xl font-semibold">{{ t('home.archTitle') }}</h3>
               <div class="flex gap-1.5 shrink-0">
                 <span class="text-xs px-2 py-0.5 rounded-full" style="background:rgba(35,78,204,0.15); color:#3d65e8; border:1px solid rgba(35,78,204,0.25);">EN</span>
                 <span class="text-xs px-2 py-0.5 rounded-full" style="background:rgba(35,78,204,0.25); color:#ffffff; border:1px solid rgba(35,78,204,0.4);">AR</span>
               </div>
             </div>
             <p class="text-white/40 text-sm leading-relaxed mb-6">
-              Full Arabic Quranic text rendering, RTL UI, and bilingual translations — automatically switching with your language preference.
+              {{ t('home.archDesc') }}
             </p>
             <!-- Arabic verse preview -->
             <div class="mt-auto rounded-xl p-4" style="background:rgba(5,150,105,0.06); border:1px solid rgba(5,150,105,0.15);">
               <p class="arabic-text text-2xl sm:text-3xl leading-loose mb-3" style="color:rgba(255,255,255,0.85);">
                 وَقُل رَّبِّ زِدْنِي عِلْمًا
               </p>
-              <p class="text-sm text-white/40 italic">"My Lord, increase me in knowledge."</p>
-              <p class="text-xs mt-1" style="color:rgba(5,150,105,0.7);">Surah Ta-Ha 20:114</p>
+              <p class="text-sm text-white/40 italic">{{ t('home.verseGlossTaha') }}</p>
+              <p class="text-xs mt-1" style="color:rgba(5,150,105,0.7);">{{ t('home.verseRefTaha') }}</p>
             </div>
           </div>
 
@@ -412,15 +412,15 @@
             <div class="icon-circle mb-5" style="background:rgba(35,78,204,0.15);">
               <svg class="w-6 h-6" style="color:#3d65e8;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
             </div>
-            <h3 class="text-white text-xl font-semibold mb-2">Progress Tracking</h3>
+            <h3 class="text-white text-xl font-semibold mb-2">{{ t('home.progressTitle') }}</h3>
             <p class="text-white/40 text-sm leading-relaxed mb-6">
-              Streaks, completion badges, and per-subject progress bars keep you accountable.
+              {{ t('home.progressDesc') }}
             </p>
             <!-- Progress bars mockup -->
             <div class="mt-auto space-y-3">
               <div>
                 <div class="flex justify-between mb-1.5">
-                  <span class="text-xs text-white/40">Quran Sciences</span>
+                  <span class="text-xs text-white/40">{{ t('home.trackQuran') }}</span>
                   <span class="text-xs font-semibold" style="color:#3d65e8;">34%</span>
                 </div>
                 <div class="w-full rounded-full h-1.5" style="background:rgba(255,255,255,0.06);">
@@ -429,7 +429,7 @@
               </div>
               <div>
                 <div class="flex justify-between mb-1.5">
-                  <span class="text-xs text-white/40">Islamic Fiqh</span>
+                  <span class="text-xs text-white/40">{{ t('home.trackFiqh') }}</span>
                   <span class="text-xs font-semibold text-white/30">12%</span>
                 </div>
                 <div class="w-full rounded-full h-1.5" style="background:rgba(255,255,255,0.06);">
@@ -438,7 +438,7 @@
               </div>
               <div>
                 <div class="flex justify-between mb-1.5">
-                  <span class="text-xs text-white/40">Seerah</span>
+                  <span class="text-xs text-white/40">{{ t('home.trackSeerah') }}</span>
                   <span class="text-xs font-semibold text-white/20">0%</span>
                 </div>
                 <div class="w-full rounded-full h-1.5" style="background:rgba(255,255,255,0.06);"></div>
@@ -484,14 +484,14 @@
         <div class="text-center mb-14">
           <p data-reveal class="section-eyebrow text-brand-light mb-4">
             <span class="w-4 h-px bg-brand-light inline-block align-middle me-2"></span>
-            The Experience
+            {{ t('home.experienceBadge') }}
             <span class="w-4 h-px bg-brand-light inline-block align-middle ms-2"></span>
           </p>
           <h2 data-reveal class="text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-white leading-tight mb-4">
-            Designed for deep reading.
+            {{ t('home.experienceTitle') }}
           </h2>
           <p data-reveal class="text-white/40 text-lg max-w-xl mx-auto">
-            Every lesson is crafted to help you read slowly, understand deeply, and retain what matters.
+            {{ t('home.experienceSub') }}
           </p>
         </div>
 
@@ -512,15 +512,15 @@
             <!-- Lesson header -->
             <div class="px-6 pt-6 pb-4 border-b" style="border-color:rgba(255,255,255,0.06);">
               <p class="text-xs uppercase tracking-widest font-semibold mb-3" style="color:rgba(255,255,255,0.3);">
-                Quran Sciences · Lesson 3 of 12
+                {{ t('home.readerMeta') }}
               </p>
-              <h3 class="text-white text-lg sm:text-xl font-semibold leading-snug">Sources of Islamic Law</h3>
+              <h3 class="text-white text-lg sm:text-xl font-semibold leading-snug">{{ t('home.lessonTitle') }}</h3>
               <p class="text-xs mt-1.5 flex items-center gap-3" style="color:rgba(255,255,255,0.3);">
-                <span>15 min read</span>
+                <span>{{ t('home.readerReadTime') }}</span>
                 <span>·</span>
                 <span style="color:#10b981;" class="inline-flex items-center gap-1">
                   <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.75l6 6 9-13.5"/></svg>
-                  Verified by scholar
+                  {{ t('home.verifiedByScholar') }}
                 </span>
               </p>
             </div>
@@ -536,11 +536,11 @@
               </div>
 
               <!-- Verse block -->
-              <div data-reader-verse class="rounded-r-2xl ps-5 py-4 pe-4" style="border-left: 4px solid #10b981; background:rgba(5,150,105,0.08);">
+              <div data-reader-verse class="rounded-e-2xl ps-5 py-4 pe-4" style="border-inline-start: 4px solid #10b981; background:rgba(5,150,105,0.08);">
                 <p class="arabic-text text-xl sm:text-2xl leading-loose mb-2" style="color:rgba(255,255,255,0.8);">
                   وَمَا آتَاكُمُ الرَّسُولُ فَخُذُوهُ
                 </p>
-                <p class="text-xs italic" style="color:rgba(16,185,129,0.7);">"Whatever the Messenger gives you, take it." — Al-Hashr 59:7</p>
+                <p class="text-xs italic" style="color:rgba(16,185,129,0.7);">{{ t('home.verseGlossHashr') }} — {{ t('home.verseRefHashr') }}</p>
               </div>
 
               <!-- More text -->
@@ -552,11 +552,11 @@
               <!-- Quiz element -->
               <div data-reader-quiz class="rounded-xl overflow-hidden" style="border:1px solid rgba(255,255,255,0.07);">
                 <div class="px-4 py-3" style="background:rgba(255,255,255,0.03);">
-                  <p class="text-xs uppercase tracking-widest text-white/30 font-semibold mb-1">Quick Check</p>
-                  <p class="text-xs text-white/50">Which is considered the second source of Islamic law?</p>
+                  <p class="text-xs uppercase tracking-widest text-white/30 font-semibold mb-1">{{ t('home.quickCheck') }}</p>
+                  <p class="text-xs text-white/50">{{ t('home.quizQuestion2') }}</p>
                 </div>
                 <div class="grid grid-cols-2 gap-1.5 p-3" style="background:rgba(0,0,0,0.2);">
-                  <div class="text-xs px-2.5 py-2 rounded-lg text-white/25" style="border:1px solid rgba(255,255,255,0.05);">Ijma</div>
+                  <div class="text-xs px-2.5 py-2 rounded-lg text-white/25" style="border:1px solid rgba(255,255,255,0.05);">{{ t('home.optIjma') }}</div>
                   <div
                     class="text-xs px-2.5 py-2 rounded-lg flex items-center justify-center gap-1 transition-all duration-500"
                     :class="quizAnswered ? 'text-emerald-300' : 'text-white/25'"
@@ -564,11 +564,11 @@
                       ? 'border:1px solid rgba(5,150,105,0.3); background:rgba(5,150,105,0.1);'
                       : 'border:1px solid rgba(255,255,255,0.05);'"
                   >
-                    Sunnah
+                    {{ t('home.optSunnah') }}
                     <svg v-if="quizAnswered" class="w-2.5 h-2.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.75l6 6 9-13.5"/></svg>
                   </div>
-                  <div class="text-xs px-2.5 py-2 rounded-lg text-white/25" style="border:1px solid rgba(255,255,255,0.05);">Qiyas</div>
-                  <div class="text-xs px-2.5 py-2 rounded-lg text-white/25" style="border:1px solid rgba(255,255,255,0.05);">Istihsan</div>
+                  <div class="text-xs px-2.5 py-2 rounded-lg text-white/25" style="border:1px solid rgba(255,255,255,0.05);">{{ t('home.optQiyas') }}</div>
+                  <div class="text-xs px-2.5 py-2 rounded-lg text-white/25" style="border:1px solid rgba(255,255,255,0.05);">{{ t('home.optIstihsan') }}</div>
                 </div>
               </div>
 
@@ -577,12 +577,12 @@
             <!-- Bottom nav -->
             <div class="px-6 py-4 border-t grid grid-cols-2 gap-3" style="border-color:rgba(255,255,255,0.06);">
               <div class="rounded-xl p-3 text-center" style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06);">
-                <p class="text-xs text-white/25">← Previous</p>
-                <p class="text-xs text-white/40 mt-0.5 truncate">History of Tafsir</p>
+                <p class="text-xs text-white/25"><span class="inline-block rtl:rotate-180" aria-hidden="true">←</span> {{ t('home.readerPrev') }}</p>
+                <p class="text-xs text-white/40 mt-0.5 truncate">{{ t('home.readerPrevTitle') }}</p>
               </div>
               <div class="rounded-xl p-3 text-center" style="background:rgba(35,78,204,0.15); border:1px solid rgba(35,78,204,0.25);">
-                <p class="text-xs text-brand-light">Next →</p>
-                <p class="text-xs text-white/60 mt-0.5 truncate">Ijma & Qiyas</p>
+                <p class="text-xs text-brand-light">{{ t('home.readerNext') }} <span class="inline-block rtl:rotate-180" aria-hidden="true">→</span></p>
+                <p class="text-xs text-white/60 mt-0.5 truncate">{{ t('home.readerNextTitle') }}</p>
               </div>
             </div>
 
@@ -609,7 +609,7 @@
               1.8<span class="text-brand-light">B</span>
             </p>
             <p class="text-white/35 leading-relaxed max-w-xs" style="font-size:1rem;">
-              Muslims worldwide. Zero platforms actually worth their time.
+              {{ t('home.problemStat') }}
             </p>
             <div class="mt-8 w-12 h-px bg-brand"></div>
           </div>
@@ -729,7 +729,7 @@
             style="background:rgba(255,255,255,0.025); border:1px solid rgba(255,255,255,0.07);"
           >
             <div
-              class="absolute left-0 top-0 bottom-0 w-0.5 rounded-full transition-all duration-300"
+              class="absolute start-0 top-0 bottom-0 w-0.5 rounded-full transition-all duration-300"
               :style="`background:${item.accent};`"
             ></div>
             <div class="icon-circle mb-5 ms-2" :style="`background:${item.bgColor};`">
@@ -815,7 +815,7 @@
 
           <!-- Platform links -->
           <div>
-            <p class="text-xs font-semibold uppercase tracking-widest mb-5" style="color:rgba(255,255,255,0.25);">Platform</p>
+            <p class="text-xs font-semibold uppercase tracking-widest mb-5" style="color:rgba(255,255,255,0.25);">{{ t('home.footerPlatform') }}</p>
             <ul class="space-y-3">
               <li v-for="link in footerPlatform" :key="link.label">
                 <RouterLink :to="link.to" class="text-sm transition-colors duration-200" style="color:rgba(255,255,255,0.4);" @mouseover="$event.target.style.color='rgba(255,255,255,0.8)'" @mouseleave="$event.target.style.color='rgba(255,255,255,0.4)'">
@@ -827,7 +827,7 @@
 
           <!-- Community links -->
           <div>
-            <p class="text-xs font-semibold uppercase tracking-widest mb-5" style="color:rgba(255,255,255,0.25);">Community</p>
+            <p class="text-xs font-semibold uppercase tracking-widest mb-5" style="color:rgba(255,255,255,0.25);">{{ t('home.footerCommunity') }}</p>
             <ul class="space-y-3">
               <li v-for="link in footerCommunity" :key="link.label">
                 <RouterLink
@@ -850,7 +850,7 @@
 
           <!-- Legal links -->
           <div>
-            <p class="text-xs font-semibold uppercase tracking-widest mb-5" style="color:rgba(255,255,255,0.25);">Legal</p>
+            <p class="text-xs font-semibold uppercase tracking-widest mb-5" style="color:rgba(255,255,255,0.25);">{{ t('home.footerLegal') }}</p>
             <ul class="space-y-3">
               <li v-for="link in footerLegal" :key="link.label">
                 <RouterLink
@@ -904,10 +904,10 @@ const quizAnswered = ref(false)
 const { t } = useI18n()
 const auth = useAuthStore()
 
-useSeo({
-  description: 'A rigorous, scholar-verified Islamic curriculum. Structured tracks from beginner to advanced. Free forever. Built for the Ummah.',
+useSeo(() => ({
+  description: t('home.seoDescription'),
   url:         `${SEO_ORIGIN}/`,
-})
+}))
 
 // ── GSAP + Lenis refs ──────────────────────────────────────────────
 let gsapCtx = null
@@ -915,12 +915,12 @@ let lenis   = null
 
 // ── Static data ────────────────────────────────────────────────────
 
-const heroStats = [
-  { value: '1.8B', label: 'Muslims Worldwide' },
-  { value: '6',    label: 'Learning Tracks'   },
-  { value: '100%', label: 'Free Forever'       },
-  { value: '3',    label: 'Languages'          },
-]
+const heroStats = computed(() => [
+  { value: '1.8B', label: t('home.statMuslims') },
+  { value: '6',    label: t('home.statTracks')  },
+  { value: '100%', label: t('home.statFree')    },
+  { value: '3',    label: t('home.statLanguages') },
+])
 
 const painPoints = [
   {
@@ -957,23 +957,23 @@ const audience = [
 // Videos is gated to the 'videos' section (admins/content roles), so it only
 // appears in the footer for those users — not students or the public.
 const footerPlatform = computed(() => [
-  { label: 'Start Learning', to: '/learn' },
-  { label: 'Quran',          to: '/quran' },
-  { label: 'Library',        to: '/library' },
-  ...(auth.can('videos') ? [{ label: 'Videos', to: '/videos' }] : []),
-  { label: 'Dashboard',      to: '/dashboard' },
-  { label: 'Register',       to: '/register' },
-  { label: 'Login',          to: '/login' },
+  { label: t('home.linkStartLearning'), to: '/learn' },
+  { label: t('home.linkQuran'),         to: '/quran' },
+  { label: t('home.linkLibrary'),       to: '/library' },
+  ...(auth.can('videos') ? [{ label: t('home.linkVideos'), to: '/videos' }] : []),
+  { label: t('home.navDashboard'),      to: '/dashboard' },
+  { label: t('home.linkRegister'),      to: '/register' },
+  { label: t('home.linkLogin'),         to: '/login' },
 ])
 
-const footerCommunity = [
-  { label: 'Contributors', to: '/contributors' },
-]
+const footerCommunity = computed(() => [
+  { label: t('home.linkContributors'), to: '/contributors' },
+])
 
-const footerLegal = [
-  { label: 'Privacy Policy',     to: '/privacy' },
-  { label: 'Terms & Conditions', to: '/terms' },
-]
+const footerLegal = computed(() => [
+  { label: t('home.linkPrivacy'), to: '/privacy' },
+  { label: t('home.linkTerms'),   to: '/terms' },
+])
 
 // ── Lifecycle ──────────────────────────────────────────────────────
 onMounted(async () => {
