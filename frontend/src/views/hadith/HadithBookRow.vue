@@ -22,7 +22,7 @@
     />
     <BrandCover v-else variant="thumb" icon="pi-book" :seed="book.key" :step="step" />
     <span class="min-w-0 flex-1">
-      <span class="block leading-snug" dir="auto">{{ book.name }}</span>
+      <span class="block leading-snug"><bdi>{{ book.name }}</bdi></span>
       <span v-if="book.arabic_name" class="block text-xs font-normal leading-relaxed text-gray-500" ><bdi lang="ar">{{ book.arabic_name }}</bdi></span>
       <span v-if="book.total_hadiths" class="block text-xs font-normal tabular-nums text-gray-500">
         {{ book.total_hadiths }} {{ t('hadith.narrations') }}
