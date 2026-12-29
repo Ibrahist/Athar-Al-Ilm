@@ -375,7 +375,15 @@
     "searchLabel": "Search tracks",
     "clearSearch": "Clear search",
     "sortLabel": "Sort tracks",
-    "levelLabel": "Filter by level"
+    "levelLabel": "Filter by level",
+    "actionStart": "Start",
+    "actionContinue": "Continue",
+    "actionReview": "Review",
+    "statusNotStarted": "Not started",
+    "statusInProgress": "In progress",
+    "statusCompleted": "Completed",
+    "lessonsCount": "{n} lessons",
+    "progressLabel": "Progress"
   },
   "track": {
     "availableIn": "Available in:",
@@ -388,9 +396,7 @@
     "viewLessons": "View lessons",
     "notFound": "Track not found.",
     "loadError": "Could not load track.",
-    "lessons": "lessons",
-    "subjectCompleted": "Completed",
-    "subjectInProgress": "In Progress",
+    "backToTracks": "Back to tracks",
     "enrollError": "Could not enroll in this track. Try again.",
     "retry": "Try again"
   },
