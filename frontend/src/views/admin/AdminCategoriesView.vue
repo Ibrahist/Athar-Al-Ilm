@@ -191,7 +191,7 @@
         <div>
           <div class="flex items-center justify-between mb-1.5">
             <label class="block text-sm font-medium text-gray-700">Levels</label>
-            <button type="button" @click="addLevel" class="text-xs font-semibold text-[#0B3D2E] hover:text-[#1a3ba8]">+ Add level</button>
+            <button type="button" @click="addLevel" class="text-xs font-semibold text-[#0B3D2E] hover:text-[#1f6b52]">+ Add level</button>
           </div>
           <p class="text-xs text-gray-400 mb-2">e.g. Beginner, Intermediate, Advanced — assigned to tracks from the track editor.</p>
 

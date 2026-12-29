@@ -107,5 +107,5 @@ useSeo({
 .legal :deep(ul) { list-style: disc; padding-left: 1.5rem; margin-bottom: 1rem; }
 .legal :deep(li) { line-height: 1.7; margin-bottom: 0.5rem; color: #4b5563; }
 .legal :deep(a) { color: #0B3D2E; text-decoration: underline; text-underline-offset: 2px; }
-.legal :deep(a:hover) { color: #1a3ba8; }
+.legal :deep(a:hover) { color: #1f6b52; }
 </style>

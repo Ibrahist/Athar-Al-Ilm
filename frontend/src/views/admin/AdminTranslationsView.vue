@@ -60,7 +60,7 @@
             <p class="text-xs text-gray-400 mt-0.5">The <span class="font-medium">Name</span> is what Gemini translates into (e.g. “Hinglish”, “Urdu”).</p>
           </div>
           <button @click="addLanguage" type="button"
-            class="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0B3D2E] hover:text-[#1a3ba8] transition-colors">
+            class="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0B3D2E] hover:text-[#1f6b52] transition-colors">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
             Add
           </button>

@@ -81,7 +81,7 @@
       <div class="athar-card">
         <div class="flex items-center justify-between mb-4">
           <h2 class="text-sm font-semibold text-gray-900">Top tracks by completions</h2>
-          <RouterLink :to="{ name: 'admin-curriculum' }" class="text-xs font-semibold text-[#0B3D2E] hover:text-[#1a3ba8]">
+          <RouterLink :to="{ name: 'admin-curriculum' }" class="text-xs font-semibold text-[#0B3D2E] hover:text-[#1f6b52]">
             Manage curriculum →
           </RouterLink>
         </div>

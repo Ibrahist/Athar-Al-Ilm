@@ -315,7 +315,7 @@ async function submit() {
   width: 100%; padding: 0.7rem 0.9rem; font-size: 1rem; color: #111827;
   border: 1px solid #e5e7eb; border-radius: 0.7rem; transition: border-color 0.15s, box-shadow 0.15s;
 }
-.launch__fields input:focus { outline: none; border-color: #0B3D2E; box-shadow: 0 0 0 3px rgba(35,78,204,0.15); }
+.launch__fields input:focus { outline: none; border-color: #0B3D2E; box-shadow: 0 0 0 3px rgba(31,107,82,0.15); }
 .launch__fields input.bad { border-color: #f87171; }
 .launch__err { color: #dc2626; font-size: 0.78rem; margin-top: 0.3rem; }
 .launch__error-banner { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-size: 0.85rem; padding: 0.7rem 0.9rem; border-radius: 0.6rem; }
@@ -323,7 +323,7 @@ async function submit() {
   width: 100%; padding: 0.85rem 1rem; font-size: 1rem; font-weight: 600; color: #fff;
   background: #0B3D2E; border: none; border-radius: 0.8rem; cursor: pointer; transition: background 0.2s, transform 0.15s;
 }
-.launch__submit:hover:not(:disabled) { background: #1a3ba8; transform: translateY(-1px); }
+.launch__submit:hover:not(:disabled) { background: #1f6b52; transform: translateY(-1px); }
 .launch__submit:disabled { opacity: 0.6; cursor: default; }
 .launch__fineprint { text-align: center; font-size: 0.75rem; color: #9ca3af; margin-top: 0.25rem; }
 

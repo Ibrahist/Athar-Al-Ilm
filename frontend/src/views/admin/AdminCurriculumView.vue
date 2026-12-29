@@ -167,7 +167,7 @@
             </span>
             <RouterLink
               :to="{ name: 'admin-track-detail', params: { slug: track.slug } }"
-              class="text-xs font-semibold text-[#0B3D2E] hover:text-[#1a3ba8] flex items-center gap-1 transition-colors"
+              class="text-xs font-semibold text-[#0B3D2E] hover:text-[#1f6b52] flex items-center gap-1 transition-colors"
             >
               Manage
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -237,7 +237,7 @@ function clearFilters() {
 }
 
 const GRADIENTS = [
-  'bg-gradient-to-br from-[#0B3D2E] to-[#1a3ba8]',
+  'bg-gradient-to-br from-[#0B3D2E] to-[#1f6b52]',
   'bg-gradient-to-br from-emerald-500 to-emerald-700',
   'bg-gradient-to-br from-purple-500 to-purple-700',
   'bg-gradient-to-br from-amber-500 to-orange-600',

@@ -359,7 +359,7 @@ select:disabled {
 }
 /* Hero gradient headline: dark-navy→blue */
 :root.home-light .home-page [data-hero-section] [style*="-webkit-background-clip: text"] {
-  background-image: linear-gradient(135deg, #1e293b 20%, #3d65e8 100%) !important;
+  background-image: linear-gradient(135deg, #1e293b 20%, #3f9c7a 100%) !important;
 }
 
 /* ─── Section backgrounds — author hex form ──────────────────── */
