@@ -9,7 +9,7 @@ from apps.users.models import User
 from apps.emails.models import EmailTemplate
 
 TRIGGER_EVENTS = ('track_started', 'track_completed', 'lesson_completed')
-SEND_STATUSES = ('scheduled', 'sent', 'skipped', 'failed')
+SEND_STATUSES = ('scheduled', 'sending', 'sent', 'skipped', 'failed')
 
 
 class EmailWorkflow(Document):

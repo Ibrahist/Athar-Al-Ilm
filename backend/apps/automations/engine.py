@@ -6,44 +6,30 @@ import logging
 from datetime import datetime, timezone, timedelta
 
 from apps.features.service import feature_enabled
-from apps.emails.transactional import send_transactional_email
 from .models import EmailWorkflow, WorkflowSend
-from .tasks import send_workflow_reminder
+from .tasks import deliver_workflow_send, send_workflow_reminder
 
 logger = logging.getLogger(__name__)
 
 
-def _resolve_content(rule):
-    subject = rule.subject or (rule.template.subject if rule.template else '')
-    html_body = rule.html_body or (rule.template.html_body if rule.template else '')
-    return subject, html_body
-
-
 def _send_workflow_email(rule, user, track_slug):
+    """Queue an immediate send. The row stays 'scheduled' until the worker delivers it,
+    so it is only recorded as 'sent' once SMTP has accepted the message."""
+    send = WorkflowSend(
+        workflow=rule, user=user, track_slug=track_slug,
+        status='scheduled', scheduled_for=datetime.now(timezone.utc),
+    ).save()
     try:
-        subject, html_body = _resolve_content(rule)
-        send_transactional_email.delay(subject, html_body, user.email)
-        WorkflowSend(
-            workflow=rule, user=user, track_slug=track_slug,
-            status='sent', sent_at=datetime.now(timezone.utc),
-        ).save()
+        deliver_workflow_send.delay(str(send.id))
     except Exception as e:
-        # Never let a notification failure break the caller — but unlike
-        # before, don't let it vanish without a trace either. Separate
-        # try/except for the audit write so a broken DB write here can't
-        # also get swallowed silently.
-        logger.exception('workflow %s send failed for user %s', rule.id, user.id)
-        try:
-            WorkflowSend(
-                workflow=rule, user=user, track_slug=track_slug,
-                status='failed', reason=str(e)[:500],
-            ).save()
-        except Exception:
-            pass
+        logger.exception('workflow %s could not queue send for user %s', rule.id, user.id)
+        WorkflowSend.objects(id=send.id).update_one(set__status='failed', set__reason=str(e)[:500])
 
 
-def _already_sent(rule, user, track_slug):
-    return WorkflowSend.objects(workflow=rule, user=user, track_slug=track_slug, status='sent').first() is not None
+def _already_sent_or_in_flight(rule, user, track_slug):
+    return WorkflowSend.objects(
+        workflow=rule, user=user, track_slug=track_slug, status__in=['sent', 'scheduled', 'sending'],
+    ).first() is not None
 
 
 def _already_scheduled(rule, user, track_slug):
@@ -78,7 +64,7 @@ def handle_trigger(user, trigger_event, track_slug=''):
             if rule.delay_hours <= 0:
                 # One-shot triggers aren't otherwise protected from double-firing
                 # (unlike badges' unique index) — dedupe defensively.
-                if _already_sent(rule, user, track_slug):
+                if _already_sent_or_in_flight(rule, user, track_slug):
                     continue
                 _send_workflow_email(rule, user, track_slug)
             else:
