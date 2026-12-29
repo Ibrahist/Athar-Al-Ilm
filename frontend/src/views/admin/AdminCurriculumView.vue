@@ -1,23 +1,20 @@
 <template>
   <!-- Pattern: List / Index -->
-  <div class="px-6 py-8 max-w-6xl mx-auto">
+  <PageShell class="space-y-8" width="list">
 
-    <!-- Header -->
-    <div class="flex items-center justify-between mb-6">
-      <div>
-        <h1 class="text-2xl font-semibold text-gray-900">Curriculum</h1>
-        <p class="text-gray-400 text-sm mt-0.5">
+    <AdminPageHeader title="Curriculum">
+      <template #meta>
+        <p class="mt-1 text-sm text-gray-600">
           {{ filteredTracks.length }} track{{ filteredTracks.length !== 1 ? 's' : '' }}
           <template v-if="filterStatus !== 'all' || search"> matching filters</template>
         </p>
-      </div>
-      <RouterLink
-        :to="{ name: 'admin-track-new' }"
-        class="bg-[#0B3D2E] hover:bg-brand-dark text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors"
-      >
-        + New Track
-      </RouterLink>
-    </div>
+      </template>
+      <template #actions>
+        <RouterLink :to="{ name: 'admin-track-new' }" class="athar-btn-primary">
+          + New track
+        </RouterLink>
+      </template>
+    </AdminPageHeader>
 
     <!-- Search + Sort + Filter bar -->
     <div class="flex flex-wrap gap-3 mb-6">
@@ -30,14 +27,14 @@
           v-model="search"
           type="text"
           placeholder="Search tracks…"
-          class="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40"
+          class="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11"
         />
       </div>
 
       <!-- Sort -->
       <select
         v-model="sortBy"
-        class="border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40"
+        class="border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11"
       >
         <option value="published_first">Published first (default)</option>
         <option value="order">Manual order</option>
@@ -52,7 +49,7 @@
           v-for="opt in [['all','All'], ['published','Published'], ['draft','Drafts']]"
           :key="opt[0]"
           @click="filterStatus = opt[0]"
-          class="px-3 py-2 transition-colors"
+          class="min-h-11 px-3 py-2 transition-colors"
           :class="filterStatus === opt[0] ? 'bg-[#0B3D2E] text-white font-semibold' : 'text-gray-500 hover:text-gray-700'"
         >
           {{ opt[1] }}
@@ -61,7 +58,7 @@
     </div>
 
     <!-- Skeleton -->
-    <div v-if="loading" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 animate-pulse">
+    <div v-if="loading" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 animate-pulse">
       <div v-for="i in 6" :key="i" class="bg-gray-100 rounded-2xl h-56" />
     </div>
 
@@ -94,7 +91,7 @@
     />
 
     <!-- Track cards grid -->
-    <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+    <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
       <div
         v-for="track in filteredTracks"
         :key="track.slug"
@@ -202,7 +199,7 @@
           <button
             :disabled="deleting"
             @click="doDelete"
-            class="px-4 py-2 bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors"
+            class="px-4 py-2 bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors min-h-11"
           >
             {{ deleting ? 'Deleting…' : 'Delete' }}
           </button>
@@ -210,10 +207,12 @@
       </div>
     </div>
 
-  </div>
+  </PageShell>
 </template>
 
 <script setup>
+import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
+import PageShell from '@/components/common/PageShell.vue'
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { adminApi } from '@/api/admin'
 import EmptyState from '@/components/common/EmptyState.vue'

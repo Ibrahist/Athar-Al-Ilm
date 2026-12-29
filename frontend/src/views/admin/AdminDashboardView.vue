@@ -1,19 +1,16 @@
 <template>
   <!-- Pattern: Dashboard / Overview -->
-  <div class="px-6 py-8 max-w-6xl mx-auto">
-    <div class="mb-8">
-      <h1 class="text-2xl font-semibold text-gray-900">Overview</h1>
-      <p class="text-gray-400 text-sm mt-0.5">Platform activity at a glance.</p>
-    </div>
+  <PageShell class="space-y-8" width="list">
+    <AdminPageHeader title="Overview" description="Platform activity at a glance." />
 
     <div v-if="error" class="bg-red-50 border border-red-200 text-red-700 px-5 py-4 rounded-xl text-sm mb-6">{{ error }}</div>
 
     <!-- Skeleton -->
-    <div v-if="loading" class="space-y-6 animate-pulse">
+    <div v-if="loading" class="space-y-4 animate-pulse">
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div v-for="n in 4" :key="n" class="bg-gray-100 rounded-2xl h-24" />
       </div>
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="bg-gray-100 rounded-2xl h-72" />
         <div class="bg-gray-100 rounded-2xl h-72" />
       </div>
@@ -22,22 +19,22 @@
     <template v-else-if="stats">
       <!-- Stat cards -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
+        <div class="athar-card">
           <p class="text-xs text-gray-400 mb-1">Total users</p>
           <p class="text-2xl font-semibold text-gray-900">{{ stats.total_users.toLocaleString() }}</p>
           <p class="text-xs text-gray-400 mt-1">{{ stats.verified_users.toLocaleString() }} verified</p>
         </div>
-        <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
+        <div class="athar-card">
           <p class="text-xs text-gray-400 mb-1">Active last 7 days</p>
           <p class="text-2xl font-semibold text-gray-900">{{ stats.active_users_7d.toLocaleString() }}</p>
           <p class="text-xs text-gray-400 mt-1">read a lesson</p>
         </div>
-        <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
+        <div class="athar-card">
           <p class="text-xs text-gray-400 mb-1">Lessons completed</p>
           <p class="text-2xl font-semibold text-gray-900">{{ stats.total_lessons_completed.toLocaleString() }}</p>
           <p class="text-xs text-gray-400 mt-1">{{ stats.published_lessons.toLocaleString() }} published lessons</p>
         </div>
-        <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
+        <div class="athar-card">
           <p class="text-xs text-gray-400 mb-1">Feedback average</p>
           <p class="text-2xl font-semibold text-gray-900">{{ stats.feedback_average || '—' }}<span v-if="stats.feedback_average" class="text-sm text-gray-400">/5</span></p>
           <p class="text-xs text-gray-400 mt-1">{{ stats.feedback_count.toLocaleString() }} responses</p>
@@ -45,8 +42,8 @@
       </div>
 
       <!-- Charts -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-6">
-        <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+        <div class="athar-card">
           <div class="flex items-center justify-between mb-4">
             <h2 class="text-sm font-semibold text-gray-900">New signups</h2>
             <div class="flex rounded-lg border border-gray-200 overflow-hidden text-xs">
@@ -69,7 +66,7 @@
           </div>
         </div>
 
-        <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
+        <div class="athar-card">
           <h2 class="text-sm font-semibold text-gray-900 mb-4">Readers, last 7 days</h2>
           <div class="relative h-56">
             <Bar v-if="readersHasData" :data="readersData" :options="barOptions" />
@@ -81,7 +78,7 @@
       </div>
 
       <!-- Top tracks -->
-      <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
+      <div class="athar-card">
         <div class="flex items-center justify-between mb-4">
           <h2 class="text-sm font-semibold text-gray-900">Top tracks by completions</h2>
           <RouterLink :to="{ name: 'admin-curriculum' }" class="text-xs font-semibold text-[#0B3D2E] hover:text-[#1a3ba8]">
@@ -97,10 +94,12 @@
         </div>
       </div>
     </template>
-  </div>
+  </PageShell>
 </template>
 
 <script setup>
+import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
+import PageShell from '@/components/common/PageShell.vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import { Line, Bar } from 'vue-chartjs'
 import {

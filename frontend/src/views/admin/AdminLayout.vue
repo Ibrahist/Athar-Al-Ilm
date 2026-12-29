@@ -40,7 +40,7 @@
           <!-- Overview -->
           <RouterLink
             to="/admin"
-            class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-colors"
+            class="flex items-center gap-2.5 px-3 py-2.5 min-h-11 rounded-lg text-sm transition-colors"
             :class="isActive('overview') ? 'bg-[#0B3D2E] text-white font-medium' : 'text-white/50 hover:text-white hover:bg-white/5'"
             @click="sidebarOpen = false"
           >
@@ -54,7 +54,7 @@
           <RouterLink
             v-if="auth.can('curriculum')"
             :to="{ name: 'admin-curriculum' }"
-            class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-colors"
+            class="flex items-center gap-2.5 px-3 py-2.5 min-h-11 rounded-lg text-sm transition-colors"
             :class="isActive('curriculum') ? 'bg-[#0B3D2E] text-white font-medium' : 'text-white/50 hover:text-white hover:bg-white/5'"
             @click="sidebarOpen = false"
           >
@@ -68,7 +68,7 @@
           <RouterLink
             v-if="auth.can('curriculum')"
             :to="{ name: 'admin-categories' }"
-            class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-colors"
+            class="flex items-center gap-2.5 px-3 py-2.5 min-h-11 rounded-lg text-sm transition-colors"
             :class="isActive('categories') ? 'bg-[#0B3D2E] text-white font-medium' : 'text-white/50 hover:text-white hover:bg-white/5'"
             @click="sidebarOpen = false"
           >
@@ -82,7 +82,7 @@
           <RouterLink
             v-if="auth.can('library')"
             :to="{ name: 'admin-library' }"
-            class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-colors"
+            class="flex items-center gap-2.5 px-3 py-2.5 min-h-11 rounded-lg text-sm transition-colors"
             :class="isActive('library') ? 'bg-[#0B3D2E] text-white font-medium' : 'text-white/50 hover:text-white hover:bg-white/5'"
             @click="sidebarOpen = false"
           >
@@ -96,7 +96,7 @@
           <RouterLink
             v-if="auth.can('users')"
             :to="{ name: 'admin-users' }"
-            class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-colors"
+            class="flex items-center gap-2.5 px-3 py-2.5 min-h-11 rounded-lg text-sm transition-colors"
             :class="isActive('users') ? 'bg-[#0B3D2E] text-white font-medium' : 'text-white/50 hover:text-white hover:bg-white/5'"
             @click="sidebarOpen = false"
           >
@@ -110,7 +110,7 @@
           <RouterLink
             v-if="auth.can('registrations')"
             :to="{ name: 'admin-registrations' }"
-            class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-colors"
+            class="flex items-center gap-2.5 px-3 py-2.5 min-h-11 rounded-lg text-sm transition-colors"
             :class="isActive('registrations') ? 'bg-[#0B3D2E] text-white font-medium' : 'text-white/50 hover:text-white hover:bg-white/5'"
             @click="sidebarOpen = false"
           >
@@ -124,7 +124,7 @@
           <RouterLink
             v-if="auth.can('analytics')"
             :to="{ name: 'admin-analytics' }"
-            class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-colors"
+            class="flex items-center gap-2.5 px-3 py-2.5 min-h-11 rounded-lg text-sm transition-colors"
             :class="isActive('analytics') ? 'bg-[#0B3D2E] text-white font-medium' : 'text-white/50 hover:text-white hover:bg-white/5'"
             @click="sidebarOpen = false"
           >
@@ -138,7 +138,7 @@
           <RouterLink
             v-if="auth.can('translations')"
             :to="{ name: 'admin-translations' }"
-            class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-colors"
+            class="flex items-center gap-2.5 px-3 py-2.5 min-h-11 rounded-lg text-sm transition-colors"
             :class="isActive('translations') ? 'bg-[#0B3D2E] text-white font-medium' : 'text-white/50 hover:text-white hover:bg-white/5'"
             @click="sidebarOpen = false"
           >
@@ -152,7 +152,7 @@
           <RouterLink
             v-if="auth.can('announcements')"
             :to="{ name: 'admin-announcements' }"
-            class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-colors"
+            class="flex items-center gap-2.5 px-3 py-2.5 min-h-11 rounded-lg text-sm transition-colors"
             :class="isActive('announcements') ? 'bg-[#0B3D2E] text-white font-medium' : 'text-white/50 hover:text-white hover:bg-white/5'"
             @click="sidebarOpen = false"
           >
@@ -166,7 +166,7 @@
           <RouterLink
             v-if="auth.can('feedback')"
             :to="{ name: 'admin-feedback' }"
-            class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-colors"
+            class="flex items-center gap-2.5 px-3 py-2.5 min-h-11 rounded-lg text-sm transition-colors"
             :class="isActive('feedback') ? 'bg-[#0B3D2E] text-white font-medium' : 'text-white/50 hover:text-white hover:bg-white/5'"
             @click="sidebarOpen = false"
           >
@@ -180,7 +180,7 @@
           <RouterLink
             v-if="auth.can('badges')"
             :to="{ name: 'admin-badges' }"
-            class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-colors"
+            class="flex items-center gap-2.5 px-3 py-2.5 min-h-11 rounded-lg text-sm transition-colors"
             :class="isActive('badges') ? 'bg-[#0B3D2E] text-white font-medium' : 'text-white/50 hover:text-white hover:bg-white/5'"
             @click="sidebarOpen = false"
           >
@@ -194,7 +194,7 @@
           <RouterLink
             v-if="auth.can('email') && features.isEnabled('email_marketing')"
             :to="{ name: 'admin-email-campaigns' }"
-            class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-colors"
+            class="flex items-center gap-2.5 px-3 py-2.5 min-h-11 rounded-lg text-sm transition-colors"
             :class="isActive('email-campaigns') ? 'bg-[#0B3D2E] text-white font-medium' : 'text-white/50 hover:text-white hover:bg-white/5'"
             @click="sidebarOpen = false"
           >
@@ -206,7 +206,7 @@
           <RouterLink
             v-if="auth.can('email') && features.isEnabled('email_marketing')"
             :to="{ name: 'admin-email-templates' }"
-            class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-colors"
+            class="flex items-center gap-2.5 px-3 py-2.5 min-h-11 rounded-lg text-sm transition-colors"
             :class="isActive('email-templates') ? 'bg-[#0B3D2E] text-white font-medium' : 'text-white/50 hover:text-white hover:bg-white/5'"
             @click="sidebarOpen = false"
           >
@@ -218,7 +218,7 @@
           <RouterLink
             v-if="auth.can('email') && features.isEnabled('email_marketing')"
             :to="{ name: 'admin-email-settings' }"
-            class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-colors"
+            class="flex items-center gap-2.5 px-3 py-2.5 min-h-11 rounded-lg text-sm transition-colors"
             :class="isActive('email-settings') ? 'bg-[#0B3D2E] text-white font-medium' : 'text-white/50 hover:text-white hover:bg-white/5'"
             @click="sidebarOpen = false"
           >
@@ -232,7 +232,7 @@
           <RouterLink
             v-if="auth.can('automations') && features.isEnabled('email_automation')"
             :to="{ name: 'admin-automations' }"
-            class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-colors"
+            class="flex items-center gap-2.5 px-3 py-2.5 min-h-11 rounded-lg text-sm transition-colors"
             :class="isActive('automations') ? 'bg-[#0B3D2E] text-white font-medium' : 'text-white/50 hover:text-white hover:bg-white/5'"
             @click="sidebarOpen = false"
           >
@@ -246,7 +246,7 @@
           <RouterLink
             v-if="auth.can('features')"
             :to="{ name: 'admin-features' }"
-            class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-colors"
+            class="flex items-center gap-2.5 px-3 py-2.5 min-h-11 rounded-lg text-sm transition-colors"
             :class="isActive('features') ? 'bg-[#0B3D2E] text-white font-medium' : 'text-white/50 hover:text-white hover:bg-white/5'"
             @click="sidebarOpen = false"
           >
@@ -260,7 +260,7 @@
           <RouterLink
             v-if="auth.can('roles')"
             :to="{ name: 'admin-roles' }"
-            class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-colors"
+            class="flex items-center gap-2.5 px-3 py-2.5 min-h-11 rounded-lg text-sm transition-colors"
             :class="isActive('roles') ? 'bg-[#0B3D2E] text-white font-medium' : 'text-white/50 hover:text-white hover:bg-white/5'"
             @click="sidebarOpen = false"
           >
@@ -274,7 +274,7 @@
           <RouterLink
             v-if="auth.user?.role === 'admin'"
             :to="{ name: 'admin-integrations' }"
-            class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-colors"
+            class="flex items-center gap-2.5 px-3 py-2.5 min-h-11 rounded-lg text-sm transition-colors"
             :class="isActive('integrations') ? 'bg-[#0B3D2E] text-white font-medium' : 'text-white/50 hover:text-white hover:bg-white/5'"
             @click="sidebarOpen = false"
           >
@@ -290,11 +290,8 @@
 
         <!-- Bottom -->
         <div class="p-4 space-y-3 shrink-0">
-          <RouterLink to="/" class="flex items-center gap-2 text-xs text-white/30 hover:text-white/60 transition-colors">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M19 12H5M12 19l-7-7 7-7"/>
-            </svg>
-            Back to site
+          <RouterLink to="/" class="flex min-h-11 items-center gap-2 text-xs text-white/30 hover:text-white/60 transition-colors">
+            Visit site
           </RouterLink>
           <div v-if="auth.user" class="flex items-center gap-2.5">
             <div class="w-7 h-7 rounded-full bg-[#0B3D2E]/30 flex items-center justify-center text-[#0B3D2E] text-xs font-semibold shrink-0">
@@ -305,7 +302,7 @@
               <p class="text-white/25 text-xs capitalize">{{ auth.user.role }}</p>
             </div>
           </div>
-          <button @click="handleLogout" class="flex items-center gap-2 text-xs text-white/25 hover:text-red-400 transition-colors w-full">
+          <button @click="handleLogout" class="flex min-h-11 items-center gap-2 text-xs text-white/25 hover:text-red-400 transition-colors w-full">
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
             </svg>

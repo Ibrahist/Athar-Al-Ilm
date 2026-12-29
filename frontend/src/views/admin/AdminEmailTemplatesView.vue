@@ -1,20 +1,17 @@
 <template>
   <!-- Pattern: List / Index -->
-  <div class="px-6 py-8 max-w-5xl mx-auto">
+  <PageShell class="space-y-8" width="list">
 
     <!-- ── LIST MODE ─────────────────────────────────────────────── -->
     <template v-if="!editing">
-      <div class="flex items-start justify-between mb-8 gap-4">
-        <div>
-          <h1 class="text-2xl font-semibold text-gray-900">Email Templates</h1>
-          <p class="text-gray-400 text-sm mt-0.5">Reusable subject + layout for your campaigns and system emails.</p>
-        </div>
-        <button @click="startNew"
-          class="inline-flex items-center gap-2 bg-[#0B3D2E] hover:bg-brand-dark text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors shrink-0">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-          New template
-        </button>
-      </div>
+      <AdminPageHeader title="Email Templates" description="Reusable subject + layout for your campaigns and system emails.">
+        <template #actions>
+          <button type="button" class="athar-btn-primary" @click="startNew">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            New template
+          </button>
+        </template>
+      </AdminPageHeader>
 
       <div v-if="error" class="bg-red-50 border border-red-200 text-red-700 px-5 py-4 rounded-xl text-sm mb-6">{{ error }}</div>
 
@@ -52,26 +49,22 @@
 
     <!-- ── EDIT MODE ─────────────────────────────────────────────── -->
     <template v-else>
-      <div class="sticky top-0 z-10 bg-gray-50/95 backdrop-blur -mx-6 px-6 py-3 flex items-center justify-between mb-6 border-b border-gray-200">
-        <button @click="editing = null" class="text-sm text-gray-500 hover:text-gray-800 inline-flex items-center gap-1.5">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-          Back
-        </button>
-        <div class="flex items-center gap-3">
-          <span v-if="saved" class="text-sm text-emerald-600 font-medium">Saved ✓</span>
+      <AdminPageHeader :title="form.id ? 'Edit template' : 'New template'">
+        <template #actions>
+          <span v-if="saved" class="text-sm font-medium text-emerald-600">Saved ✓</span>
           <span v-if="formError" class="text-sm text-red-600">{{ formError }}</span>
-          <button v-if="form.id" @click="deleteTarget = { id: form.id, name: form.name }"
-            class="text-sm text-red-500 hover:text-red-600 px-3 py-2 transition-colors">Delete</button>
-          <button :disabled="saving" @click="save"
-            class="bg-[#0B3D2E] hover:bg-brand-dark disabled:opacity-60 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors">
+          <button v-if="form.id" type="button" @click="deleteTarget = { id: form.id, name: form.name }"
+            class="min-h-11 px-3 text-sm font-semibold text-red-600 hover:text-red-700 transition-colors">Delete</button>
+          <button type="button" class="min-h-11 px-2 text-sm font-semibold text-gray-600 hover:text-gray-900 transition-colors" @click="editing = null">Cancel</button>
+          <button :disabled="saving" @click="save" class="athar-btn-primary">
             {{ saving ? 'Saving…' : (form.id ? 'Save' : 'Create') }}
           </button>
-        </div>
-      </div>
+        </template>
+      </AdminPageHeader>
 
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="space-y-4">
-          <div class="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm space-y-4">
+          <div class="athar-card space-y-3">
             <div v-if="form.slug" class="flex items-center gap-2 bg-blue-50 border border-blue-100 text-blue-700 text-xs px-3 py-2 rounded-xl">
               <span class="font-semibold uppercase tracking-wide">System template</span>
               <code class="font-mono">{{ form.slug }}</code>
@@ -80,12 +73,12 @@
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1.5">Name <span class="text-red-500">*</span></label>
               <input v-model="form.name" type="text" placeholder="e.g. Monthly newsletter"
-                class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40" />
+                class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11" />
             </div>
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1.5">Subject</label>
               <input v-model="form.subject" type="text" placeholder="Email subject line"
-                class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40" />
+                class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11" />
             </div>
             <div v-if="form.slug" class="flex items-center gap-2">
               <input id="is_active" v-model="form.is_active" type="checkbox" class="accent-[#0B3D2E]" />
@@ -122,9 +115,9 @@
             <p class="text-sm font-medium text-gray-700 mb-2">Send a test</p>
             <div class="flex gap-2">
               <input v-model="testEmail" type="email" placeholder="you@example.com"
-                class="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40" />
+                class="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11" />
               <button :disabled="testing || !testEmail" @click="doTest"
-                class="bg-gray-100 hover:bg-gray-200 disabled:opacity-50 text-gray-700 text-sm font-medium px-3 py-2 rounded-xl transition-colors whitespace-nowrap">
+                class="bg-gray-100 hover:bg-gray-200 disabled:opacity-50 text-gray-700 text-sm font-medium px-3 py-2 rounded-xl transition-colors whitespace-nowrap min-h-11">
                 {{ testing ? 'Sending…' : 'Send test' }}
               </button>
             </div>
@@ -151,18 +144,20 @@
         <h3 class="font-semibold text-gray-900 mb-1">Delete template?</h3>
         <p class="text-sm text-gray-500 mb-5"><strong>{{ deleteTarget.name }}</strong> will be removed.</p>
         <div class="flex gap-3">
-          <button @click="deleteTarget = null" class="flex-1 px-4 py-2.5 text-sm text-gray-600 border border-gray-200 rounded-xl hover:text-gray-900 transition-colors">Cancel</button>
-          <button :disabled="deleting" @click="doDelete" class="flex-1 px-4 py-2.5 bg-red-500 hover:bg-red-600 disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors">
+          <button @click="deleteTarget = null" class="flex-1 px-4 py-2.5 text-sm text-gray-600 border border-gray-200 rounded-xl hover:text-gray-900 transition-colors min-h-11">Cancel</button>
+          <button :disabled="deleting" @click="doDelete" class="flex-1 px-4 py-2.5 bg-red-500 hover:bg-red-600 disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors min-h-11">
             {{ deleting ? 'Deleting…' : 'Delete' }}
           </button>
         </div>
       </div>
     </div>
 
-  </div>
+  </PageShell>
 </template>
 
 <script setup>
+import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
+import PageShell from '@/components/common/PageShell.vue'
 import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { adminApi } from '@/api/admin'
 import { useFeaturesStore } from '@/stores/features'

@@ -1,20 +1,20 @@
 <template>
   <!-- Pattern: Form -->
-  <div class="px-6 py-8 max-w-6xl mx-auto">
+  <PageShell class="space-y-8" width="list">
 
-    <!-- Sticky top bar -->
-    <div class="sticky top-0 z-10 bg-white/95 backdrop-blur border-b border-gray-200 -mx-6 px-6 py-3 flex items-center justify-between mb-8">
-      <nav class="text-sm text-gray-400 flex items-center gap-2">
-        <RouterLink to="/admin" class="hover:text-gray-600 transition-colors">Admin</RouterLink>
-        <span>/</span>
-        <span class="text-gray-600">{{ isEdit ? 'Edit Subject' : 'New Subject' }}</span>
-      </nav>
-      <div class="flex items-center gap-3">
-        <div class="flex items-center gap-2">
-          <span class="text-xs text-gray-500">{{ form.is_published ? 'Published' : 'Draft' }}</span>
-          <button
-            type="button"
-            @click="form.is_published = !form.is_published"
+    <AdminPageHeader :title="isEdit ? 'Edit subject' : 'New subject'">
+      <template #meta>
+        <p v-if="saved" class="mt-1 text-sm font-medium text-emerald-600">Saved</p>
+      </template>
+      <template #actions>
+        <button
+          type="button"
+          :aria-pressed="form.is_published"
+          @click="form.is_published = !form.is_published"
+          class="inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-gray-600"
+        >
+          {{ form.is_published ? 'Published' : 'Draft' }}
+          <span
             class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors"
             :class="form.is_published ? 'bg-[#0B3D2E]' : 'bg-gray-300'"
           >
@@ -22,29 +22,23 @@
               class="inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform"
               :class="form.is_published ? 'translate-x-5' : 'translate-x-1.5'"
             />
-          </button>
-        </div>
+          </span>
+        </button>
+        <RouterLink to="/admin" class="min-h-11 inline-flex items-center px-2 text-sm font-semibold text-gray-600 hover:text-gray-900 transition-colors">
+          Cancel
+        </RouterLink>
         <button
           type="button"
           :disabled="saving || !!loadError"
           @click="save"
-          class="bg-[#0B3D2E] hover:bg-brand-dark disabled:opacity-60 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
+          class="athar-btn-primary"
         >
           {{ saving ? 'Saving…' : (isEdit ? 'Save Changes' : 'Create Subject') }}
         </button>
-        <span v-if="saved" class="text-sm text-emerald-600 font-medium flex items-center gap-1.5">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-          </svg>
-          Saved
-        </span>
-        <RouterLink to="/admin" class="text-sm text-gray-500 hover:text-gray-700 transition-colors">
-          Cancel
-        </RouterLink>
-      </div>
-    </div>
+      </template>
+    </AdminPageHeader>
 
-    <div v-if="loadingSubject" class="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-pulse">
+    <div v-if="loadingSubject" class="grid grid-cols-1 lg:grid-cols-3 gap-4 animate-pulse">
       <div class="lg:col-span-2 bg-gray-100 rounded-2xl h-64" />
       <div class="bg-gray-100 rounded-2xl h-48" />
     </div>
@@ -54,14 +48,6 @@
       title="Nothing to edit here"
       :description="loadError"
     >
-      <template #action>
-        <RouterLink
-          to="/admin"
-          class="inline-flex items-center justify-center min-h-11 px-4 rounded-xl bg-[#0B3D2E] text-white text-sm font-semibold"
-        >
-          Back to admin
-        </RouterLink>
-      </template>
     </EmptyState>
 
     <form v-else @submit.prevent="save">
@@ -69,17 +55,17 @@
         {{ apiError }}
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
 
         <!-- Left: main fields -->
-        <div class="lg:col-span-2 bg-white border border-gray-200 rounded-2xl p-6 shadow-sm space-y-5">
+        <div class="lg:col-span-2 athar-card space-y-3">
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1.5">Track <span class="text-red-500">*</span></label>
             <select
               v-model="form.track_slug"
               required
               :disabled="isEdit"
-              class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 bg-white disabled:bg-gray-50 disabled:text-gray-500"
+              class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 bg-white disabled:bg-gray-50 disabled:text-gray-500 min-h-11"
             >
               <option value="" disabled>Select a track…</option>
               <option v-for="t in tracks" :key="t.slug" :value="t.slug">{{ t.title }}</option>
@@ -93,7 +79,7 @@
               type="text"
               required
               placeholder="e.g. Pillars of Islam"
-              class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40"
+              class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11"
               :class="{ 'border-red-400': fieldErrors.title }"
               @input="onTitleInput"
               @blur="validateTitle"
@@ -109,7 +95,7 @@
                 type="text"
                 required
                 placeholder="e.g. pillars-of-islam"
-                class="flex-1 border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40"
+                class="flex-1 border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11"
                 :class="{ 'border-red-400': fieldErrors.slug }"
                 @input="onSlugInput"
                 @blur="validateSlug"
@@ -131,27 +117,27 @@
               v-model="form.description"
               rows="4"
               placeholder="Short description of this subject…"
-              class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 resize-none"
+              class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 resize-none min-h-11"
             />
           </div>
         </div>
 
         <!-- Right: metadata -->
         <div class="lg:col-span-1 lg:sticky lg:top-24 space-y-4">
-          <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-4">
+          <div class="athar-card space-y-3">
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1.5">Display Order</label>
               <input
                 v-model.number="form.order"
                 type="number"
                 min="0"
-                class="w-32 border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40"
+                class="w-32 border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11"
               />
             </div>
           </div>
 
           <!-- SEO -->
-          <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-4">
+          <div class="athar-card space-y-3">
             <h3 class="text-sm font-semibold text-gray-700 flex items-center gap-1.5">
               <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="m21 21-4.35-4.35"/></svg>
               Search & Social (SEO)
@@ -165,7 +151,7 @@
                 type="text"
                 maxlength="70"
                 :placeholder="form.title || 'Defaults to subject title'"
-                class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40"
+                class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11"
               />
               <p class="text-xs mt-1" :class="(form.meta_title?.length || 0) > 60 ? 'text-amber-500' : 'text-gray-400'">
                 {{ form.meta_title?.length || 0 }}/70 — aim for ≤ 60
@@ -179,7 +165,7 @@
                 rows="3"
                 maxlength="200"
                 :placeholder="form.description || 'Defaults to subject description'"
-                class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 resize-none"
+                class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 resize-none min-h-11"
               />
               <p class="text-xs mt-1" :class="(form.meta_description?.length || 0) > 160 ? 'text-amber-500' : 'text-gray-400'">
                 {{ form.meta_description?.length || 0 }}/200 — aim for ≤ 160
@@ -192,7 +178,7 @@
                 v-model="form.og_image"
                 type="url"
                 placeholder="https://… (1200×630 recommended)"
-                class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40"
+                class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11"
               />
             </div>
           </div>
@@ -201,10 +187,12 @@
       </div>
     </form>
 
-  </div>
+  </PageShell>
 </template>
 
 <script setup>
+import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
+import PageShell from '@/components/common/PageShell.vue'
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { adminApi } from '@/api/admin'

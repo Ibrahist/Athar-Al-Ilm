@@ -1,12 +1,7 @@
 <template>
   <!-- Pattern: Settings / Configuration -->
-  <div class="px-6 py-8 max-w-3xl mx-auto">
-    <div class="mb-8">
-      <h1 class="text-2xl font-semibold text-gray-900">Integrations</h1>
-      <p class="text-gray-400 text-sm mt-0.5">
-        Superadmin-only API keys for Salafi sources and outbound mail. Keys are stored server-side and never shown again.
-      </p>
-    </div>
+  <PageShell class="space-y-8" width="reading">
+    <AdminPageHeader title="Integrations" description="Superadmin-only API keys. Stored server-side and never shown again." />
 
     <div v-if="error" class="bg-red-50 border border-red-200 text-red-700 px-5 py-4 rounded-xl text-sm mb-6">{{ error }}</div>
     <div v-if="saved" class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-5 py-4 rounded-xl text-sm mb-6">Saved.</div>
@@ -16,7 +11,7 @@
       <div class="bg-gray-100 rounded-2xl h-40" />
     </div>
 
-    <form v-else class="space-y-6" @submit.prevent="save">
+    <form v-else class="space-y-4" @submit.prevent="save">
       <section
         v-for="field in fields"
         :key="field.key"
@@ -43,7 +38,7 @@
             type="password"
             autocomplete="off"
             :placeholder="status[field.key]?.has_key ? 'Enter a new key to replace it' : field.placeholder"
-            class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40"
+            class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11"
           />
           <button
             v-if="status[field.key]?.has_key && status[field.key]?.key_source === 'admin'"
@@ -71,7 +66,7 @@
             v-model="youtubeChannelId"
             type="text"
             placeholder="UCxxxxxxxxxxxxxxxxxxxxxxxx"
-            class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40"
+            class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11"
           />
         </div>
       </section>
@@ -80,16 +75,18 @@
         <button
           type="submit"
           :disabled="saving"
-          class="inline-flex items-center px-5 py-2.5 rounded-xl bg-[#0B3D2E] text-white text-sm font-semibold hover:bg-[#0a3428] disabled:opacity-60"
+          class="inline-flex items-center px-5 py-2.5 rounded-xl bg-[#0B3D2E] text-white text-sm font-semibold hover:bg-[#0a3428] disabled:opacity-60 min-h-11"
         >
           {{ saving ? 'Saving…' : 'Save keys' }}
         </button>
       </div>
     </form>
-  </div>
+  </PageShell>
 </template>
 
 <script setup>
+import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
+import PageShell from '@/components/common/PageShell.vue'
 import { onMounted, reactive, ref } from 'vue'
 import { adminApi } from '@/api/admin'
 

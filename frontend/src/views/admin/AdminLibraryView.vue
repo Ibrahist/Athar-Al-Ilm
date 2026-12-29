@@ -1,23 +1,17 @@
 <template>
   <!-- Pattern: List / Index -->
-  <div class="px-6 py-8 max-w-6xl mx-auto">
+  <PageShell class="space-y-8" width="list">
 
-    <!-- Header -->
-    <div class="flex items-start justify-between mb-8">
-      <div>
-        <h1 class="text-2xl font-semibold text-gray-900">Library</h1>
-        <p class="text-gray-400 text-sm mt-0.5">Manage books, PDFs and audio files.</p>
-      </div>
-      <RouterLink
-        :to="{ name: 'admin-book-new' }"
-        class="inline-flex items-center gap-2 bg-[#0B3D2E] hover:bg-brand-dark text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors shadow-sm"
-      >
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-        </svg>
-        Add Book
-      </RouterLink>
-    </div>
+    <AdminPageHeader title="Library" description="Manage books, PDFs and audio files.">
+      <template #actions>
+        <RouterLink :to="{ name: 'admin-book-new' }" class="athar-btn-primary">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+          </svg>
+          Add book
+        </RouterLink>
+      </template>
+    </AdminPageHeader>
 
     <!-- Error -->
     <div v-if="error" class="bg-red-50 border border-red-200 text-red-700 px-5 py-4 rounded-xl text-sm mb-6">
@@ -37,13 +31,13 @@
             v-model="searchQuery"
             type="search"
             placeholder="Search by title or author…"
-            class="w-full border border-gray-200 rounded-xl pl-9 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40"
+            class="w-full border border-gray-200 rounded-xl pl-9 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11"
           />
         </div>
         <!-- Sort -->
         <select
           v-model="sortBy"
-          class="border border-gray-200 rounded-xl px-3 py-2.5 text-sm bg-white cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40"
+          class="border border-gray-200 rounded-xl px-3 py-2.5 text-sm bg-white cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11"
         >
           <option value="order">Published first</option>
           <option value="newest">Newest first</option>
@@ -57,7 +51,7 @@
         <!-- Status -->
         <select
           v-model="statusFilter"
-          class="border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40"
+          class="border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11"
         >
           <option value="all">All status</option>
           <option value="published">Published</option>
@@ -66,7 +60,7 @@
         <!-- Category -->
         <select
           v-model="categoryFilter"
-          class="border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40"
+          class="border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11"
         >
           <option value="">All categories</option>
           <option v-for="c in categories" :key="c" :value="c">{{ c }}</option>
@@ -74,7 +68,7 @@
         <!-- Language -->
         <select
           v-model="languageFilter"
-          class="border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40"
+          class="border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0B3D2E]/40 min-h-11"
         >
           <option value="">All languages</option>
           <option v-for="l in LANGUAGES" :key="l.value" :value="l.value">{{ l.label }}</option>
@@ -95,7 +89,7 @@
     </div>
 
     <!-- Loading skeleton -->
-    <div v-if="loading" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
+    <div v-if="loading" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
       <div v-for="i in 10" :key="i" class="animate-pulse">
         <div class="aspect-[2/3] bg-gray-100 rounded-2xl mb-3" />
         <div class="h-4 bg-gray-100 rounded w-3/4 mb-2" />
@@ -127,7 +121,7 @@
     />
 
     <!-- Book grid -->
-    <div v-else class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
+    <div v-else class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
       <div
         v-for="book in paged"
         :key="book.slug"
@@ -232,7 +226,7 @@
       <button
         @click="goToPage(currentPage - 1)"
         :disabled="currentPage === 1"
-        class="px-3 py-2 text-sm rounded-lg border border-gray-200 text-gray-600 hover:border-[#0B3D2E]/40 hover:text-[#0B3D2E] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+        class="px-3 py-2 text-sm rounded-lg border border-gray-200 text-gray-600 hover:border-[#0B3D2E]/40 hover:text-[#0B3D2E] disabled:opacity-40 disabled:cursor-not-allowed transition-colors min-h-11"
       >
         Prev
       </button>
@@ -241,7 +235,7 @@
         <button
           v-else
           @click="goToPage(p)"
-          class="min-w-[2.25rem] px-3 py-2 text-sm rounded-lg border transition-colors"
+          class="min-w-[2.25rem] px-3 py-2 text-sm rounded-lg border transition-colors min-h-11"
           :class="p === currentPage
             ? 'bg-[#0B3D2E] border-[#0B3D2E] text-white font-semibold'
             : 'border-gray-200 text-gray-600 hover:border-[#0B3D2E]/40 hover:text-[#0B3D2E]'"
@@ -252,7 +246,7 @@
       <button
         @click="goToPage(currentPage + 1)"
         :disabled="currentPage === totalPages"
-        class="px-3 py-2 text-sm rounded-lg border border-gray-200 text-gray-600 hover:border-[#0B3D2E]/40 hover:text-[#0B3D2E] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+        class="px-3 py-2 text-sm rounded-lg border border-gray-200 text-gray-600 hover:border-[#0B3D2E]/40 hover:text-[#0B3D2E] disabled:opacity-40 disabled:cursor-not-allowed transition-colors min-h-11"
       >
         Next
       </button>
@@ -278,14 +272,14 @@
         <div class="flex gap-3">
           <button
             @click="deleteTarget = null"
-            class="flex-1 px-4 py-2.5 text-sm text-gray-600 hover:text-gray-900 border border-gray-200 rounded-xl transition-colors"
+            class="flex-1 px-4 py-2.5 text-sm text-gray-600 hover:text-gray-900 border border-gray-200 rounded-xl transition-colors min-h-11"
           >
             Cancel
           </button>
           <button
             :disabled="deleting"
             @click="doDelete"
-            class="flex-1 px-4 py-2.5 bg-red-500 hover:bg-red-600 disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors"
+            class="flex-1 px-4 py-2.5 bg-red-500 hover:bg-red-600 disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors min-h-11"
           >
             {{ deleting ? 'Deleting…' : 'Delete' }}
           </button>
@@ -293,10 +287,12 @@
       </div>
     </div>
 
-  </div>
+  </PageShell>
 </template>
 
 <script setup>
+import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
+import PageShell from '@/components/common/PageShell.vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import { adminApi } from '@/api/admin'
 import EmptyState from '@/components/common/EmptyState.vue'
