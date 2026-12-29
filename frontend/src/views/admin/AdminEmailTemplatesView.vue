@@ -214,7 +214,12 @@ async function copyTag(tag) {
 
 const previewDoc = ref('<p style="color:#bbb;font-family:system-ui">Nothing to preview yet.</p>')
 
+// Only the latest request may write the preview; an older response that
+// arrives late would otherwise show stale content.
+let previewSeq = 0
+
 async function refreshPreview() {
+  const seq = ++previewSeq
   if (features.isEnabled('email_template_editor')) {
     if (!form.content_blocks.length) {
       previewDoc.value = '<p style="color:#bbb;font-family:system-ui">Nothing to preview yet.</p>'
@@ -222,8 +227,10 @@ async function refreshPreview() {
     }
     try {
       const { html } = await adminApi.previewEmailTemplate({ content_blocks: form.content_blocks })
+      if (seq !== previewSeq) return
       previewDoc.value = html || '<p style="color:#bbb;font-family:system-ui">Nothing to preview yet.</p>'
     } catch {
+      if (seq !== previewSeq) return
       previewDoc.value = '<p style="color:#c00;font-family:system-ui">Preview failed.</p>'
     }
   } else {
