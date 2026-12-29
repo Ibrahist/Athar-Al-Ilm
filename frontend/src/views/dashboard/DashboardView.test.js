@@ -1,0 +1,104 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { mount, flushPromises } from '@vue/test-utils'
+import { createI18n } from 'vue-i18n'
+import { createPinia, setActivePinia } from 'pinia'
+import en from '@/i18n/en.json'
+import DashboardView from './DashboardView.vue'
+
+const { mockProgressApi } = vi.hoisted(() => ({ mockProgressApi: {} }))
+
+vi.mock('@/api/progress', () => ({ progressApi: mockProgressApi }))
+vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ user: { full_name: 'Amina' } }) }))
+vi.mock('@/stores/features', () => ({ useFeaturesStore: () => ({ isEnabled: () => false }) }))
+vi.mock('@/stores/badges', () => ({ useBadgesStore: () => ({ earned: [], fetchEarned: () => {} }) }))
+
+const mounted = []
+
+function mountView() {
+  const wrapper = mount(DashboardView, {
+    global: {
+      plugins: [createI18n({ legacy: false, locale: 'en', messages: { en } })],
+      stubs: {
+        RouterLink: { name: 'RouterLinkStub', props: ['to'], template: '<a><slot /></a>' },
+        ResumeCard: true,
+      },
+    },
+  })
+  mounted.push(wrapper)
+  return wrapper
+}
+
+function progressPayload(overrides = {}) {
+  return {
+    completed_lessons: [],
+    total_lessons_completed: 0,
+    enrolled_tracks: [],
+    track_languages: {},
+    current_streak_days: 0,
+    longest_streak_days: 0,
+    last_activity: null,
+    continue_learning: null,
+    ...overrides,
+  }
+}
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+  for (const k of Object.keys(mockProgressApi)) delete mockProgressApi[k]
+})
+
+afterEach(() => {
+  while (mounted.length) mounted.pop().unmount()
+})
+
+describe('DashboardView', () => {
+  it('shows a friendly empty state when the learner has no enrollment', async () => {
+    mockProgressApi.getProgress = vi.fn().mockResolvedValue(progressPayload())
+    mockProgressApi.getTrackProgress = vi.fn()
+    const wrapper = mountView()
+    await flushPromises()
+
+    expect(wrapper.text()).toContain(en.dashboard.emptyTitle)
+    expect(wrapper.find('[role="progressbar"]').exists()).toBe(false)
+    expect(mockProgressApi.getTrackProgress).not.toHaveBeenCalled()
+  })
+
+  it('renders a track with a visible tiny-share progress bar', async () => {
+    mockProgressApi.getProgress = vi.fn().mockResolvedValue(progressPayload({
+      enrolled_tracks: ['fiqh'],
+      total_lessons_completed: 1,
+    }))
+    mockProgressApi.getTrackProgress = vi.fn().mockResolvedValue({
+      track_slug: 'fiqh',
+      track_title: 'Fiqh',
+      total_lessons: 89,
+      completed_lessons: 1,
+      percent: 1,
+      subjects: [{
+        subject_slug: 'taharah', subject_title: 'Taharah',
+        total_lessons: 89, completed_lessons: 1, percent: 1,
+      }],
+    })
+    const wrapper = mountView()
+    await flushPromises()
+
+    const bars = wrapper.findAll('[role="progressbar"]')
+    expect(bars.length).toBeGreaterThanOrEqual(2)
+    expect(bars[0].attributes('aria-valuenow')).toBe('1')
+    expect(wrapper.text()).toContain('Fiqh')
+    expect(wrapper.text()).toContain('1 / 89')
+  })
+
+  it('shows an error instead of an endless skeleton when a track fails to load', async () => {
+    mockProgressApi.getProgress = vi.fn().mockResolvedValue(progressPayload({
+      enrolled_tracks: ['broken'],
+    }))
+    mockProgressApi.getTrackProgress = vi.fn().mockRejectedValue(new Error('boom'))
+    const wrapper = mountView()
+    await flushPromises()
+
+    expect(wrapper.text()).toContain(en.dashboard.trackProgressError)
+    expect(wrapper.find('[aria-busy="true"]').exists()).toBe(false)
+  })
+})

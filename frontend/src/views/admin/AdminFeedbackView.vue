@@ -48,7 +48,7 @@
             <span class="w-3 text-gray-400">{{ n }}</span>
             <svg class="w-3 h-3 text-amber-400" fill="currentColor" viewBox="0 0 24 24"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
             <div class="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
-              <div class="h-full bg-amber-400 rounded-full" :style="{ width: pct(row, n) + '%' }" />
+              <div class="h-full bg-amber-400 rounded-full" :style="{ width: fillWidth(pct(row, n)) }" />
             </div>
             <span class="w-6 text-end text-gray-400">{{ row.distribution[String(n)] || 0 }}</span>
           </div>
@@ -83,6 +83,7 @@
 import { ref, onMounted } from 'vue'
 import { adminApi } from '@/api/admin'
 import { formatDate } from '@/utils/datetime'
+import { percentOf, fillWidth } from '@/utils/chartData'
 import EmptyState from '@/components/common/EmptyState.vue'
 
 const rows = ref([])
@@ -90,8 +91,7 @@ const loading = ref(true)
 const error = ref('')
 
 function pct(row, n) {
-  if (!row.count) return 0
-  return Math.round(((row.distribution[String(n)] || 0) / row.count) * 100)
+  return percentOf(row.distribution[String(n)] || 0, row.count)
 }
 
 function displayName(u) {

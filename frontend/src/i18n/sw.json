@@ -516,7 +516,10 @@
     "lessons": "masomo",
     "exploreLabel": "Gundua",
     "openLibrary": "Fungua maktaba",
-    "watchVideos": "Tazama video"
+    "watchVideos": "Tazama video",
+    "overallProgress": "Maendeleo kwa jumla",
+    "overallDesc": "Masomo {completed} kati ya {total} katika njia zako",
+    "trackProgressError": "Hatukuweza kupakia maendeleo ya njia hii. Onyesha upya ukurasa ujaribu tena."
   },
   "auth": {
     "login": {
