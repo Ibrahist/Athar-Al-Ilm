@@ -8,6 +8,22 @@ from mongoengine.errors import NotUniqueError
 from .models import RevokedToken
 
 
+def parse_strict_bool(value):
+    """Admin PATCH booleans. Accepts JSON true/false, or the exact strings
+    'true'/'false' (any case, surrounding space ignored) for form-encoded
+    clients. Anything else raises ValueError, so "false" or 0 can never be
+    read as truthy."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        lowered = value.strip().lower()
+        if lowered == 'true':
+            return True
+        if lowered == 'false':
+            return False
+    raise ValueError('Must be true or false.')
+
+
 def token_version(user):
     return int(getattr(user, 'token_version', 0) or 0)
 

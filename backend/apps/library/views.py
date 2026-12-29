@@ -10,12 +10,16 @@ from rest_framework.views import APIView
 
 from apps.common.cache import cache_anonymous_get
 from apps.common.permissions import section_required
+from apps.users.utils import parse_strict_bool
 from config.redirects import record_slug_redirect
 
 from .models import Book, Volume
 from .serializers import (
     AdminBookListSerializer, BookDetailSerializer, BookListSerializer,
 )
+from .validation import asset_ref_error
+
+_ASSET_FIELDS = ('cover_key', 'pdf_key', 'audio_key')
 
 
 def _slugify(text):
@@ -97,6 +101,24 @@ class AdminBookListView(APIView):
         if not title:
             return Response({'detail': 'title is required.'}, status=status.HTTP_400_BAD_REQUEST)
 
+        errors = {}
+        for field in _ASSET_FIELDS:
+            err = asset_ref_error(d.get(field) or '')
+            if err:
+                errors[field] = err
+        volumes = _build_volumes(d.get('volumes'))
+        for v in volumes:
+            err = asset_ref_error(v.pdf_key)
+            if err:
+                errors['volumes'] = err
+                break
+        try:
+            is_published = parse_strict_bool(d.get('is_published', False))
+        except ValueError:
+            errors['is_published'] = 'Must be true or false.'
+        if errors:
+            return Response(errors, status=status.HTTP_400_BAD_REQUEST)
+
         slug = _slugify(title)
         base, n = slug, 1
         while Book.objects(slug=slug).count():
@@ -116,9 +138,9 @@ class AdminBookListView(APIView):
             file_size_mb=float(d.get('file_size_mb') or 0),
             page_count=int(d.get('page_count') or 0),
             tags=d.get('tags', []),
-            volumes=_build_volumes(d.get('volumes')),
+            volumes=volumes,
             order=int(d.get('order', 0)),
-            is_published=bool(d.get('is_published', False)),
+            is_published=is_published,
         )
         book.save()
         return Response(BookDetailSerializer(book).data, status=status.HTTP_201_CREATED)
@@ -171,6 +193,31 @@ class AdminBookDetailView(APIView):
         if not book:
             return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
 
+        errors = {}
+        for field in _ASSET_FIELDS:
+            if field in request.data:
+                err = asset_ref_error(request.data[field] or '', previous=getattr(book, field))
+                if err:
+                    errors[field] = err
+        new_volumes = None
+        if 'volumes' in request.data:
+            new_volumes = _build_volumes(request.data['volumes'])
+            known_keys = {v.pdf_key for v in book.volumes}
+            for v in new_volumes:
+                if isinstance(v.pdf_key, str) and v.pdf_key in known_keys:
+                    continue
+                err = asset_ref_error(v.pdf_key)
+                if err:
+                    errors['volumes'] = err
+                    break
+        if 'is_published' in request.data:
+            try:
+                parse_strict_bool(request.data['is_published'])
+            except ValueError:
+                errors['is_published'] = 'Must be true or false.'
+        if errors:
+            return Response(errors, status=status.HTTP_400_BAD_REQUEST)
+
         updatable = (
             'title', 'author', 'description', 'category', 'language',
             'cover_key', 'pdf_key', 'audio_key', 'file_size_mb',
@@ -183,11 +230,13 @@ class AdminBookDetailView(APIView):
                     val = float(val or 0)
                 elif field in ('page_count', 'order'):
                     val = int(val or 0)
+                elif field == 'is_published':
+                    val = parse_strict_bool(val)
                 setattr(book, field, val)
 
         # volumes are embedded docs — rebuild them rather than set raw dicts
-        if 'volumes' in request.data:
-            book.volumes = _build_volumes(request.data['volumes'])
+        if new_volumes is not None:
+            book.volumes = new_volumes
 
         old_slug = book.slug
         if 'slug' in request.data:
