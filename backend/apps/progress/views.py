@@ -8,6 +8,7 @@ from rest_framework.permissions import IsAuthenticated
 from apps.lessons.models import Lesson
 from apps.curriculum.models import Track, Subject
 from apps.common.permissions import section_required
+from apps.curriculum.visibility import lesson_is_visible_to
 from .models import LessonProgress, UserProgress, QuizAttempt
 from .completion import track_is_complete, track_completion
 
@@ -50,6 +51,8 @@ class MarkCompleteView(APIView):
     def post(self, request, slug):
         lesson = Lesson.objects(slug=slug, status='published').first()
         if not lesson:
+            return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
+        if not lesson_is_visible_to(lesson, request.user):
             return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
 
         subject_slug = lesson.subject.slug
@@ -129,6 +132,8 @@ class UserProgressView(APIView):
         if last_lp:
             try:
                 last_lesson = last_lp.lesson
+                if not lesson_is_visible_to(last_lesson, request.user):
+                    raise LookupError('hidden')
                 # Try next lesson in same subject that isn't completed yet
                 nxt = Lesson.objects(
                     subject=last_lesson.subject,
@@ -225,7 +230,7 @@ class TrackProgressView(APIView):
 
     def get(self, request, track_slug):
         track = Track.objects(slug=track_slug, is_published=True).first()
-        if not track:
+        if not track or not track.is_visible_to(request.user):
             return Response({'detail': 'Track not found.'}, status=status.HTTP_404_NOT_FOUND)
 
         subjects = Subject.objects(track=track, is_published=True).order_by('order')
@@ -273,7 +278,11 @@ class TracksProgressView(APIView):
 
     def get(self, request):
         result = {}
-        for track in Track.objects(is_published=True).only('slug'):
+        for track in Track.objects(is_published=True).only(
+            'slug', 'is_published', 'audience', 'allowed_user_ids',
+        ):
+            if not track.is_visible_to(request.user):
+                continue
             done, total = track_completion(request.user, track.slug)
             result[track.slug] = round(done / total * 100) if total else 0
         return Response(result)
@@ -286,6 +295,8 @@ class SaveQuizAnswerView(APIView):
     def post(self, request, slug):
         lesson = Lesson.objects(slug=slug, status='published').first()
         if not lesson:
+            return Response({'detail': 'Lesson not found.'}, status=status.HTTP_404_NOT_FOUND)
+        if not lesson_is_visible_to(lesson, request.user):
             return Response({'detail': 'Lesson not found.'}, status=status.HTTP_404_NOT_FOUND)
 
         block_order = request.data.get('block_order')

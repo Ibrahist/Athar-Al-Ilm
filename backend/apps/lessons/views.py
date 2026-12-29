@@ -8,6 +8,7 @@ from rest_framework.permissions import AllowAny
 from apps.common.cache import cache_anonymous_get
 from apps.common.permissions import section_required
 from apps.curriculum.models import Subject
+from apps.curriculum.visibility import lesson_is_visible_to
 from config.redirects import record_slug_redirect
 from .models import Lesson, ContentBlock, LessonView
 from .serializers import LessonDetailSerializer, LessonListSerializer
@@ -49,18 +50,13 @@ class LessonDetailView(APIView):
 
         is_auth = bool(request.user and request.user.is_authenticated)
 
-        track_slug = ''
-        track_title = ''
-        track_is_beta = False
-        try:
-            track = lesson.subject.track
-            if not track.is_visible_to(request.user):
-                return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
-            track_slug = track.slug
-            track_title = track.title
-            track_is_beta = track.audience == 'selected'
-        except Exception:
-            pass
+        if not lesson_is_visible_to(lesson, request.user):
+            return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        track = lesson.subject.track
+        track_slug = track.slug
+        track_title = track.title
+        track_is_beta = track.audience == 'selected'
 
         up = UserProgress.objects(user=request.user).first() if is_auth else None
         enrolled = bool(up and track_slug and track_slug in (up.enrolled_tracks or []))
