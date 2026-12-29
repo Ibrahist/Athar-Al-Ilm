@@ -1,42 +1,17 @@
 <template>
   <!-- Pattern: List / Index -->
-  <div class="max-w-6xl mx-auto px-4 pt-2 pb-10 sm:pt-4">
-
-    <!-- Page Header -->
-    <div
-      class="mb-6"
-      :class="bannerActive ? 'rounded-2xl overflow-hidden relative px-6 py-12 sm:py-16' : ''"
-      :style="bannerActive ? {
-        backgroundImage: `url(${bannerImage})`,
-        backgroundSize: 'cover', backgroundPosition: 'center'
-      } : {}"
-    >
-      <h1
-        class="text-2xl sm:text-3xl font-semibold mb-1.5"
-        :class="bannerActive ? '' : 'text-gray-900'"
-        :style="bannerActive ? {
-          color: bannerTextColor,
-          fontSize: bannerFontSize + 'px',
-          textShadow: bannerTextShadow ? '0 1px 6px rgba(0,0,0,.55)' : 'none',
-        } : {}"
-      >{{ bannerActive && bannerTitle ? bannerTitle : t('curriculum.title') }}</h1>
-      <p
-        :class="bannerActive ? '' : 'text-gray-500'"
-        :style="bannerActive ? {
-          color: bannerTextColor,
-          opacity: 0.9,
-          fontSize: Math.max(14, Math.round(bannerFontSize * 0.45)) + 'px',
-          textShadow: bannerTextShadow ? '0 1px 6px rgba(0,0,0,.55)' : 'none',
-        } : {}"
-      >{{ bannerActive && bannerSubtitle ? bannerSubtitle : t('curriculum.subtitle') }}</p>
-    </div>
+  <PageShell width="list">
+    <PageHeader :title="headerTitle" :description="headerDescription" />
 
     <div class="mb-6 empty:hidden">
       <ResumeCard />
     </div>
 
-    <!-- Category tabs: one scrollable row, never wrapping -->
-    <div class="mb-4 flex min-w-0 items-center gap-2 overflow-x-auto whitespace-nowrap py-1 -my-1 px-1 -mx-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <!-- Category tabs: only when there is more than one category, one scrolling line -->
+    <div
+      v-if="showCategoryTabs"
+      class="mb-4 flex min-w-0 items-center gap-2 overflow-x-auto whitespace-nowrap py-1 -my-1 px-1 -mx-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+    >
       <button
         v-for="cat in categoryTabs"
         :key="cat.slug"
@@ -59,8 +34,8 @@
       </button>
     </div>
 
-    <!-- Toolbar row: search + sort -->
-    <div class="flex min-w-0 items-center gap-2" :class="hasFilterRow ? 'mb-3' : 'mb-6'">
+    <!-- Toolbar: search + one Filters control -->
+    <div class="mb-4 flex min-w-0 items-center gap-2">
       <div class="relative min-w-0 flex-1">
         <span class="absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none">
           <i class="pi pi-search text-sm text-gray-500" aria-hidden="true" />
@@ -73,7 +48,7 @@
           class="w-full min-h-11 ps-9 text-sm bg-white border border-gray-200 rounded-xl
                  focus:outline-none focus:ring-2 focus:ring-brand/10 focus:border-brand/50
                  placeholder-gray-500 transition-colors"
-          :class="searchQuery ? 'pe-9' : 'pe-3'"
+          :class="searchQuery ? 'pe-11' : 'pe-3'"
         />
         <button
           v-if="searchQuery"
@@ -87,90 +62,74 @@
         </button>
       </div>
 
-      <div class="relative h-11 w-11 shrink-0 sm:w-44">
-        <span class="pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 peer-focus:border-brand/50 sm:hidden" aria-hidden="true">
-          <i class="pi pi-sort-alt text-sm" />
-        </span>
-        <select
-          v-model="sortOrder"
-          :aria-label="t('curriculum.sortLabel')"
-          class="absolute inset-0 h-11 w-full cursor-pointer whitespace-nowrap rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-700 opacity-0 transition-colors focus:border-brand/50 focus-visible:ring-brand/40 focus:outline-none focus:ring-2 focus:ring-brand/10 sm:opacity-100"
+      <div ref="filterRoot" class="relative shrink-0" @keydown.esc="closeFilters(true)" @focusout="onFilterFocusOut">
+        <button
+          ref="filterButton"
+          type="button"
+          aria-controls="learn-filters"
+          :aria-expanded="filterOpen ? 'true' : 'false'"
+          @click="filterOpen = !filterOpen"
+          :class="activeFilterCount ? 'border-brand/40 text-brand' : 'border-gray-200 text-gray-700'"
+          class="inline-flex min-h-11 items-center gap-2 px-3.5 rounded-xl border bg-white text-sm font-semibold hover:border-brand/30 hover:text-brand transition-colors touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
         >
-          <option value="default">{{ t('curriculum.sortDefault') }}</option>
-          <option value="az">{{ t('curriculum.sortAZ') }}</option>
-          <option value="za">{{ t('curriculum.sortZA') }}</option>
-        </select>
-      </div>
-
-      <!-- View mode toggle -->
-      <div class="shrink-0 flex items-center bg-gray-100 rounded-xl p-1 gap-0.5">
-        <button v-tooltip.top="t('curriculum.viewIcon')"
-          @click="viewMode = 'icon'"
-          :aria-label="t('curriculum.viewIcon')"
-          :aria-pressed="viewMode === 'icon' ? 'true' : 'false'"
-          :class="viewMode === 'icon' ? 'bg-white text-gray-800 shadow-sm' : 'text-gray-500 hover:text-gray-700'"
-          class="w-11 h-11 inline-flex items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
-        >
-          <i class="pi pi-th-large text-sm" aria-hidden="true" />
+          <i class="pi pi-filter text-sm" aria-hidden="true" />
+          <span>{{ t('curriculum.filters') }}</span>
+          <span v-if="activeFilterCount" class="tabular-nums">{{ activeFilterCount }}</span>
         </button>
-        <button v-tooltip.top="t('curriculum.viewCard')"
-          @click="viewMode = 'card'"
-          :aria-label="t('curriculum.viewCard')"
-          :aria-pressed="viewMode === 'card' ? 'true' : 'false'"
-          :class="viewMode === 'card' ? 'bg-white text-gray-800 shadow-sm' : 'text-gray-500 hover:text-gray-700'"
-          class="w-11 h-11 inline-flex items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+
+        <div
+          v-if="filterOpen"
+          id="learn-filters"
+          role="dialog"
+          :aria-label="t('curriculum.filters')"
+          class="absolute end-0 top-full z-20 mt-2 w-72 max-w-[calc(100vw-2rem)] space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-lg"
         >
-          <i class="pi pi-id-card text-sm" aria-hidden="true" />
-        </button>
+          <div>
+            <label for="learn-sort" class="mb-1.5 block text-sm font-medium text-gray-700">{{ t('curriculum.sortLabel') }}</label>
+            <select id="learn-sort" v-model="sortOrder" class="athar-control text-sm">
+              <option value="default">{{ t('curriculum.sortDefault') }}</option>
+              <option value="az">{{ t('curriculum.sortAZ') }}</option>
+              <option value="za">{{ t('curriculum.sortZA') }}</option>
+            </select>
+          </div>
+
+          <div v-if="activeCategory !== 'all' && levelOptions.length">
+            <label for="learn-level" class="mb-1.5 block text-sm font-medium text-gray-700">{{ t('curriculum.levelLabel') }}</label>
+            <select id="learn-level" v-model="activeLevel" class="athar-control text-sm">
+              <option value="">{{ t('curriculum.allLevels') }}</option>
+              <option v-for="lvl in levelOptions" :key="lvl.slug" :value="lvl.slug">{{ lvl.name }}</option>
+            </select>
+          </div>
+
+          <div v-if="auth.isLoggedIn">
+            <label for="learn-enrolment" class="mb-1.5 block text-sm font-medium text-gray-700">{{ t('curriculum.enrolmentLabel') }}</label>
+            <select id="learn-enrolment" v-model="filterMode" class="athar-control text-sm">
+              <option v-for="f in filterOptions" :key="f.value" :value="f.value">{{ f.label }}</option>
+            </select>
+          </div>
+
+          <div v-if="activeFilterCount || sortOrder !== 'default'" class="flex justify-end">
+            <button
+              type="button"
+              class="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-brand hover:underline touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 rounded-lg"
+              @click="resetFilters"
+            >
+              {{ t('curriculum.resetFilters') }}
+            </button>
+          </div>
+        </div>
       </div>
-    </div>
-
-    <!-- Filter row: level + enrolment chips scroll on one line -->
-    <div v-if="hasFilterRow" class="mb-6 flex min-w-0 items-center gap-2">
-      <div class="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto whitespace-nowrap py-1 -my-1 px-1 -mx-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <select
-          v-if="activeCategory !== 'all' && levelOptions.length"
-          v-model="activeLevel"
-          :aria-label="t('curriculum.levelLabel')"
-          class="shrink-0 min-h-11 text-sm whitespace-nowrap bg-white border border-gray-200 rounded-xl px-3
-                 focus:outline-none focus:ring-2 focus:ring-brand/10 focus:border-brand/50
-                 text-gray-700 cursor-pointer transition-colors"
-        >
-          <option value="">{{ t('curriculum.allLevels') }}</option>
-          <option v-for="lvl in levelOptions" :key="lvl.slug" :value="lvl.slug">{{ lvl.name }}</option>
-        </select>
-
-        <template v-if="auth.isLoggedIn">
-          <button
-            v-for="f in filterOptions"
-            :key="f.value"
-            type="button"
-            :aria-pressed="filterMode === f.value ? 'true' : 'false'"
-            @click="filterMode = f.value"
-            :class="filterMode === f.value
-              ? 'bg-brand text-white border-brand'
-              : 'bg-white text-gray-600 border-gray-200 hover:border-brand/30 hover:text-brand'"
-            class="shrink-0 inline-flex items-center min-h-11 text-sm font-medium px-3.5 rounded-xl border transition-colors touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
-          >
-            {{ f.label }}
-          </button>
-        </template>
-      </div>
-
     </div>
 
     <!-- Loading skeleton -->
-    <div v-if="loading" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-      <div
-        v-for="n in 3" :key="n"
-        class="bg-gray-100 rounded-2xl animate-pulse"
-        :class="viewMode === 'card' ? 'h-64' : 'h-44'"
-      />
+    <div v-if="loading" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div v-for="n in 3" :key="n" class="h-36 rounded-2xl bg-gray-100 animate-pulse" />
     </div>
 
     <!-- Error -->
     <div
       v-else-if="error"
+      role="alert"
       class="bg-red-50 border border-red-200 text-red-700 px-6 py-4 rounded-xl text-sm"
     >
       {{ error }}
@@ -201,81 +160,52 @@
       @clear="clearFilters"
     />
 
-    <!-- Track grid (icon or card view) -->
-    <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+    <!-- Track cards: the whole card is the link -->
+    <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <RouterLink
         v-for="track in displayedTracks"
         :key="track.id"
         :to="{ name: 'track', params: { trackSlug: track.slug } }"
-        class="group flex h-full flex-col overflow-hidden bg-white rounded-2xl border shadow-sm transition-all hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
-        :class="auth.isLoggedIn && progress.isTrackComplete(track.slug)
-          ? 'border-brand/30 hover:border-brand/50'
-          : 'border-gray-200 hover:border-brand/30'"
+        class="athar-card group flex h-full flex-col overflow-hidden p-0 transition-colors hover:border-brand/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
       >
-        <!-- Card view: thumbnail or brand-tinted icon hero -->
-        <div v-if="viewMode === 'card'" class="relative h-28 overflow-hidden sm:h-32">
-          <img
-            v-if="track.thumbnail_url"
-            :src="track.thumbnail_url"
-            :alt="track.title"
-            class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
-          />
-          <div v-else class="flex h-full w-full items-center justify-center bg-brand/10 text-brand" aria-hidden="true">
-            <i :class="['pi', iconFor(track), 'text-5xl']" />
-          </div>
-        </div>
+        <img
+          v-if="track.thumbnail_url"
+          :src="track.thumbnail_url"
+          alt=""
+          class="h-32 w-full object-cover"
+        />
 
-        <div class="flex flex-1 flex-col p-5">
+        <div class="flex flex-1 flex-col gap-3 p-4 sm:p-5">
           <div class="flex items-start gap-3">
             <span
-              v-if="viewMode === 'icon'"
               class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand"
               aria-hidden="true"
             >
               <i :class="['pi', iconFor(track), 'text-lg']" />
             </span>
             <div class="min-w-0 flex-1">
-              <span
-                v-if="track.is_beta"
-                class="mb-1.5 inline-block text-xs font-semibold text-amber-900 bg-amber-50 border border-amber-300 px-1.5 py-0.5 rounded"
-              >
-                {{ t('curriculum.beta') }}
-              </span>
-              <h2 class="text-base font-semibold text-gray-900 group-hover:text-brand transition-colors line-clamp-2">
+              <p v-if="track.is_beta" class="text-xs font-semibold text-amber-900">{{ t('curriculum.beta') }}</p>
+              <h2 class="text-base font-semibold leading-snug text-gray-900 group-hover:text-brand transition-colors line-clamp-2">
                 {{ track.title }}
               </h2>
-              <p class="mt-1 text-sm text-gray-500 line-clamp-2">{{ stripSiteBrand(track.description) }}</p>
+              <p v-if="stripSiteBrand(track.description)" class="mt-1 text-sm text-gray-500 line-clamp-2">
+                {{ stripSiteBrand(track.description) }}
+              </p>
             </div>
           </div>
 
-          <TrackLanguages :languages="track.languages" :title="t('curriculum.availableIn')" class="mt-3" />
-
-          <div class="mt-auto pt-5">
-            <template v-if="auth.isLoggedIn">
-              <div class="mb-2 flex items-center justify-between gap-3 text-xs">
-                <span class="inline-flex min-w-0 items-center gap-1.5 font-medium text-gray-700">
-                  <i :class="['pi', STATE_META[trackState(track.slug)].icon, 'shrink-0']" aria-hidden="true" />
-                  <span class="truncate">{{ t(STATE_META[trackState(track.slug)].label) }}</span>
-                </span>
-                <span class="shrink-0 tabular-nums font-medium text-gray-600">{{ trackPercent(track.slug) }}%</span>
-              </div>
-              <ProgressBar :value="trackPercent(track.slug)" :label="t('curriculum.progressLabel')" />
-            </template>
-
-            <span class="mt-4 flex items-center justify-between gap-2 text-sm font-semibold text-brand">
-              {{ t(auth.isLoggedIn ? STATE_META[trackState(track.slug)].action : 'curriculum.actionStart') }}
-              <i class="pi pi-arrow-right icon-dir text-xs" aria-hidden="true" />
-            </span>
+          <div v-if="auth.isLoggedIn && trackPercent(track.slug) > 0" class="mt-auto flex items-center gap-3">
+            <ProgressBar class="min-w-0 flex-1" :value="trackPercent(track.slug)" :label="t('curriculum.progressLabel')" />
+            <span class="shrink-0 text-xs tabular-nums font-medium text-gray-600">{{ trackPercent(track.slug) }}%</span>
           </div>
         </div>
       </RouterLink>
     </div>
-
-  </div>
+  </PageShell>
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, onServerPrefetch } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount, onServerPrefetch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { curriculumApi } from '@/api/curriculum'
 import { useAuthStore } from '@/stores/auth'
@@ -283,7 +213,8 @@ import { useProgressStore } from '@/stores/progress'
 import { useSsrDataStore } from '@/stores/ssrData'
 import { useSeo, SEO_ORIGIN } from '@/composables/useSeo'
 import { useFeaturesStore } from '@/stores/features'
-import TrackLanguages from '@/components/TrackLanguages.vue'
+import PageShell from '@/components/common/PageShell.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import ProgressBar from '@/components/common/ProgressBar.vue'
 import ResumeCard from '@/components/audio/ResumeCard.vue'
@@ -301,23 +232,20 @@ const tracks = ref(ssr.get(ssrKey) ?? [])
 const loading = ref(ssr.get(ssrKey) == null)
 const error = ref('')
 
+// Admin-set page copy overrides the default title and subtitle when media is enabled.
 const bannerSsrKey = 'learnBanner'
 const bannerCache = ssr.get(bannerSsrKey) ?? {}
-const bannerImage = ref(bannerCache.banner_image ?? '')
 const bannerTitle = ref(bannerCache.banner_title ?? '')
 const bannerSubtitle = ref(bannerCache.banner_subtitle ?? '')
-const bannerTextColor = ref(bannerCache.banner_text_color ?? '#ffffff')
-const bannerFontSize = ref(bannerCache.banner_font_size ?? 30)
-const bannerTextShadow = ref(bannerCache.banner_text_shadow ?? false)
-const bannerActive = computed(() => !!bannerImage.value && features.isEnabled('learn_page_media'))
+
+const headerTitle = computed(() =>
+  features.isEnabled('learn_page_media') && bannerTitle.value ? bannerTitle.value : t('curriculum.title'))
+const headerDescription = computed(() =>
+  features.isEnabled('learn_page_media') && bannerSubtitle.value ? bannerSubtitle.value : t('curriculum.subtitle'))
 
 function applyBannerSettings(s) {
-  bannerImage.value = s.banner_image || ''
   bannerTitle.value = s.banner_title || ''
   bannerSubtitle.value = s.banner_subtitle || ''
-  bannerTextColor.value = s.banner_text_color || '#ffffff'
-  bannerFontSize.value = s.banner_font_size || 30
-  bannerTextShadow.value = !!s.banner_text_shadow
 }
 
 // Prerender the track list so /learn ships the full grid + ItemList JSON-LD.
@@ -335,7 +263,7 @@ onServerPrefetch(async () => {
     applyBannerSettings(s)
     ssr.set(bannerSsrKey, s)
   } catch {
-    /* banner is optional — never let it affect the tracks grid */
+    /* page copy is optional — never let it affect the tracks grid */
   }
 })
 
@@ -367,12 +295,15 @@ useSeo(() => ({
     : undefined,
 }))
 
-const viewMode = ref('card')      // 'icon' | 'card' — default to card view
 const searchQuery = ref('')
 const sortOrder = ref('default')  // 'default' | 'az' | 'za'
 const filterMode = ref('all')     // 'all' | 'enrolled' | 'not-enrolled'
 const activeCategory = ref('all') // 'all' | category slug
 const activeLevel = ref('')       // '' (any level) | level slug, scoped to activeCategory
+
+const filterOpen = ref(false)
+const filterRoot = ref(null)
+const filterButton = ref(null)
 
 const filterOptions = computed(() => [
   { value: 'all',          label: t('curriculum.filterAll') },
@@ -382,9 +313,6 @@ const filterOptions = computed(() => [
 
 // Tabs are derived from the tracks actually returned — a category with no
 // published tracks never gets a stray tab, and no separate API call is needed.
-const hasFilterRow = computed(() =>
-  auth.isLoggedIn || (activeCategory.value !== 'all' && levelOptions.value.length > 0))
-
 const categoryTabs = computed(() => {
   const seen = new Map()
   for (const track of tracks.value) {
@@ -398,6 +326,8 @@ const categoryTabs = computed(() => {
   ]
 })
 
+const showCategoryTabs = computed(() => categoryTabs.value.length > 2)
+
 const levelOptions = computed(() => {
   if (activeCategory.value === 'all') return []
   const seen = new Map()
@@ -408,6 +338,9 @@ const levelOptions = computed(() => {
   }
   return [...seen.entries()].map(([slug, name]) => ({ slug, name }))
 })
+
+const activeFilterCount = computed(() =>
+  (activeLevel.value ? 1 : 0) + (auth.isLoggedIn && filterMode.value !== 'all' ? 1 : 0))
 
 watch(activeCategory, () => { activeLevel.value = '' })
 
@@ -452,28 +385,34 @@ const displayedTracks = computed(() => {
 
 function clearFilters() {
   searchQuery.value = ''
+  resetFilters()
+  activeCategory.value = 'all'
+}
+
+function resetFilters() {
   sortOrder.value = 'default'
   filterMode.value = 'all'
-  activeCategory.value = 'all'
   activeLevel.value = ''
 }
 
-// --- Progress & status ---
-
-const STATE_META = {
-  completed:      { icon: 'pi-check-circle', label: 'curriculum.statusCompleted',  action: 'curriculum.actionReview' },
-  'in-progress':  { icon: 'pi-play-circle',  label: 'curriculum.statusInProgress', action: 'curriculum.actionContinue' },
-  'not-started':  { icon: 'pi-circle',       label: 'curriculum.statusNotStarted', action: 'curriculum.actionStart' },
+function closeFilters(restoreFocus = false) {
+  filterOpen.value = false
+  if (restoreFocus) filterButton.value?.focus()
 }
+
+function onFilterFocusOut(e) {
+  if (filterOpen.value && e.relatedTarget && !filterRoot.value?.contains(e.relatedTarget)) closeFilters()
+}
+
+function onDocumentPointerDown(e) {
+  if (filterOpen.value && !filterRoot.value?.contains(e.target)) closeFilters()
+}
+
+onMounted(() => document.addEventListener('pointerdown', onDocumentPointerDown))
+onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPointerDown))
 
 function trackPercent(slug) {
   return progress.tracksProgress[slug] ?? 0
-}
-
-function trackState(slug) {
-  if (progress.isTrackComplete(slug)) return 'completed'
-  if (trackPercent(slug) > 0) return 'in-progress'
-  return 'not-started'
 }
 
 function iconFor(track) {
@@ -499,7 +438,7 @@ onMounted(async () => {
     loading.value = false
   }
 
-  // Refresh in case the banner changed since the last static build.
+  // Refresh in case the page copy changed since the last static build.
   curriculumApi.getLearnSettings().then(applyBannerSettings).catch(() => {})
 })
 </script>
