@@ -244,3 +244,37 @@ class TestAdminBlockValidation:
         _create(client, [_block('text', {'text': 'x'})])
         r = client.patch('/api/v1/lessons/admin/ls-new/', {'content_blocks': [_block('text', 'x')]}, format='json')
         assert r.status_code == 400
+
+
+@pytest.mark.django_db
+class TestAdminLessonFieldValidation:
+
+    @pytest.mark.parametrize('payload', [
+        {'title': ''},
+        {'title': ['x']},
+        {'slug': 'Bad Slug'},
+        {'slug': 5},
+        {'order': 'first'},
+        {'estimated_minutes': 'long'},
+        {'estimated_minutes': None},
+    ])
+    def test_create_rejects_invalid_fields(self, client, admin_user, admin_subject, payload):
+        _auth(client, admin_user)
+        data = {'subject_slug': 'ls-subject', 'title': 'LS New', 'slug': 'ls-new', **payload}
+        r = client.post('/api/v1/lessons/admin/', data, format='json')
+        assert r.status_code == 400
+        assert Lesson.objects(slug='ls-new').first() is None
+
+    @pytest.mark.parametrize('payload', [
+        {'title': ''},
+        {'slug': 'Bad Slug'},
+        {'slug': ''},
+        {'order': 'x'},
+        {'estimated_minutes': 'long'},
+    ])
+    def test_patch_rejects_invalid_fields(self, client, admin_user, admin_subject, payload):
+        _lesson(admin_subject, 'ls-lesson')
+        _auth(client, admin_user)
+        r = client.patch('/api/v1/lessons/admin/ls-lesson/', payload, format='json')
+        assert r.status_code == 400
+        assert Lesson.objects(slug='ls-lesson').first() is not None
