@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bookContent, isLong, topicContent } from './hadithContent.js'
+import { bookContent, topicContent } from './hadithContent.js'
 
 const ROW = {
   id: '66535',
@@ -69,12 +69,5 @@ describe('bookContent', () => {
 
   it('keeps a real collection grade', () => {
     expect(bookContent({ arabic: 'x', english: 'y', grade: 'Sahih' }).grade).toBe('Sahih')
-  })
-})
-
-describe('isLong', () => {
-  it('collapses only long text', () => {
-    expect(isLong('a'.repeat(320))).toBe(false)
-    expect(isLong('a'.repeat(321))).toBe(true)
   })
 })

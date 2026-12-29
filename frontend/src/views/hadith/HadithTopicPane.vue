@@ -1,6 +1,6 @@
-<!-- Right panel (own screen on phones) for a topic: filterable narrations, or one narration. -->
+<!-- Right panel (own screen on phones) for a topic: one narration per screen, paged. -->
 <template>
-  <div class="space-y-4">
+  <div ref="root" class="scroll-mt-4 space-y-4">
     <header v-if="categoryId" class="hidden lg:flex items-center gap-3">
       <BrandCover variant="thumb" :seed="String(categoryId)" :step="step" />
       <div class="min-w-0">
@@ -9,78 +9,48 @@
       </div>
     </header>
 
-    <div class="flex justify-end gap-2" :class="narrationId && !only ? 'lg:hidden' : ''">
-      <HadithSearchInput v-if="!narrationId && categoryId" v-model="filter" class="min-w-0 flex-1" :label="t('hadith.filterNarrations')" />
+    <div class="flex justify-end gap-2" :class="!categoryId && !only ? 'lg:hidden' : ''">
+      <HadithSearchInput v-if="categoryId" v-model="filter" class="min-w-0 flex-1" :label="t('hadith.filterNarrations')" />
       <slot name="tools" />
     </div>
 
-    <template v-if="narrationId">
-      <div v-if="inScope.length" class="flex justify-end gap-3">
-        <button type="button" class="athar-btn-secondary" :disabled="!prevId" @click="emit('open', prevId)">
-          {{ t('hadith.prev') }}
-        </button>
-        <button type="button" class="athar-btn-secondary" :disabled="!nextId" @click="emit('open', nextId)">
-          {{ t('hadith.next') }}
-        </button>
-      </div>
+    <div v-if="loading" class="athar-card h-96 animate-pulse bg-gray-50" />
+    <p v-else-if="error" class="text-sm text-red-600">{{ t('hadith.loadError') }}</p>
+    <p v-else-if="!current" class="athar-card border-dashed py-12 text-center text-sm text-gray-500">
+      {{ filter ? t('hadith.noResults') : t('hadith.empty') }}
+    </p>
+    <template v-else>
       <HadithCard
-        :key="`${language}:${narrationId}`"
-        :lang="language"
-        :label="labelFor(narrationId)"
-        :loading="isLoading(narrationId)"
-        :error="errorFor(narrationId)"
-        v-bind="cardProps(narrationId)"
+        :key="`${language}:${current}`"
+        :loading="isLoading(current)"
+        :error="errorFor(current)"
+        v-bind="cardProps(current)"
       />
-    </template>
-
-    <template v-else-if="categoryId">
-      <div v-if="loading" class="flex flex-col gap-4">
-        <div v-for="n in 3" :key="n" class="athar-card h-48 animate-pulse bg-gray-50" />
-      </div>
-      <p v-else-if="error" class="text-sm text-red-600">{{ t('hadith.loadError') }}</p>
-      <p v-else-if="!filtered.length" class="athar-card border-dashed py-12 text-center text-sm text-gray-500">
-        {{ filter ? t('hadith.noResults') : t('hadith.empty') }}
-      </p>
-      <ul v-else class="flex flex-col gap-4" role="list">
-        <li v-for="row in visible" :key="`${language}:${categoryId}:${row.id}`">
-          <HadithCard
-            :lang="language"
-            collapsible
-            :label="labelFor(row.id)"
-            :loading="isLoading(row.id)"
-            :error="errorFor(row.id)"
-            v-bind="cardProps(row.id)"
-            @visible="details.ensure(language, row.id)"
-          >
-            <template #actions>
-              <button type="button" class="athar-btn-secondary" @click="emit('open', row.id)">
-                {{ t('hadith.openNarration') }}
-              </button>
-            </template>
-          </HadithCard>
-        </li>
-      </ul>
-      <div v-if="filtered.length > shown" class="flex justify-center">
-        <button type="button" class="athar-btn-secondary" @click="shown += PAGE">{{ t('hadith.more') }}</button>
-      </div>
+      <HadithPager
+        v-if="position >= 0"
+        :position="t('hadith.position', { n: position + 1, total: filtered.length })"
+        :has-prev="position > 0"
+        :has-next="position < filtered.length - 1"
+        @prev="show(filtered[position - 1].id)"
+        @next="show(filtered[position + 1].id)"
+      />
     </template>
   </div>
 </template>
 
 <script setup>
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { hadeethApi } from '@/api/hadeeth'
 import BrandCover from '@/components/common/BrandCover.vue'
 import HadithCard from './HadithCard.vue'
+import HadithPager from './HadithPager.vue'
 import HadithSearchInput from './HadithSearchInput.vue'
+import { citationParts } from './citations.js'
 import { topicContent } from './hadithContent.js'
 import { createHadithDetails } from './hadithDetails.js'
 import { matches } from './hadithSearch.js'
-import { citationLabel } from './citations.js'
 import { loadBookIndex } from './topicBooks.js'
-
-const PAGE = 20
 
 const props = defineProps({
   language: { type: String, required: true },
@@ -102,11 +72,11 @@ const { t } = useI18n({ useScope: 'global' })
 const store = reactive(new Map())
 const details = createHadithDetails({ fetchOne: (id, lang) => hadeethApi.one(id, lang), store })
 
+const root = ref(null)
 const rows = ref([])
 const loading = ref(false)
 const error = ref(false)
 const filter = ref('')
-const shown = ref(PAGE)
 let seq = 0
 
 const inScope = computed(() =>
@@ -115,20 +85,27 @@ const inScope = computed(() =>
 const filtered = computed(() =>
   filter.value.trim() ? inScope.value.filter(r => matches(r.key, filter.value)) : inScope.value,
 )
-const visible = computed(() => filtered.value.slice(0, shown.value))
 
-const position = computed(() => inScope.value.findIndex(r => String(r.id) === String(props.narrationId)))
-const prevId = computed(() => (position.value > 0 ? inScope.value[position.value - 1].id : null))
-const nextId = computed(() => (position.value >= 0 ? inScope.value[position.value + 1]?.id ?? null : null))
+const indexOf = id => filtered.value.findIndex(r => String(r.id) === String(id))
+
+// The narration in the URL, otherwise the first of what is listed.
+const current = computed(() => {
+  if (props.narrationId && (!filter.value.trim() || indexOf(props.narrationId) >= 0)) return String(props.narrationId)
+  return filtered.value.length ? String(filtered.value[0].id) : null
+})
+const position = computed(() => indexOf(current.value))
+
+function show(id) {
+  emit('open', id)
+  nextTick(() => {
+    if (root.value?.getBoundingClientRect().top < 0) root.value.scrollIntoView?.({ block: 'start' })
+  })
+}
 
 // Book, number, volume and page as the source cites them.
 const bookIndex = ref(null)
 loadBookIndex().then(index => { bookIndex.value = index }).catch(() => {})
-const labelFor = id => citationLabel(id, bookIndex.value, {
-  language: props.language,
-  prefer: props.preferBook,
-  translate: (key, named) => t(key, named, { locale: props.language }),
-})
+
 const entry = id => store.get(`${props.language}:${id}`)
 const isLoading = id => !entry(id) || entry(id).status === 'loading'
 const errorFor = id => (entry(id)?.status === 'error' ? t('hadith.loadError') : '')
@@ -136,14 +113,24 @@ const errorFor = id => (entry(id)?.status === 'error' ? t('hadith.loadError') : 
 function cardProps(id) {
   const c = topicContent(entry(id)?.row || null, props.language)
   const language = props.languageName
+  const cite = citationParts(id, bookIndex.value, {
+    language: props.language,
+    prefer: props.preferBook,
+    translate: (key, named) => t(key, named, { locale: props.language }),
+  })
   return {
+    reference: cite.reference,
+    place: cite.place,
     arabic: c?.arabic || '',
     translation: c?.translation || '',
     translationNote: c?.translationMissing ? t('hadith.noTranslation', { language }) : '',
     explanation: c?.explanation || '',
     explanationNote: c?.explanationMissing ? t('hadith.noExplanation', { language }) : '',
-    gradeText: c?.grade ? `${t('hadith.gradeLabel')}: ${c.grade}` : '',
-    sourceText: c?.source ? `${t('hadith.sourceLabel')}: ${c.source}` : '',
+    facts: [
+      { label: t('hadith.gradeLabel'), value: c?.grade },
+      { label: t('hadith.sourceLabel'), value: c?.source },
+      { label: t('hadith.alsoIn'), value: cite.also },
+    ].filter(fact => fact.value),
   }
 }
 
@@ -168,21 +155,20 @@ watch(
   () => {
     details.cancelPending()
     filter.value = ''
-    shown.value = PAGE
     loadRows()
   },
   { immediate: true },
 )
 
+// Fetch what is on screen, and the next one so paging is instant.
 watch(
-  [() => props.narrationId, () => props.language],
-  ([id, lang]) => {
-    if (id) details.ensure(lang, id)
+  [current, () => props.language],
+  async ([id, lang]) => {
+    if (!id) return
+    await details.ensure(lang, id)
+    const next = filtered.value[position.value + 1]?.id
+    if (next && lang === props.language) details.ensure(lang, String(next))
   },
   { immediate: true },
 )
-
-watch(filter, () => {
-  shown.value = PAGE
-})
 </script>

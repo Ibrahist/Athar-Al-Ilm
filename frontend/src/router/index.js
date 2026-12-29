@@ -188,8 +188,16 @@ export const routes = [
 ]
 
 // Hadith opens screens through the query, so going back restores the list position.
-export const scrollBehavior = (to, from, savedPosition) =>
-  (to.path === '/hadith' && savedPosition) || { top: 0 }
+// Paging between narrations (only `id` or `n` changes) stays where the reader is.
+const paging = (to, from) =>
+  ['mode', 'cat', 'book', 'topic'].every(key => to.query[key] === from.query[key])
+  && Boolean(to.query.id || to.query.n)
+
+export const scrollBehavior = (to, from, savedPosition) => {
+  if (to.path !== '/hadith') return { top: 0 }
+  if (savedPosition) return savedPosition
+  return from.path === '/hadith' && paging(to, from) ? false : { top: 0 }
+}
 
 // Auth guards. Installed by main.js after Pinia is registered. During SSG
 // prerender there is no auth state and we never want build-time redirects, so

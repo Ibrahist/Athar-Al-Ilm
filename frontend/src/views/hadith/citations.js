@@ -13,26 +13,32 @@ export const BOOK_NAMES = {
 export const bookName = (book, language) =>
   (language === 'ar' && book.arabic_name) || book.name
 
-/** "Sahih al-Bukhari, no. 5027 · vol. 6, p. 192", the preferred book first. */
-export function citationLabel(id, index, { language, translate, prefer = '' }) {
-  const cites = index?.cites?.[id] || []
+/**
+ * What a narration card says about where it is found. Opened from a book, that
+ * book leads and the others are listed under "also"; another book is never shown
+ * as this one's reference.
+ * → { reference: "Sahih al-Bukhari, no. 5027", place: "vol. 6, p. 192", also: "Sahih Muslim" }
+ */
+export function citationParts(id, index, { language, translate, prefer = '' }) {
   const lang = language === 'ar' ? 'ar' : 'en'
-  if (!cites.length) {
-    // No place cited: name the books it is reported in, with the encyclopedia's number.
-    const mask = index?.masks?.[id] || 0
-    const books = (index?.books || [])
-      .filter((key, bit) => mask & (1 << bit) && (!prefer || key === prefer))
-      .map(key => BOOK_NAMES[key][lang])
-    return [...books, translate('hadith.encyclopediaNumber', { n: id })].join(' · ')
+  const mask = index?.masks?.[id] || 0
+  const keys = (index?.books || []).filter((key, bit) => mask & (1 << bit))
+  const cites = new Map((index?.cites?.[id] || []).map(cite => [index.books[cite[0]], cite]))
+  const lead = prefer || keys.find(key => cites.has(key)) || ''
+  const encyclopedia = translate('hadith.encyclopediaNumber', { n: id })
+
+  const numbered = key => {
+    const number = cites.get(key)?.[3]
+    const book = BOOK_NAMES[key][lang]
+    return number ? translate('hadith.bookNumber', { book, n: number }) : book
   }
-  const first = cite => (index.books[cite[0]] === prefer ? 0 : 1)
-  return [...cites]
-    .sort((a, b) => first(a) - first(b))
-    .map(([bit, volume, page, number]) => {
-      const book = BOOK_NAMES[index.books[bit]][lang]
-      const where = translate('hadith.volumePage', { v: volume, p: page })
-      const head = number ? translate('hadith.bookNumber', { book, n: number }) : book
-      return `${head} · ${where}`
-    })
-    .join('  |  ')
+  const also = keys.filter(key => key !== lead).map(numbered).join(lang === 'ar' ? '، ' : ', ')
+
+  if (!lead) return { reference: encyclopedia, place: '', also }
+  const cite = cites.get(lead)
+  return {
+    reference: numbered(lead),
+    place: cite ? translate('hadith.volumePage', { v: cite[1], p: cite[2] }) : encyclopedia,
+    also,
+  }
 }

@@ -147,7 +147,7 @@
             :title="activeCategory?.title"
             :step="activeCategory ? topCategories.indexOf(activeCategory) : 0"
             :titles="titles"
-            @open="id => go({ cat: activeCategory && String(activeCategory.id), id: String(id) })"
+            @open="id => go({ cat: activeCategory && String(activeCategory.id), id: String(id) }, { replace: true })"
           >
             <template #tools>
               <HadithPicker class="lg:hidden" :model-value="picked" :topics="topCategories" :other-view="otherView" @pick="pick" />
@@ -166,7 +166,7 @@
             :step="topCategories.indexOf(filterTopic)"
             :titles="titles"
             :only="split[activeBook.key]"
-            @open="id => go({ mode: 'books', book: activeBook.key, topic: query.topic, id: String(id) })"
+            @open="id => go({ mode: 'books', book: activeBook.key, topic: query.topic, id: String(id) }, { replace: true })"
           >
             <template #tools>
               <HadithPicker class="lg:hidden" :model-value="picked" :topics="topCategories" :other-view="otherView" @pick="pick" />
@@ -178,7 +178,7 @@
             :book="activeBook"
             :language="language"
             :number="query.n ? String(query.n) : null"
-            @open="n => go({ mode: 'books', book: activeBook.key, n: String(n) })"
+            @open="n => go({ mode: 'books', book: activeBook.key, n: String(n) }, { replace: true })"
             @jump="jumpTo"
           >
             <template #tools>

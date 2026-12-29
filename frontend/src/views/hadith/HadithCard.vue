@@ -1,144 +1,76 @@
-<!-- One hadith card, used in the list and in the detail. Order: Arabic, translation, explanation, grade and source. -->
+<!-- One narration, full size: reference, Arabic, translation, folded explanation, then the facts. -->
 <template>
-  <article ref="root" class="athar-card space-y-3" :aria-busy="loading ? 'true' : undefined">
-    <p v-if="label" class="text-xs font-semibold tabular-nums text-gray-500">{{ label }}</p>
+  <article class="athar-card flex flex-col !p-0 overflow-hidden" :aria-busy="loading ? 'true' : undefined">
+    <header v-if="reference" class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-gray-100 px-4 py-3 sm:px-6">
+      <h3 class="text-sm font-semibold tabular-nums text-gray-900"><bdi>{{ reference }}</bdi></h3>
+      <p v-if="place" class="text-xs tabular-nums text-gray-500">{{ place }}</p>
+    </header>
 
-    <div v-if="loading" class="space-y-2.5 animate-pulse" aria-hidden="true">
-      <div class="h-5 w-11/12 rounded bg-gray-100" />
+    <div v-if="loading" class="min-h-64 space-y-4 px-4 py-6 animate-pulse sm:px-6" aria-hidden="true">
+      <div class="h-6 w-11/12 rounded bg-gray-100" />
       <div class="h-4 w-full rounded bg-gray-100" />
       <div class="h-4 w-2/3 rounded bg-gray-100" />
     </div>
-    <p v-else-if="error" class="text-sm text-red-600">{{ error }}</p>
+    <p v-else-if="error" class="px-4 py-12 text-center text-sm text-red-600">{{ error }}</p>
 
     <template v-else>
-      <div v-if="arabic">
+      <div class="space-y-6 px-4 py-6 sm:px-6">
         <p
+          v-if="arabic"
           dir="rtl"
           lang="ar"
-          class="font-arabic text-[1.25rem] sm:text-[1.4rem] leading-[2] text-gray-900 whitespace-pre-wrap text-start"
-          :class="collapsedFor('arabic', arabic) ? 'line-clamp-4' : ''"
+          class="font-arabic text-[1.35rem] sm:text-2xl leading-[2.1] text-gray-900 whitespace-pre-wrap text-start"
         >{{ arabic }}</p>
-        <button
-          v-if="toggleFor(arabic)"
-          type="button"
-          class="min-h-11 text-sm font-semibold text-brand touch-manipulation"
-          :aria-expanded="expanded.arabic ? 'true' : 'false'"
-          @click="expanded.arabic = !expanded.arabic"
-        >{{ expanded.arabic ? t('hadith.readLess') : t('hadith.readMore') }}</button>
+
+        <section v-if="translation || translationNote" class="space-y-2 border-t border-gray-100 pt-5">
+          <template v-if="translation">
+            <h4 class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ t('hadith.translationLabel') }}</h4>
+            <p class="max-w-[70ch] text-base leading-relaxed text-gray-800 whitespace-pre-wrap text-pretty">{{ translation }}</p>
+          </template>
+          <p v-else class="text-sm text-gray-500">{{ translationNote }}</p>
+        </section>
       </div>
 
-      <div v-if="translation || translationNote || narrator" class="space-y-1 border-t border-gray-100 pt-3">
-        <p v-if="narrator" class="text-sm font-semibold text-gray-500">
-          {{ t('hadith.narratorLabel') }}: {{ narrator }}
-        </p>
-        <template v-if="translation">
-          <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ t('hadith.translationLabel') }}</p>
-          <p
-            class="text-base leading-relaxed text-gray-800 whitespace-pre-wrap text-pretty"
-            :class="collapsedFor('translation', translation) ? 'line-clamp-3' : ''"
-          >{{ translation }}</p>
-          <button
-            v-if="toggleFor(translation)"
-            type="button"
-            class="min-h-11 text-sm font-semibold text-brand touch-manipulation"
-            :aria-expanded="expanded.translation ? 'true' : 'false'"
-            @click="expanded.translation = !expanded.translation"
-          >{{ expanded.translation ? t('hadith.readLess') : t('hadith.readMore') }}</button>
-        </template>
-        <p v-else-if="translationNote" class="text-sm text-gray-500">{{ translationNote }}</p>
-      </div>
+      <details v-if="showExplanation && explanation" class="group border-t border-gray-100">
+        <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-semibold text-brand hover:bg-gray-50 sm:px-6 [&::-webkit-details-marker]:hidden">
+          {{ t('hadith.explanation') }}
+          <i class="pi pi-chevron-down text-xs transition-transform group-open:rotate-180" aria-hidden="true" />
+        </summary>
+        <p class="max-w-[75ch] px-4 pb-5 pt-1 text-sm sm:text-base leading-relaxed text-gray-700 whitespace-pre-wrap text-pretty sm:px-6">{{ explanation }}</p>
+      </details>
+      <p v-else-if="showExplanation && explanationNote" class="border-t border-gray-100 px-4 py-3 text-sm text-gray-500 sm:px-6">{{ explanationNote }}</p>
 
-      <div v-if="showExplanation && (explanation || explanationNote)" class="space-y-1 border-t border-gray-100 pt-3">
-        <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ t('hadith.explanation') }}</p>
-        <template v-if="explanation">
-          <p
-            class="text-sm sm:text-base leading-relaxed text-gray-700 whitespace-pre-wrap text-pretty"
-            :class="collapsedFor('explanation', explanation) ? 'line-clamp-4' : ''"
-          >{{ explanation }}</p>
-          <button
-            v-if="toggleFor(explanation)"
-            type="button"
-            class="min-h-11 text-sm font-semibold text-brand touch-manipulation"
-            :aria-expanded="expanded.explanation ? 'true' : 'false'"
-            @click="expanded.explanation = !expanded.explanation"
-          >{{ expanded.explanation ? t('hadith.readLess') : t('hadith.readMore') }}</button>
-        </template>
-        <p v-else class="text-sm text-gray-500">{{ explanationNote }}</p>
-      </div>
-
-      <footer class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-gray-100 pt-3">
-        <div class="min-w-0 space-y-1">
-          <p v-if="gradeText" class="text-xs text-gray-600">{{ gradeText }}</p>
-          <p v-if="gradeNote" class="text-xs text-gray-500">{{ gradeNote }}</p>
-          <p v-if="sourceText" class="text-xs text-gray-500">{{ sourceText }}</p>
-        </div>
-        <div v-if="$slots.actions" class="shrink-0">
-          <slot name="actions" />
-        </div>
+      <footer v-if="facts.length || note" class="mt-auto space-y-2 border-t border-gray-100 bg-gray-50 px-4 py-4 sm:px-6">
+        <dl v-if="facts.length" class="grid grid-cols-[minmax(5rem,auto)_1fr] gap-x-4 gap-y-1.5 text-xs leading-5">
+          <template v-for="fact in facts" :key="fact.label">
+            <dt class="text-gray-500">{{ fact.label }}</dt>
+            <dd class="min-w-0 text-gray-800"><bdi>{{ fact.value }}</bdi></dd>
+          </template>
+        </dl>
+        <p v-if="note" class="text-xs text-gray-500">{{ note }}</p>
       </footer>
     </template>
   </article>
 </template>
 
 <script setup>
-import { onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { isLong } from './hadithContent.js'
 
 const { t } = useI18n({ useScope: 'global' })
 
-const props = defineProps({
-  lang: { type: String, default: '' },
-  label: { type: String, default: '' },
+defineProps({
+  reference: { type: String, default: '' },
+  place: { type: String, default: '' },
   loading: { type: Boolean, default: false },
   error: { type: String, default: '' },
   arabic: { type: String, default: '' },
   translation: { type: String, default: '' },
   translationNote: { type: String, default: '' },
-  narrator: { type: String, default: '' },
   explanation: { type: String, default: '' },
   explanationNote: { type: String, default: '' },
   showExplanation: { type: Boolean, default: true },
-  gradeText: { type: String, default: '' },
-  gradeNote: { type: String, default: '' },
-  sourceText: { type: String, default: '' },
-  collapsible: { type: Boolean, default: false },
-})
-
-const emit = defineEmits(['visible'])
-
-const root = ref(null)
-const seen = ref(false)
-const expanded = reactive({ arabic: false, translation: false, explanation: false })
-let observer = null
-
-function toggleFor(text) {
-  return props.collapsible && isLong(text)
-}
-
-function collapsedFor(key, text) {
-  return toggleFor(text) && !expanded[key]
-}
-
-onMounted(() => {
-  if (typeof IntersectionObserver === 'undefined') {
-    seen.value = true
-    return
-  }
-  observer = new IntersectionObserver(
-    (entries) => {
-      if (!entries.some(e => e.isIntersecting)) return
-      seen.value = true
-      observer?.disconnect()
-    },
-    { rootMargin: '200px 0px' },
-  )
-  observer.observe(root.value)
-})
-
-onBeforeUnmount(() => observer?.disconnect())
-
-watch([seen, () => props.lang], ([visible]) => {
-  if (visible) emit('visible')
+  // Footer rows, as { label, value }.
+  facts: { type: Array, default: () => [] },
+  note: { type: String, default: '' },
 })
 </script>
