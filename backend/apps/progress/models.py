@@ -2,9 +2,26 @@ from mongoengine import (
     Document, ReferenceField, StringField, BooleanField,
     DateTimeField, IntField, ListField, DateField, DictField,
 )
-from datetime import datetime, timezone, date
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 from apps.users.models import User
 from apps.lessons.models import Lesson
+
+ACTIVITY_TZ = ZoneInfo('Africa/Dar_es_Salaam')
+
+
+def activity_today(now=None):
+    """Learner-facing calendar day for streaks (Tanzania time)."""
+    return (now or datetime.now(timezone.utc)).astimezone(ACTIVITY_TZ).date()
+
+
+def effective_streak(up):
+    """Current streak as reported to learners: 0 once the last activity is older than yesterday."""
+    if not up or not up.last_activity_date:
+        return 0
+    if (activity_today() - up.last_activity_date).days > 1:
+        return 0
+    return up.current_streak_days or 0
 
 
 class QuizAttempt(Document):
@@ -66,7 +83,7 @@ class UserProgress(Document):
 
     def update_streak(self):
         """Call after any lesson completion to maintain streak counters."""
-        today = date.today()
+        today = activity_today()
         if self.last_activity_date is None:
             self.current_streak_days = 1
         elif self.last_activity_date == today:

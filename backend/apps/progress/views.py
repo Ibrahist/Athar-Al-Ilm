@@ -9,7 +9,7 @@ from apps.lessons.models import Lesson
 from apps.curriculum.models import Track, Subject
 from apps.common.permissions import section_required
 from apps.curriculum.visibility import lesson_is_visible_to
-from .models import LessonProgress, UserProgress, QuizAttempt
+from .models import LessonProgress, UserProgress, QuizAttempt, effective_streak
 from .completion import track_is_complete, track_completion
 
 logger = logging.getLogger(__name__)
@@ -118,7 +118,7 @@ class UserProgressView(APIView):
         if up:
             enrolled_tracks = up.enrolled_tracks or []
             track_languages = up.track_languages or {}
-            current_streak = up.current_streak_days or 0
+            current_streak = effective_streak(up)
             longest_streak = up.longest_streak_days or 0
             last_activity = up.last_activity_date.isoformat() if up.last_activity_date else None
 

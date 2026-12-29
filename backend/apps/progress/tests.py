@@ -258,3 +258,37 @@ class TestContentVisibilityWrites:
         r = client.get('/api/v1/progress/')
         assert r.status_code == 200
         assert r.data['continue_learning'] is None
+
+
+@pytest.mark.django_db
+class TestStreaks:
+
+    def test_activity_day_is_dar_es_salaam(self):
+        from datetime import date
+        from .models import activity_today
+        # 22:30 UTC on the 29th is already the 30th in Dar es Salaam (UTC+3).
+        assert activity_today(datetime(2026, 12, 29, 22, 30, tzinfo=timezone.utc)) == date(2026, 12, 30)
+
+    def test_streak_older_than_yesterday_reports_zero(self, client, learner):
+        from .models import activity_today
+        from datetime import timedelta
+        UserProgress(
+            user=learner, enrolled_tracks=[], current_streak_days=5, longest_streak_days=7,
+            last_activity_date=activity_today() - timedelta(days=2),
+        ).save()
+        _auth(client, learner)
+        r = client.get('/api/v1/progress/')
+        assert r.status_code == 200
+        assert r.data['current_streak_days'] == 0
+        assert r.data['longest_streak_days'] == 7
+
+    def test_streak_from_yesterday_still_reported(self, client, learner):
+        from .models import activity_today
+        from datetime import timedelta
+        UserProgress(
+            user=learner, enrolled_tracks=[], current_streak_days=5, longest_streak_days=5,
+            last_activity_date=activity_today() - timedelta(days=1),
+        ).save()
+        _auth(client, learner)
+        r = client.get('/api/v1/progress/')
+        assert r.data['current_streak_days'] == 5
