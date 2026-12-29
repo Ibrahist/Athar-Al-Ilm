@@ -17,12 +17,19 @@ export const useProgressStore = defineStore('progress', () => {
 
   const loaded = ref(false)
   const marking = ref(false)
+  const unmarking = ref(false)
   const enrolling = ref(false)
+
+  // Bumped on reset() (logout). Responses that started before a reset are
+  // dropped so a slow request can't repopulate the previous learner's state.
+  let generation = 0
 
   async function fetchProgress() {
     if (loaded.value) return
+    const gen = generation
     try {
       const data = await progressApi.getProgress()
+      if (gen !== generation) return
       completedLessons.value = new Set(data.completed_lessons)
       totalCompleted.value = data.total_lessons_completed
       enrolledTracks.value = data.enrolled_tracks || []
@@ -40,8 +47,10 @@ export const useProgressStore = defineStore('progress', () => {
   async function markComplete(slug) {
     if (marking.value) return
     marking.value = true
+    const gen = generation
     try {
       await progressApi.markComplete(slug)
+      if (gen !== generation) return
       completedLessons.value.add(slug)
       totalCompleted.value++
       // Refresh full progress to get updated streak and continue-learning
@@ -52,15 +61,36 @@ export const useProgressStore = defineStore('progress', () => {
     }
   }
 
-  async function enrollTrack(trackSlug, language = '') {
+  async function uncompleteLesson(slug) {
+    if (unmarking.value) return
+    unmarking.value = true
+    const gen = generation
+    try {
+      await progressApi.uncompleteLesson(slug)
+      if (gen !== generation) return
+      completedLessons.value.delete(slug)
+      totalCompleted.value = Math.max(0, totalCompleted.value - 1)
+      loaded.value = false
+      await fetchProgress()
+    } finally {
+      unmarking.value = false
+    }
+  }
+
+  // Enrolling without an explicit language keeps the saved track language;
+  // sending '' here would erase the learner's choice on the server.
+  async function enrollTrack(trackSlug, language) {
     if (enrolling.value) return
+    const lang = language ?? getTrackLanguage(trackSlug)
+    const gen = generation
     enrolling.value = true
     try {
-      const res = await progressApi.enrollTrack(trackSlug, language)
+      const res = await progressApi.enrollTrack(trackSlug, lang)
+      if (gen !== generation) return
       if (!enrolledTracks.value.includes(trackSlug)) {
         enrolledTracks.value.push(trackSlug)
       }
-      trackLanguages.value = { ...trackLanguages.value, [trackSlug]: res?.language || '' }
+      trackLanguages.value = { ...trackLanguages.value, [trackSlug]: res?.language ?? lang }
     } finally {
       enrolling.value = false
     }
@@ -84,8 +114,10 @@ export const useProgressStore = defineStore('progress', () => {
 
   async function fetchTrackProgress(trackSlug) {
     if (trackProgressCache.value[trackSlug]) return trackProgressCache.value[trackSlug]
+    const gen = generation
     try {
       const data = await progressApi.getTrackProgress(trackSlug)
+      if (gen !== generation) return null
       trackProgressCache.value[trackSlug] = data
       return data
     } catch {
@@ -94,8 +126,11 @@ export const useProgressStore = defineStore('progress', () => {
   }
 
   async function fetchTracksProgress() {
+    const gen = generation
     try {
-      tracksProgress.value = await progressApi.getTracksProgress()
+      const data = await progressApi.getTracksProgress()
+      if (gen !== generation) return
+      tracksProgress.value = data
     } catch {
       // unauthenticated or network error — stay empty
     }
@@ -114,6 +149,7 @@ export const useProgressStore = defineStore('progress', () => {
   }
 
   function reset() {
+    generation++
     completedLessons.value = new Set()
     enrolledTracks.value = []
     trackLanguages.value = {}
@@ -140,9 +176,11 @@ export const useProgressStore = defineStore('progress', () => {
     tracksProgress,
     loaded,
     marking,
+    unmarking,
     enrolling,
     fetchProgress,
     markComplete,
+    uncompleteLesson,
     enrollTrack,
     setTrackLanguage,
     getTrackLanguage,
