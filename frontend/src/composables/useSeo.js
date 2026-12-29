@@ -14,6 +14,11 @@ const DEFAULTS = {
   image: `${ORIGIN}/logo-rounded.png?v=quiet-mihrab`,
 }
 
+// A '<' inside a JSON string (e.g. "</script>") would end the script tag early.
+export function serializeJsonLd(data) {
+  return JSON.stringify(data).replace(/</g, '\\u003c')
+}
+
 // Skip the suffix when the caller already branded the string, otherwise
 // Google sees "… — Athar Al 'Ilm — Athar Al 'Ilm | أثر العلم".
 function documentTitle(raw) {
@@ -68,7 +73,7 @@ export function useSeo(source = {}) {
       meta,
       link: [{ rel: 'canonical', href: canonical }],
       script: jsonLd
-        ? [{ type: 'application/ld+json', innerHTML: JSON.stringify(jsonLd) }]
+        ? [{ type: 'application/ld+json', innerHTML: serializeJsonLd(jsonLd) }]
         : [],
     }
   })

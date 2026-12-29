@@ -191,7 +191,11 @@
       <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6">
         <h3 class="font-semibold text-gray-900 mb-2">Delete Track?</h3>
         <p class="text-sm text-gray-500 mb-5">
-          "<strong>{{ deleteTarget.title }}</strong>" and all its content will be permanently deleted. This cannot be undone.
+          "<strong>{{ deleteTarget.title }}</strong>" will be permanently deleted. This cannot be undone.
+          Subjects in this track must be removed first.
+        </p>
+        <p v-if="deleteError" class="text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2 mb-4">
+          {{ deleteError }}
         </p>
         <div class="flex gap-3 justify-end">
           <button @click="deleteTarget = null" class="px-4 py-2 text-sm text-gray-600 hover:text-gray-900">Cancel</button>
@@ -210,7 +214,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { adminApi } from '@/api/admin'
 import EmptyState from '@/components/common/EmptyState.vue'
 
@@ -223,6 +227,9 @@ const sortBy = ref('published_first')
 const filterStatus = ref('all')
 const deleteTarget = ref(null)
 const deleting = ref(false)
+const deleteError = ref('')
+
+watch(deleteTarget, () => { deleteError.value = '' })
 
 function clearFilters() {
   search.value = ''
@@ -283,6 +290,8 @@ async function doDelete() {
     await adminApi.deleteTrack(deleteTarget.value.slug)
     tracks.value = tracks.value.filter(t => t.slug !== deleteTarget.value.slug)
     deleteTarget.value = null
+  } catch (e) {
+    deleteError.value = e.response?.data?.detail || 'Could not delete this track. Try again.'
   } finally {
     deleting.value = false
   }

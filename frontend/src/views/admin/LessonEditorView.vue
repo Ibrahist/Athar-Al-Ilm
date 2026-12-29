@@ -330,6 +330,7 @@ import { curriculumApi } from '@/api/curriculum'
 import BlockEditor from '@/components/blocks/BlockEditor.vue'
 import { BLOCK_DEFAULTS } from '@/components/blocks/blockKit'
 import { useFieldErrors } from '@/composables/useFieldErrors'
+import { useUnsavedChanges, numberOrUndefined } from '@/composables/useUnsavedChanges'
 import EmptyState from '@/components/common/EmptyState.vue'
 
 const route = useRoute()
@@ -370,6 +371,13 @@ const genLang = ref('')               // selected language in the "Add language"
 const generating = ref(false)
 const deleteLangTarget = ref(null)
 const deletingLang = ref(false)
+
+// Dirty keys: 'form' is the original lesson, 'tr:<code>' each translation.
+const { isDirty, markClean } = useUnsavedChanges(() => {
+  const sources = { form: form.value }
+  for (const [code, tr] of Object.entries(translations)) sources[`tr:${code}`] = tr
+  return sources
+})
 
 // The document currently being edited: the original form, or a translation.
 const doc = computed(() =>
@@ -427,14 +435,19 @@ async function generateTranslation() {
 
 async function generateTranslationFor(code) {
   if (!isEdit.value) { apiError.value = 'Create the lesson first, then translate it.'; return }
+  // Gemini translates the saved lesson, so unsaved edits (including publish
+  // status) must be saved explicitly first.
+  if (isDirty('form')) { apiError.value = 'Save the lesson before translating.'; return }
+  const existing = translations[code]
+  if ((existing?.edited || isDirty(`tr:${code}`)) && !window.confirm(
+    `The ${langName(code)} translation has manual edits. Re-translating replaces them. Continue?`
+  )) return
   apiError.value = ''
   generating.value = true
   try {
-    // Persist the latest original so Gemini translates the current content.
-    await adminApi.updateLesson(storedSlug.value, buildOriginalPayload())
-    adoptSlug(form.value.slug)
     const res = await adminApi.generateTranslation(storedSlug.value, code)
     translations[code] = normalizeTranslation(res.translation)
+    markClean(`tr:${code}`)
     activeLang.value = code
     genLang.value = ''
   } catch (e) {
@@ -462,6 +475,7 @@ async function saveTranslation() {
       edited: true,
     })
     translations[code] = normalizeTranslation(res.translation)
+    markClean(`tr:${code}`)
     saved.value = true
     setTimeout(() => { saved.value = false }, 2500)
   } catch {
@@ -525,8 +539,8 @@ function buildOriginalPayload() {
     title: form.value.title,
     slug: form.value.slug,
     summary: form.value.summary,
-    estimated_minutes: form.value.estimated_minutes,
-    order: form.value.order,
+    estimated_minutes: numberOrUndefined(form.value.estimated_minutes),
+    order: numberOrUndefined(form.value.order),
     status: form.value.status,
     meta_title: form.value.meta_title,
     meta_description: form.value.meta_description,
@@ -552,12 +566,14 @@ async function save() {
     const payload = buildOriginalPayload()
     if (isEdit.value) {
       await adminApi.updateLesson(storedSlug.value, payload)
+      markClean('form')
       adoptSlug(form.value.slug)
       saved.value = true
       setTimeout(() => { saved.value = false }, 2500)
     } else {
       const created = await adminApi.createLesson(payload)
       slugWasEdited = true
+      markClean('form')
       saved.value = true
       setTimeout(() => { saved.value = false }, 2500)
       // Go to the edit page so the user stays on the editor (now editable)
@@ -610,6 +626,7 @@ onMounted(async () => {
     Object.entries(data.translations || {}).forEach(([code, tr]) => {
       translations[code] = normalizeTranslation(tr)
     })
+    markClean()
   } catch (e) {
     loadError.value = e.response?.status === 404
       ? 'Lesson not found.'

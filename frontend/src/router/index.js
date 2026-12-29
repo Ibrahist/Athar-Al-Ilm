@@ -200,9 +200,23 @@ export function setupRouterGuards(router) {
     // On a hard load/refresh the token exists but the profile (and its sections)
     // isn't fetched yet — load it before deciding, so admin refreshes and
     // guestOnly → role home resolve correctly.
-    if (auth.isLoggedIn && !auth.user &&
-        (to.meta.requiresAdminAccess || to.meta.requiresAuth || to.meta.requiresSection || to.meta.guestOnly)) {
-      try { await auth.fetchUser() } catch { /* invalid token falls through to checks */ }
+    const needsProfile = to.meta.requiresAdminAccess || to.meta.requiresAuth || to.meta.requiresSection || to.meta.guestOnly
+    let profileFailed = false
+    if (auth.isLoggedIn && !auth.user && needsProfile) {
+      try {
+        await auth.fetchUser()
+      } catch (err) {
+        if (err?.response?.status === 401) {
+          await auth.logout()
+          return next({ name: 'login', query: { redirect: to.fullPath } })
+        }
+        // Network/5xx: keep the session, but don't render a protected page without a profile.
+        profileFailed = true
+      }
+    }
+
+    if (profileFailed && (to.meta.requiresAdminAccess || to.meta.requiresAuth || to.meta.requiresSection)) {
+      return next({ name: 'home' })
     }
 
     // Section-gated public routes (e.g. Videos is admin/content-roles only).

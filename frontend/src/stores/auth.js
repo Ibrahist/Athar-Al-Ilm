@@ -62,7 +62,15 @@ export const useAuthStore = defineStore('auth', () => {
     return authApi.resendVerification(email || user.value?.email)
   }
 
-  function logout() {
+  async function logout() {
+    const refresh = refreshToken.value
+    if (refresh) {
+      try { await authApi.logout(refresh) } catch { /* session is dropped locally either way */ }
+    }
+    clearSession()
+  }
+
+  function clearSession() {
     user.value = null
     token.value = null
     refreshToken.value = null

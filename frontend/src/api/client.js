@@ -23,31 +23,54 @@ client.interceptors.request.use((config) => {
   return config
 })
 
+// One refresh in flight at a time: parallel 401s all wait on the same request
+// instead of each rotating the refresh token and invalidating the others.
+let refreshInFlight = null
+
+function refreshAccessToken() {
+  if (!refreshInFlight) {
+    const refresh = localStorage.getItem('refresh_token')
+    refreshInFlight = axios
+      .post(`${import.meta.env.VITE_API_BASE_URL || '/api/v1'}/auth/token/refresh/`, { refresh })
+      .then(({ data }) => {
+        localStorage.setItem('access_token', data.access)
+        return data.access
+      })
+      .finally(() => { refreshInFlight = null })
+  }
+  return refreshInFlight
+}
+
+// Only a refresh the server rejects ends the session. Network errors and 5xx
+// leave the tokens alone so a flaky connection doesn't log the user out.
+function isRejectedRefresh(err) {
+  const status = err?.response?.status
+  return status === 400 || status === 401
+}
+
 // Auto-refresh on 401
 client.interceptors.response.use(
   (response) => response,
   async (error) => {
     const original = error.config
-    if (isClient && error.response?.status === 401 && !original._retry) {
-      original._retry = true
-      const refresh = localStorage.getItem('refresh_token')
-      if (refresh) {
-        try {
-          const { data } = await axios.post(
-            `${import.meta.env.VITE_API_BASE_URL || '/api/v1'}/auth/token/refresh/`,
-            { refresh }
-          )
-          localStorage.setItem('access_token', data.access)
-          original.headers.Authorization = `Bearer ${data.access}`
-          return client.request(original)
-        } catch {
-          localStorage.removeItem('access_token')
-          localStorage.removeItem('refresh_token')
-          window.location.href = '/login'
-        }
-      }
+    if (!isClient || error.response?.status !== 401 || original._retry || original.skipAuthRefresh) {
+      return Promise.reject(error)
     }
-    return Promise.reject(error)
+    original._retry = true
+    if (!localStorage.getItem('refresh_token')) return Promise.reject(error)
+
+    try {
+      const access = await refreshAccessToken()
+      original.headers.Authorization = `Bearer ${access}`
+      return client.request(original)
+    } catch (refreshError) {
+      if (isRejectedRefresh(refreshError)) {
+        localStorage.removeItem('access_token')
+        localStorage.removeItem('refresh_token')
+        window.location.href = '/login'
+      }
+      return Promise.reject(error)
+    }
   }
 )
 

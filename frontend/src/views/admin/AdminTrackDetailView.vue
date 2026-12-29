@@ -19,6 +19,8 @@
       <div class="bg-gray-100 rounded-2xl h-72" />
     </div>
 
+    <div v-else-if="loadError" class="text-center py-16 text-gray-400">{{ loadError }}</div>
+
     <div v-else-if="!track" class="text-center py-16 text-gray-400">Track not found.</div>
 
     <div v-else class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -33,7 +35,7 @@
             <span class="ml-1.5 text-xs font-normal text-gray-400">({{ subjects.length }})</span>
           </h2>
           <RouterLink
-            :to="{ name: 'admin-subject-new', query: { track: route.params.slug } }"
+            :to="{ name: 'admin-subject-new', query: { track: storedSlug } }"
             class="text-sm font-semibold text-[#0B3D2E] hover:underline transition-colors"
           >
             + Add Subject
@@ -321,7 +323,7 @@
               <p>{{ subjects.length }} subject{{ subjects.length !== 1 ? 's' : '' }}</p>
               <p>{{ totalLessons }} lesson{{ totalLessons !== 1 ? 's' : '' }}</p>
               <RouterLink
-                :to="{ name: 'admin-track-edit', params: { slug: route.params.slug } }"
+                :to="{ name: 'admin-track-edit', params: { slug: storedSlug } }"
                 class="block text-[#0B3D2E] hover:underline mt-1"
               >
                 Advanced editor ↗
@@ -403,6 +405,10 @@
         </h3>
         <p class="text-sm text-gray-500 mb-5">
           "<strong>{{ deleteTarget.item.title }}</strong>" will be permanently deleted. This cannot be undone.
+          <template v-if="deleteTarget.type === 'subject'">A subject that still has lessons cannot be deleted.</template>
+        </p>
+        <p v-if="deleteError" class="text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2 mb-4">
+          {{ deleteError }}
         </p>
         <div class="flex gap-3 justify-end">
           <button @click="deleteTarget = null" class="px-4 py-2 text-sm text-gray-600 hover:text-gray-900">Cancel</button>
@@ -422,7 +428,7 @@
 
 <script setup>
 import { ref, reactive, computed, watch, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { Bar } from 'vue-chartjs'
 import {
   Chart as ChartJS, CategoryScale, LinearScale, BarElement, Tooltip,
@@ -430,10 +436,12 @@ import {
 import { adminApi } from '@/api/admin'
 import { useFeaturesStore } from '@/stores/features'
 import { formatChartDay, formatDateTime } from '@/utils/datetime'
+import { numberOrUndefined } from '@/composables/useUnsavedChanges'
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip)
 
 const route = useRoute()
+const router = useRouter()
 const features = useFeaturesStore()
 
 const track = ref(null)
@@ -445,9 +453,12 @@ const loading = ref(true)
 const saving = ref(false)
 const deleting = ref(false)
 const deleteTarget = ref(null)
+const deleteError = ref('')
 const saveError = ref('')
 const saveSuccess = ref(false)
 const uploading = ref(false)
+const loadError = ref('')
+const storedSlug = ref(route.params.slug || '')
 let slugEdited = false
 
 const trackStats = ref(null)
@@ -489,7 +500,7 @@ function formatLastOpened(iso) {
 async function loadStats() {
   loadingStats.value = true
   try {
-    trackStats.value = await adminApi.getTrackStats(route.params.slug, statsDays.value)
+    trackStats.value = await adminApi.getTrackStats(storedSlug.value, statsDays.value)
   } catch {
     trackStats.value = null
   } finally {
@@ -498,6 +509,7 @@ async function loadStats() {
 }
 
 watch(statsDays, loadStats)
+watch(deleteTarget, () => { deleteError.value = '' })
 
 const form = ref({
   title: '',
@@ -595,20 +607,29 @@ async function onThumbnailUpload(e) {
   }
 }
 
+function adoptSlug(newSlug) {
+  const next = (newSlug || '').trim()
+  if (!next || next === storedSlug.value) return
+  storedSlug.value = next
+  router.replace({ name: 'admin-track-detail', params: { slug: next } })
+}
+
 async function saveTrack() {
+  if (loadError.value || !track.value) return
   saveError.value = ''
   saveSuccess.value = false
   saving.value = true
   try {
-    const updated = await adminApi.updateTrack(route.params.slug, {
+    const updated = await adminApi.updateTrack(storedSlug.value, {
       title: form.value.title,
       slug: form.value.slug,
       description: form.value.description,
       thumbnail_url: form.value.thumbnail_url,
-      order: form.value.order,
+      order: numberOrUndefined(form.value.order),
       is_published: form.value.is_published,
     })
     track.value = updated
+    adoptSlug(form.value.slug)
     saveSuccess.value = true
     setTimeout(() => { saveSuccess.value = false }, 3000)
   } catch (e) {
@@ -622,6 +643,7 @@ async function saveTrack() {
 async function doDelete() {
   if (!deleteTarget.value) return
   deleting.value = true
+  deleteError.value = ''
   try {
     const { type, item, subjectSlug } = deleteTarget.value
     if (type === 'subject') {
@@ -634,6 +656,8 @@ async function doDelete() {
       }
     }
     deleteTarget.value = null
+  } catch (e) {
+    deleteError.value = e.response?.data?.detail || 'Could not delete. Try again.'
   } finally {
     deleting.value = false
   }
@@ -643,8 +667,8 @@ onMounted(async () => {
   loadStats()
   try {
     const [trackData, subjectsData] = await Promise.all([
-      adminApi.getTrack(route.params.slug),
-      adminApi.listSubjects(route.params.slug),
+      adminApi.getTrack(storedSlug.value),
+      adminApi.listSubjects(storedSlug.value),
     ])
     track.value = trackData
     subjects.value = subjectsData
@@ -659,9 +683,12 @@ onMounted(async () => {
     slugEdited = true
 
     // Pre-load lessons for all subjects so counts are visible
-    await Promise.all(subjectsData.map(s => loadLessons(s.slug)))
-  } catch {
+    await Promise.all(subjectsData.map(s => loadLessons(s.slug).catch(() => {})))
+  } catch (e) {
     track.value = null
+    loadError.value = e.response?.status === 404
+      ? 'Track not found.'
+      : 'Could not load this track. Refresh the page and try again.'
   } finally {
     loading.value = false
   }
