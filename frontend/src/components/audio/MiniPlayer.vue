@@ -20,7 +20,7 @@
       role="region"
       :aria-label="t('player.label')"
     >
-      <div class="mx-auto max-w-4xl px-3 sm:px-4">
+      <div class="mx-auto flex max-w-4xl flex-wrap items-center gap-x-1 px-3 pb-1 sm:gap-x-2 sm:px-4">
         <input
           type="range"
           min="0"
@@ -29,67 +29,66 @@
           :value="rangeValue"
           :aria-label="t('player.seek')"
           :aria-valuetext="formatAudioTime(player.position)"
-          class="block h-11 w-full accent-brand touch-manipulation"
+          class="order-first block h-5 w-full basis-full accent-brand touch-manipulation"
           :disabled="!player.duration"
           @input="onSeek"
         />
-      </div>
 
-      <div class="mx-auto flex max-w-4xl items-center gap-1 px-3 pb-2 sm:gap-2 sm:px-4">
-        <button
-          type="button"
-          class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-gray-700 hover:bg-gray-100 disabled:opacity-40 touch-manipulation"
-          :aria-label="t('player.previous')"
-          @click="player.prev"
-        >
-          <i class="pi pi-step-backward" aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand text-white touch-manipulation"
-          :aria-label="player.playing ? t('player.pause') : t('player.play')"
-          @click="player.toggle"
-        >
-          <i :class="player.playing ? 'pi pi-pause' : 'pi pi-play'" aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-gray-700 hover:bg-gray-100 disabled:opacity-40 touch-manipulation"
-          :aria-label="t('player.next')" :disabled="!player.hasNext"
-          @click="player.next"
-        >
-          <i class="pi pi-step-forward" aria-hidden="true" />
-        </button>
-
-        <div class="min-w-0 flex-1 ms-2">
+        <div class="order-first min-w-0 basis-full px-1 sm:order-none sm:basis-auto sm:flex-1 sm:px-2">
           <RouterLink
             :to="{ name: 'lesson', params: { lessonSlug: player.current.slug } }"
-            class="block truncate text-sm font-semibold text-gray-900 hover:text-brand"
+            class="block truncate text-sm font-semibold leading-5 text-gray-900 hover:text-brand"
           >
             {{ player.current.title }}
           </RouterLink>
-          <p class="truncate text-xs text-gray-500">
+          <p class="truncate text-xs leading-4 text-gray-500">
             <span v-if="player.current.speaker">{{ player.current.speaker }} · </span>
             <span class="tabular-nums">{{ formatAudioTime(player.position) }} / {{ formatAudioTime(player.duration) }}</span>
           </p>
         </div>
 
-        <button
-          type="button"
-          class="inline-flex h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-brand/20 px-2 text-sm font-semibold tabular-nums text-brand touch-manipulation"
-          :aria-label="t('player.speed')"
-          @click="player.cycleSpeed"
-        >
-          {{ player.speed === 1 ? '1×' : `${player.speed}×` }}
-        </button>
-        <button
-          type="button"
-          class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-gray-700 hover:bg-gray-100 disabled:opacity-40 touch-manipulation"
-          :aria-label="t('player.close')"
-          @click="player.close"
-        >
-          <i class="pi pi-times" aria-hidden="true" />
-        </button>
+        <div class="flex w-full items-center justify-between sm:w-auto sm:justify-start sm:gap-1">
+          <button
+            type="button"
+            class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-gray-700 hover:bg-gray-100 disabled:opacity-40 touch-manipulation"
+            :aria-label="t('player.previous')"
+            @click="player.prev"
+          >
+            <i class="pi pi-step-backward" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand text-white touch-manipulation"
+            :aria-label="player.playing ? t('player.pause') : t('player.play')"
+            @click="player.toggle"
+          >
+            <i :class="player.playing ? 'pi pi-pause' : 'pi pi-play'" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-gray-700 hover:bg-gray-100 disabled:opacity-40 touch-manipulation"
+            :aria-label="t('player.next')" :disabled="!player.hasNext"
+            @click="player.next"
+          >
+            <i class="pi pi-step-forward" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            class="inline-flex h-11 min-w-11 shrink-0 items-center justify-center rounded-xl px-2 text-sm font-semibold tabular-nums text-brand touch-manipulation"
+            :aria-label="t('player.speed')"
+            @click="player.cycleSpeed"
+          >
+            {{ player.speed === 1 ? '1×' : `${player.speed}×` }}
+          </button>
+          <button
+            type="button"
+            class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-gray-700 hover:bg-gray-100 disabled:opacity-40 touch-manipulation"
+            :aria-label="t('player.close')"
+            @click="player.close"
+          >
+            <i class="pi pi-times" aria-hidden="true" />
+          </button>
+        </div>
       </div>
     </div>
   </div>

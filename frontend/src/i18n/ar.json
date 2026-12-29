@@ -441,7 +441,7 @@
     "loadError": "تعذّر تحميل الموضوع.",
     "progressLabel": "تقدّمك",
     "lessonsCompleted": "مكتملة",
-    "percentComplete": "مكتمل",
+    "progressOf": "{done} من {total} دروس",
     "statusCompleted": "مكتمل",
     "statusInProgress": "جارٍ",
     "playAll": "تشغيل الكل",

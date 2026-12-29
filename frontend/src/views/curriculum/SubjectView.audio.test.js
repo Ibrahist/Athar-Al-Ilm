@@ -89,14 +89,25 @@ afterEach(() => {
 })
 
 describe('SubjectView listen controls', () => {
-  it('shows play all, resume and one play button per lesson with audio when enrolled', async () => {
+  it('shows one primary action (play all) and one play button per lesson with audio when enrolled', async () => {
     const wrapper = mountView()
     await flushPromises()
 
     expect(buttonWith(wrapper, 'Play all')).toBeDefined()
-    expect(buttonWith(wrapper, 'Resume')).toBeDefined()
+    expect(buttonWith(wrapper, 'Resume')).toBeUndefined()
     expect(buttonWith(wrapper, 'Play Lesson One')).toBeDefined()
     expect(buttonWith(wrapper, 'Play Lesson Two')).toBeDefined()
+  })
+
+  it('swaps play all for resume when there is saved progress', async () => {
+    mockProgressApi.getProgress.mockResolvedValue({
+      completed_lessons: ['lesson-1'], total_lessons_completed: 1, enrolled_tracks: ['track-a'], track_languages: {},
+    })
+    const wrapper = mountView()
+    await flushPromises()
+
+    expect(buttonWith(wrapper, 'Resume')).toBeDefined()
+    expect(buttonWith(wrapper, 'Play all')).toBeUndefined()
   })
 
   it('keeps each row play button outside any link (no nested interactive elements)', async () => {
@@ -162,15 +173,16 @@ describe('SubjectView listen controls', () => {
     expect(back.props('to')).toEqual({ name: 'track', params: { trackSlug: 'track-a' } })
   })
 
-  it('shows the completed state on a finished lesson row', async () => {
+  it('marks a finished lesson with a check and no status words', async () => {
     mockProgressApi.getProgress.mockResolvedValue({
       completed_lessons: ['lesson-2'], total_lessons_completed: 1, enrolled_tracks: ['track-a'], track_languages: {},
     })
     const wrapper = mountView()
     await flushPromises()
 
-    const row = wrapper.findAll('.rounded-xl').find(el => el.text().includes('Lesson Two'))
-    expect(row.text()).toContain('Completed')
-    expect(row.text()).not.toContain('In Progress')
+    const row = wrapper.findAll('.divide-y > div').find(el => el.text().includes('Lesson Two'))
+    expect(row.find('.pi-check-circle').exists()).toBe(true)
+    expect(row.text()).not.toContain('Completed')
+    expect(wrapper.text()).toContain('1 of 2 lessons')
   })
 })

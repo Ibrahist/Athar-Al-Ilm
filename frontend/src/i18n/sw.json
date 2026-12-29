@@ -441,7 +441,7 @@
     "loadError": "Imeshindikana kupakia somo.",
     "progressLabel": "Maendeleo yako",
     "lessonsCompleted": "yamekamilika",
-    "percentComplete": "imekamilika",
+    "progressOf": "{done} kati ya {total} masomo",
     "statusCompleted": "Imekamilika",
     "statusInProgress": "Inaendelea",
     "playAll": "Cheza zote",
