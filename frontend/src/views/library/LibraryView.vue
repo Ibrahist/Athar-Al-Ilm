@@ -119,29 +119,22 @@
         <div class="relative aspect-[3/4] overflow-hidden rounded-xl ring-1 ring-black/5 shadow-sm transition-shadow duration-300 group-hover:shadow-md">
           <!-- Real cover -->
           <img
-            v-if="book.cover_url"
+            v-if="book.cover_url && !brokenCovers.has(book.id)"
             :src="book.cover_url"
             :alt="book.title"
             class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
             loading="lazy"
+            @error="markCoverBroken(book.id)"
           />
 
-          <!-- Generated fallback cover (deterministic per book) -->
-          <div
+          <!-- Branded fallback cover (deterministic per book) -->
+          <BrandCover
             v-else
-            class="w-full h-full flex flex-col justify-between p-4 text-white"
-            :style="{ backgroundImage: coverGradient(book) }"
-          >
-            <span class="text-xs font-semibold uppercase tracking-[0.2em] opacity-80">
-              {{ book.category || 'Athar Al \'Ilm' }}
-            </span>
-            <span class="text-base font-semibold leading-tight line-clamp-4">
-              {{ book.title }}
-            </span>
-            <span class="text-xs font-medium opacity-80 truncate">
-              {{ book.author || '' }}
-            </span>
-          </div>
+            :seed="book.slug || String(book.id)"
+            :title="book.title"
+            icon="pi-book"
+          />
+
 
           <!-- Audio indicator (top-end) -->
           <div
@@ -175,6 +168,7 @@ import { ref, onMounted, onServerPrefetch } from 'vue'
 import { libraryApi } from '@/api/library'
 import { useSsrDataStore } from '@/stores/ssrData'
 import { useSeo, SEO_ORIGIN } from '@/composables/useSeo'
+import BrandCover from '@/components/common/BrandCover.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import PageShell from '@/components/common/PageShell.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
@@ -225,22 +219,10 @@ const langFilter     = ref('')
 
 let debounceTimer = null
 
-// Deterministic gradient for books without a cover, so they still look intentional.
-const COVER_PALETTES = [
-  ['#0B3D2E', '#072a20'],
-  ['#0f766e', '#053b35'],
-  ['#7c3aed', '#3b1278'],
-  ['#b45309', '#5c2a06'],
-  ['#be123c', '#5e0a1e'],
-  ['#14532d', '#0b2e1f'],
-  ['#0f5c4d', '#063a31'],
-]
-function coverGradient(book) {
-  const key = book.slug || book.title || ''
-  let hash = 0
-  for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) >>> 0
-  const [from, to] = COVER_PALETTES[hash % COVER_PALETTES.length]
-  return `linear-gradient(150deg, ${from} 0%, ${to} 100%)`
+// Books whose real cover image failed to load show the branded fallback.
+const brokenCovers = ref(new Set())
+function markCoverBroken(id) {
+  brokenCovers.value = new Set(brokenCovers.value).add(id)
 }
 
 function metaLine(book) {
