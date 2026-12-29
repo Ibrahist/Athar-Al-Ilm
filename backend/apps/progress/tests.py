@@ -422,3 +422,99 @@ class TestFirstCompletionRace:
         assert codes == [200] * workers
         assert LessonProgress.objects(user=learner, lesson=published_lesson).count() == 1
         assert UserProgress.objects(user=learner).count() == 1
+
+
+CL_SLUGS = ['cl-a1', 'cl-a2', 'cl-b1']
+
+
+@pytest.fixture
+def cl_track():
+    """Track with subject A (a1, a2) then subject B (b1), all published."""
+    Lesson.objects(slug__in=CL_SLUGS).delete()
+    Subject.objects(slug__in=['cl-a', 'cl-b']).delete()
+    Track.objects(slug='cl-track').delete()
+    track = Track(title='CL Track', slug='cl-track', is_published=True).save()
+    a = Subject(title='A', slug='cl-a', track=track, order=0, is_published=True).save()
+    b = Subject(title='B', slug='cl-b', track=track, order=1, is_published=True).save()
+
+    def make(subject, slug, order):
+        return Lesson(
+            subject=subject, title=slug, slug=slug, status='published', order=order,
+            content_blocks=[ContentBlock(type='text', order=0, body={'text': 'x'})],
+        ).save()
+
+    lessons = {'a1': make(a, 'cl-a1', 0), 'a2': make(a, 'cl-a2', 1), 'b1': make(b, 'cl-b1', 0)}
+    yield lessons
+    Lesson.objects(slug__in=CL_SLUGS).delete()
+    Subject.objects(slug__in=['cl-a', 'cl-b']).delete()
+    Track.objects(slug='cl-track').delete()
+
+
+def _mark_done(learner, lesson, seconds):
+    """Completed row; `seconds` orders completions (larger = more recent)."""
+    from datetime import timedelta
+    LessonProgress(
+        user=learner, lesson=lesson, lesson_slug=lesson.slug,
+        subject_slug=lesson.subject.slug, track_slug='cl-track', completed=True,
+        completed_at=datetime.now(timezone.utc) + timedelta(seconds=seconds),
+    ).save()
+
+
+@pytest.mark.django_db
+class TestContinueLearning:
+
+    def _continue(self, client, learner):
+        _auth(client, learner)
+        return client.get('/api/v1/progress/').data['continue_learning']
+
+    def test_next_lesson_already_done_moves_to_next_subject(self, client, learner, cl_track):
+        _mark_done(learner, cl_track['a2'], 0)
+        _mark_done(learner, cl_track['a1'], 1)  # last completed; its next (a2) is done
+        assert self._continue(client, learner)['lesson_slug'] == 'cl-b1'
+
+    def test_next_lesson_in_same_subject_when_open(self, client, learner, cl_track):
+        _mark_done(learner, cl_track['a1'], 0)
+        target = self._continue(client, learner)
+        assert target['lesson_slug'] == 'cl-a2'
+        assert target['subject_slug'] == 'cl-a'
+        assert target['track_slug'] == 'cl-track'
+
+    def test_draft_lessons_are_skipped(self, client, learner, cl_track):
+        cl_track['a2'].status = 'draft'
+        cl_track['a2'].save()
+        _mark_done(learner, cl_track['a1'], 0)
+        assert self._continue(client, learner)['lesson_slug'] == 'cl-b1'
+
+    def test_wraps_to_earliest_uncompleted_in_track(self, client, learner, cl_track):
+        _mark_done(learner, cl_track['b1'], 0)
+        assert self._continue(client, learner)['lesson_slug'] == 'cl-a1'
+
+    def test_null_when_everything_done(self, client, learner, cl_track):
+        for key in ('a1', 'a2', 'b1'):
+            _mark_done(learner, cl_track[key], 0)
+        assert self._continue(client, learner) is None
+
+
+@pytest.mark.django_db
+class TestPublishedOnlyCounts:
+
+    def test_total_excludes_lessons_no_longer_published(self, client, learner, cl_track):
+        _mark_done(learner, cl_track['a1'], 0)
+        _mark_done(learner, cl_track['b1'], 1)
+        cl_track['a1'].status = 'draft'
+        cl_track['a1'].save()
+        _auth(client, learner)
+        r = client.get('/api/v1/progress/')
+        assert r.data['total_lessons_completed'] == 1
+        assert r.data['completed_lessons'] == ['cl-b1']
+
+    def test_lessons_count_badge_ignores_unpublished(self, learner, cl_track):
+        from apps.badges.models import Badge
+        from apps.badges.awards import _criteria_met
+        _mark_done(learner, cl_track['a1'], 0)
+        _mark_done(learner, cl_track['b1'], 1)
+        badge = Badge(key='two-lessons', name='Two', criteria_type='lessons_count', criteria_value='2')
+        assert _criteria_met(badge, learner) is True
+        cl_track['b1'].status = 'draft'
+        cl_track['b1'].save()
+        assert _criteria_met(badge, learner) is False

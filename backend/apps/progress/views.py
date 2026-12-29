@@ -12,7 +12,9 @@ from apps.curriculum.models import Track, Subject
 from apps.common.permissions import section_required
 from apps.curriculum.visibility import lesson_is_visible_to
 from .models import LessonProgress, UserProgress, QuizAttempt, effective_streak
-from .completion import track_is_complete, track_completion
+from .completion import (
+    track_is_complete, track_completion, completed_lesson_slugs, published_lesson_slugs,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -111,12 +113,41 @@ class MarkCompleteView(APIView):
         return Response({'lesson_slug': slug, 'completed': True})
 
 
+def _continue_target(user, last_lp, completed_set):
+    """Where to resume after `last_lp`: the next uncompleted visible lesson in order,
+    across the track's subjects. If nothing follows, the earliest uncompleted one."""
+    last_lesson = last_lp.lesson
+    if not lesson_is_visible_to(last_lesson, user):
+        return None
+    track = last_lesson.subject.track
+
+    ordered = []
+    for subj in Subject.objects(track=track, is_published=True).order_by('order'):
+        for lesson in Lesson.objects(subject=subj, status='published').only('slug', 'title').order_by('order'):
+            ordered.append((subj, lesson))
+
+    pos = next((i for i, (_, l) in enumerate(ordered) if l.slug == last_lesson.slug), -1)
+    target = (
+        next(((s, l) for s, l in ordered[pos + 1:] if l.slug not in completed_set), None)
+        or next(((s, l) for s, l in ordered if l.slug not in completed_set), None)
+    )
+    if not target:
+        return None
+    subj, lesson = target
+    return {
+        'lesson_slug': lesson.slug,
+        'lesson_title': lesson.title,
+        'subject_title': subj.title,
+        'subject_slug': subj.slug,
+        'track_slug': track.slug,
+    }
+
+
 class UserProgressView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        completed_qs = LessonProgress.objects(user=request.user, completed=True)
-        completed_slugs = list(completed_qs.scalar('lesson_slug'))
+        completed_slugs = sorted(completed_lesson_slugs(request.user))
 
         up = UserProgress.objects(user=request.user).first()
 
@@ -133,43 +164,14 @@ class UserProgressView(APIView):
             longest_streak = up.longest_streak_days or 0
             last_activity = up.last_activity_date.isoformat() if up.last_activity_date else None
 
-        # Continue learning: find the next uncompleted lesson after the last activity
         continue_learning = None
-        completed_set = set(completed_slugs)
         last_lp = LessonProgress.objects(
             user=request.user, completed=True
         ).order_by('-completed_at').first()
 
         if last_lp:
             try:
-                last_lesson = last_lp.lesson
-                if not lesson_is_visible_to(last_lesson, request.user):
-                    raise LookupError('hidden')
-                # Try next lesson in same subject that isn't completed yet
-                nxt = Lesson.objects(
-                    subject=last_lesson.subject,
-                    status='published',
-                    order__gt=last_lesson.order,
-                ).order_by('order').first()
-
-                if nxt and nxt.slug in completed_set:
-                    nxt = None  # already done, don't suggest it
-
-                target = nxt if nxt else None
-
-                # If nothing left in this subject, fall back to last lesson
-                # only if it itself is NOT completed (shouldn't happen, but guard it)
-                if target is None and last_lesson.slug not in completed_set:
-                    target = last_lesson
-
-                if target:
-                    continue_learning = {
-                        'lesson_slug': target.slug,
-                        'lesson_title': target.title,
-                        'subject_title': target.subject.title,
-                        'subject_slug': target.subject.slug,
-                        'track_slug': last_lp.track_slug,
-                    }
+                continue_learning = _continue_target(request.user, last_lp, set(completed_slugs))
             except Exception:
                 pass
 
@@ -438,7 +440,7 @@ class AdminLessonStatsView(APIView):
 
         # Summary: completion count per lesson slug
         pipeline = [
-            {'$match': {'completed': True}},
+            {'$match': {'completed': True, 'lesson_slug': {'$in': list(published_lesson_slugs())}}},
             {'$group': {'_id': '$lesson_slug', 'count': {'$sum': 1}}},
             {'$sort': {'count': -1}},
             {'$limit': 50},
