@@ -18,7 +18,7 @@
         </span>
         <button
           type="button"
-          :disabled="saving"
+          :disabled="saving || !!loadError"
           @click="onSave"
           class="bg-[#0B3D2E] hover:bg-[#1a3ba8] disabled:opacity-60 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
         >
@@ -46,9 +46,20 @@
       <div class="bg-gray-100 rounded-2xl h-64" />
     </div>
 
-    <div v-else-if="loadError" class="bg-red-50 border border-red-200 text-red-700 px-5 py-4 rounded-xl text-sm">
-      {{ loadError }}
-    </div>
+    <EmptyState
+      v-else-if="loadError"
+      title="Nothing to edit here"
+      :description="loadError"
+    >
+      <template #action>
+        <RouterLink
+          to="/admin"
+          class="inline-flex items-center justify-center min-h-11 px-4 rounded-xl bg-[#0B3D2E] text-white text-sm font-semibold"
+        >
+          Back to admin
+        </RouterLink>
+      </template>
+    </EmptyState>
 
     <div v-else class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
@@ -319,6 +330,7 @@ import { curriculumApi } from '@/api/curriculum'
 import BlockEditor from '@/components/blocks/BlockEditor.vue'
 import { BLOCK_DEFAULTS } from '@/components/blocks/blockKit'
 import { useFieldErrors } from '@/composables/useFieldErrors'
+import EmptyState from '@/components/common/EmptyState.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -343,6 +355,7 @@ const tracks = ref([])
 const subjectsByTrack = ref({})
 const loadingLesson = ref(isEdit.value)
 const loadError = ref('')
+const storedSlug = ref(route.params.slug || '')
 const saving = ref(false)
 const saved = ref(false)
 const apiError = ref('')
@@ -418,8 +431,9 @@ async function generateTranslationFor(code) {
   generating.value = true
   try {
     // Persist the latest original so Gemini translates the current content.
-    await adminApi.updateLesson(route.params.slug, buildOriginalPayload())
-    const res = await adminApi.generateTranslation(route.params.slug, code)
+    await adminApi.updateLesson(storedSlug.value, buildOriginalPayload())
+    adoptSlug(form.value.slug)
+    const res = await adminApi.generateTranslation(storedSlug.value, code)
     translations[code] = normalizeTranslation(res.translation)
     activeLang.value = code
     genLang.value = ''
@@ -439,7 +453,7 @@ async function saveTranslation() {
   saved.value = false
   saving.value = true
   try {
-    const res = await adminApi.saveTranslation(route.params.slug, code, {
+    const res = await adminApi.saveTranslation(storedSlug.value, code, {
       title: tr.title,
       summary: tr.summary,
       meta_title: tr.meta_title,
@@ -469,7 +483,7 @@ async function confirmDeleteTranslation() {
   const code = deleteLangTarget.value
   deletingLang.value = true
   try {
-    await adminApi.deleteTranslation(route.params.slug, code)
+    await adminApi.deleteTranslation(storedSlug.value, code)
     delete translations[code]
     if (activeLang.value === code) activeLang.value = ''
     deleteLangTarget.value = null
@@ -492,6 +506,13 @@ function autofillSlug() {
 function regenerateSlug() {
   form.value.slug = slugify(form.value.title)
   slugWasEdited = false
+}
+
+function adoptSlug(newSlug) {
+  const next = (newSlug || '').trim()
+  if (!next || next === storedSlug.value) return
+  storedSlug.value = next
+  router.replace({ name: 'admin-lesson-edit', params: { slug: next } })
 }
 
 function toggleStatus() {
@@ -519,6 +540,7 @@ function buildOriginalPayload() {
 }
 
 async function save() {
+  if (loadError.value) return
   apiError.value = ''
   clearAll()
   validateTitle()
@@ -529,7 +551,8 @@ async function save() {
   try {
     const payload = buildOriginalPayload()
     if (isEdit.value) {
-      await adminApi.updateLesson(route.params.slug, payload)
+      await adminApi.updateLesson(storedSlug.value, payload)
+      adoptSlug(form.value.slug)
       saved.value = true
       setTimeout(() => { saved.value = false }, 2500)
     } else {
@@ -538,7 +561,7 @@ async function save() {
       saved.value = true
       setTimeout(() => { saved.value = false }, 2500)
       // Go to the edit page so the user stays on the editor (now editable)
-      if (created?.slug) router.replace({ name: 'admin-lesson-edit', params: { slug: created.slug } })
+      adoptSlug(created?.slug)
     }
   } catch (e) {
     const data = e.response?.data
@@ -551,18 +574,20 @@ async function save() {
 }
 
 onMounted(async () => {
-  tracks.value = await adminApi.listTracks()
-  await Promise.all(
-    tracks.value.map(async (t) => {
-      subjectsByTrack.value[t.slug] = await adminApi.listSubjects(t.slug)
-    })
-  )
+  try {
+    tracks.value = await adminApi.listTracks()
+    await Promise.all(
+      tracks.value.map(async (t) => {
+        subjectsByTrack.value[t.slug] = await adminApi.listSubjects(t.slug).catch(() => [])
+      })
+    )
+  } catch { /* subject picker stays partial; the lesson still loads below */ }
 
   try { availableLangs.value = await curriculumApi.getLanguages() } catch { /* none configured */ }
 
   if (!isEdit.value) return
   try {
-    const data = await adminApi.getLesson(route.params.slug)
+    const data = await adminApi.getLesson(storedSlug.value)
     form.value = {
       subject_slug: data.subject_slug,
       title: data.title,
