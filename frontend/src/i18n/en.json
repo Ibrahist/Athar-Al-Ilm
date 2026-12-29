@@ -43,7 +43,9 @@
     "openNarration": "Open narration",
     "empty": "No narrations here yet.",
     "more": "Load more",
-    "loadError": "Could not load hadith. Please try again."
+    "loadError": "Could not load hadith. Please try again.",
+    "collectionLabel": "Collection label: {label}",
+    "collectionLabelNote": "This label is the collection's own classification. It is not an authenticity ruling on this narration."
   },
   "quran": {
     "eyebrow": "Quran",

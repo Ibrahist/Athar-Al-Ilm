@@ -43,7 +43,9 @@
     "openNarration": "Fungua hadithi",
     "empty": "Hakuna hadithi hapa bado.",
     "more": "Pakia zaidi",
-    "loadError": "Imeshindikana kupakia hadithi. Jaribu tena."
+    "loadError": "Imeshindikana kupakia hadithi. Jaribu tena.",
+    "collectionLabel": "Lebo la mkusanyiko: {label}",
+    "collectionLabelNote": "Lebo hili ni uainishaji wa mkusanyiko wenyewe. Si hukumu ya usahihi wa hadithi hii."
   },
   "quran": {
     "eyebrow": "Qurani",
