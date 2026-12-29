@@ -27,7 +27,7 @@
           :value="rangeValue"
           :aria-label="t('lesson.seek')"
           :aria-valuetext="formatAudioTime(current)"
-          class="mt-2 w-full accent-[#0B3D2E]"
+          class="mt-2 h-11 w-full accent-[#0B3D2E] touch-manipulation"
           :disabled="!duration"
           @input="onSeek"
         />
@@ -50,7 +50,7 @@
     <p v-if="showResume" class="mt-3 text-xs text-[#0B3D2E]">
       {{ t('lesson.resumedAt', { time: formatAudioTime(resumedAt) }) }}
     </p>
-    <p v-if="attribution" class="mt-2 text-xs text-gray-400">— {{ attribution }}</p>
+    <p v-if="attribution" class="mt-2 text-xs text-gray-500">— {{ attribution }}</p>
 
     <audio
       ref="audioEl"
@@ -61,7 +61,7 @@
       @loadedmetadata="onLoaded"
       @timeupdate="onTime"
       @play="onPlay"
-      @pause="playing = false"
+      @pause="onPause"
       @ended="onEnded"
     />
   </div>
@@ -146,16 +146,75 @@ function toggle() {
 function onPlay() {
   playing.value = true
   showResume.value = false
+  syncMediaSession()
+  setPlaybackState('playing')
 }
 
-function onSeek(event) {
+function onPause() {
+  playing.value = false
+  setPlaybackState('paused')
+}
+
+function seekTo(seconds) {
   const el = audioEl.value
   if (!el || !duration.value) return
-  const next = (Number(event.target.value) / 1000) * duration.value
+  const next = Math.min(Math.max(0, seconds), duration.value)
   el.currentTime = next
   current.value = next
   lastPersist = next
   persist(next)
+}
+
+function onSeek(event) {
+  seekTo((Number(event.target.value) / 1000) * duration.value)
+}
+
+const SEEK_STEP = 10
+
+function mediaSession() {
+  return typeof navigator !== 'undefined' && 'mediaSession' in navigator ? navigator.mediaSession : null
+}
+
+function setMediaAction(session, action, handler) {
+  try {
+    session.setActionHandler(action, handler)
+  } catch {
+    /* this browser does not support the action */
+  }
+}
+
+function setPlaybackState(state) {
+  const session = mediaSession()
+  if (session) session.playbackState = state
+}
+
+function syncMediaSession() {
+  const session = mediaSession()
+  if (!session) return
+  if (typeof MediaMetadata !== 'undefined') {
+    session.metadata = new MediaMetadata({
+      title: props.caption || props.lessonTitle,
+      artist: props.speaker,
+      album: props.lessonTitle,
+    })
+  }
+  setMediaAction(session, 'play', () => audioEl.value?.play().catch(() => {}))
+  setMediaAction(session, 'pause', () => audioEl.value?.pause())
+  setMediaAction(session, 'seekbackward', (details) => seekTo((audioEl.value?.currentTime || 0) - (details?.seekOffset || SEEK_STEP)))
+  setMediaAction(session, 'seekforward', (details) => seekTo((audioEl.value?.currentTime || 0) + (details?.seekOffset || SEEK_STEP)))
+  setMediaAction(session, 'seekto', (details) => {
+    if (Number.isFinite(details?.seekTime)) seekTo(details.seekTime)
+  })
+}
+
+function clearMediaSession() {
+  const session = mediaSession()
+  if (!session) return
+  for (const action of ['play', 'pause', 'seekbackward', 'seekforward', 'seekto']) {
+    setMediaAction(session, action, null)
+  }
+  session.metadata = null
+  session.playbackState = 'none'
 }
 
 function cycleSpeed() {
@@ -189,6 +248,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   flush()
+  clearMediaSession()
   if (typeof window !== 'undefined') window.removeEventListener('pagehide', flush)
 })
 
