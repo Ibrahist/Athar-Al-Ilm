@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.common.permissions import section_required
+from apps.features.service import feature_enabled
 from apps.lessons.models import ContentBlock
 from apps.lessons.views import _normalize_blocks  # shared block validation
 from .models import Announcement, AnnouncementView
@@ -58,6 +59,10 @@ def _admin_row(a, with_blocks=False):
     return data
 
 
+def _feature_off():
+    return Response({'detail': 'Announcements are turned off.'}, status=status.HTTP_403_FORBIDDEN)
+
+
 def _get(announcement_id):
     try:
         return Announcement.objects(id=announcement_id).first()
@@ -72,6 +77,8 @@ class ActiveAnnouncementsView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+        if not feature_enabled('announcement_modals', request.user):
+            return Response([])
         # Raw ObjectIds of announcements this user has already seen (no dereference).
         seen = set(
             str(aid) for aid in
@@ -91,6 +98,8 @@ class RecordViewView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request, announcement_id):
+        if not feature_enabled('announcement_modals', request.user):
+            return _feature_off()
         a = _get(announcement_id)
         if not a:
             return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
@@ -109,6 +118,8 @@ class DismissView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request, announcement_id):
+        if not feature_enabled('announcement_modals', request.user):
+            return _feature_off()
         a = _get(announcement_id)
         if not a:
             return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
