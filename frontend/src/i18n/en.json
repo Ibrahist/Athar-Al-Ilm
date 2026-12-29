@@ -513,7 +513,10 @@
     "lessons": "lessons",
     "exploreLabel": "Explore",
     "openLibrary": "Open library",
-    "watchVideos": "Watch videos"
+    "watchVideos": "Watch videos",
+    "overallProgress": "Overall progress",
+    "overallDesc": "{completed} of {total} lessons across your tracks",
+    "trackProgressError": "We couldn't load this track's progress. Refresh the page to try again."
   },
   "auth": {
     "login": {

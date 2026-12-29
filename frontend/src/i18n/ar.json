@@ -513,7 +513,10 @@
     "lessons": "دروس",
     "exploreLabel": "استكشف",
     "openLibrary": "فتح المكتبة",
-    "watchVideos": "مشاهدة الفيديوهات"
+    "watchVideos": "مشاهدة الفيديوهات",
+    "overallProgress": "التقدّم الكلي",
+    "overallDesc": "{completed} من {total} دروس عبر مساراتك",
+    "trackProgressError": "تعذّر تحميل تقدّم هذا المسار. حدّث الصفحة للمحاولة مجددًا."
   },
   "auth": {
     "login": {
