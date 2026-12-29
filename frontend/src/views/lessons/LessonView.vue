@@ -37,8 +37,9 @@
         <div class="mb-8">
           <!-- Language switcher -->
           <div v-if="lesson.available_languages?.length && features.isEnabled('ai_translation')" class="flex justify-end mb-3">
-            <label class="inline-flex items-center gap-2 text-xs text-gray-400">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            <label class="inline-flex items-center gap-2 text-xs text-gray-500">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+              <span class="sr-only">{{ t('lesson.language') }}</span>
               <select
                 :value="currentLang"
                 @change="changeLanguage($event.target.value)"
@@ -51,16 +52,16 @@
           </div>
 
           <h1 :dir="contentDir" class="text-2xl sm:text-3xl font-semibold text-gray-900 mb-3 leading-snug">{{ lesson.title }}</h1>
-          <div class="flex items-center gap-3 text-sm text-gray-400 flex-wrap">
+          <div class="flex items-center gap-3 text-sm text-gray-500 flex-wrap">
             <span v-if="lesson.estimated_minutes" class="flex items-center gap-1">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
               </svg>
               {{ lesson.estimated_minutes }} {{ t('lesson.minRead') }}
             </span>
             <span class="text-gray-200">|</span>
             <RouterLink
-              :to="{ name: 'subject', params: { trackSlug: '_', subjectSlug: lesson.subject_slug } }"
+              :to="{ name: 'subject', params: { trackSlug: lesson.track_slug, subjectSlug: lesson.subject_slug } }"
               class="hover:text-emerald-700 transition-colors truncate max-w-[140px] sm:max-w-[200px]"
             >
               {{ lesson.subject_title }}
@@ -94,16 +95,17 @@
             </div>
             <div class="bg-white px-8 py-7 text-center">
               <p class="text-gray-500 text-sm mb-6 max-w-sm mx-auto">{{ t('lesson.enrollRequiredDesc') }}</p>
+              <p v-if="enrollError" role="alert" class="mb-4 text-sm text-red-700">{{ enrollError }}</p>
               <button
                 :disabled="progress.enrolling || enrolling"
                 @click="handleEnroll"
                 class="inline-flex items-center gap-2 bg-[#0B3D2E] hover:bg-[#1a3ba8] disabled:opacity-60
                        text-white px-8 py-3 rounded-xl font-semibold transition-colors"
               >
-                <svg v-if="!progress.enrolling && !enrolling" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg v-if="!progress.enrolling && !enrolling" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                 </svg>
-                {{ (progress.enrolling || enrolling) ? t('lesson.enrolling') : t('lesson.enrollBtn') }}
+                {{ (progress.enrolling || enrolling) ? t('lesson.enrolling') : (enrollError ? t('lesson.retry') : t('lesson.enrollBtn')) }}
               </button>
             </div>
           </div>
@@ -112,10 +114,13 @@
         <!-- Content blocks -->
         <BlockRenderer
           v-else
+          :key="lesson.slug"
           :blocks="lesson.content_blocks"
           :dir="contentDir"
           :lesson-slug="lesson.slug"
           :lesson-title="lesson.title"
+          :quiz="quiz"
+          :can-answer="canAnswerQuiz"
           @quiz-answer="onQuizAnswer"
         />
 
@@ -131,7 +136,7 @@
               <p class="text-gray-500 text-sm mb-6">{{ t('lesson.gateDesc') }}</p>
               <div class="flex flex-col sm:flex-row gap-3 justify-center">
                 <RouterLink
-                  to="/register"
+                  :to="{ name: 'register', query: { redirect: $route.fullPath } }"
                   class="bg-emerald-700 hover:bg-emerald-800 text-white px-6 py-2.5 rounded-xl font-semibold transition-colors"
                 >
                   {{ t('lesson.createAccount') }}
@@ -148,28 +153,69 @@
         </div>
 
         <!-- Mark complete (enrolled, full content) -->
-        <div v-else-if="auth.isLoggedIn && !lesson.needs_enrollment" class="mt-10 flex justify-center">
-          <button
-            v-if="!progress.isCompleted(lesson.slug)"
-            :disabled="progress.marking"
-            @click="handleMarkComplete"
-            class="flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white px-8 py-3 rounded-xl font-semibold transition-colors"
-          >
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-            </svg>
-            {{ progress.marking ? t('lesson.saving') : t('lesson.markComplete') }}
-          </button>
-          <div
-            v-else
-            class="flex items-center gap-2 bg-emerald-50 text-emerald-700 border border-emerald-200 px-8 py-3 rounded-xl font-semibold"
-          >
-            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
-            </svg>
-            {{ t('lesson.lessonCompleted') }}
-          </div>
+        <div v-else-if="auth.isLoggedIn && !lesson.needs_enrollment" class="mt-10 flex flex-col items-center gap-3">
+          <template v-if="!progress.isCompleted(lesson.slug)">
+            <button
+              :disabled="progress.marking"
+              @click="handleMarkComplete"
+              class="flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white px-8 py-3 rounded-xl font-semibold transition-colors"
+            >
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+              </svg>
+              {{ progress.marking ? t('lesson.saving') : (completeError ? t('lesson.retry') : t('lesson.markComplete')) }}
+            </button>
+            <p v-if="completeError" role="alert" class="text-sm text-red-700">{{ completeError }}</p>
+          </template>
+          <template v-else>
+            <div class="flex items-center gap-2 bg-emerald-50 text-emerald-700 border border-emerald-200 px-8 py-3 rounded-xl font-semibold">
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+              </svg>
+              {{ t('lesson.lessonCompleted') }}
+            </div>
+            <button
+              :disabled="progress.unmarking"
+              @click="handleUndoComplete"
+              class="min-h-11 px-3 text-sm text-gray-600 underline underline-offset-4 hover:text-gray-900 disabled:opacity-60 transition-colors"
+            >
+              {{ progress.unmarking ? t('lesson.saving') : t('lesson.undoComplete') }}
+            </button>
+            <p v-if="undoError" role="alert" class="text-sm text-red-700">{{ undoError }}</p>
+          </template>
         </div>
+
+        <!-- End of subject: next subject, track, dashboard -->
+        <section
+          v-if="endOfSubject"
+          class="mt-10 border border-gray-200 rounded-2xl px-6 py-6 sm:px-8"
+          aria-labelledby="end-of-subject-title"
+        >
+          <h2 id="end-of-subject-title" class="text-lg font-semibold text-gray-900 mb-1">{{ t('lesson.endOfSubjectTitle') }}</h2>
+          <p class="text-sm text-gray-500 mb-5">{{ t('lesson.endOfSubjectDesc') }}</p>
+          <div class="flex flex-col sm:flex-row flex-wrap gap-3">
+            <RouterLink
+              v-if="nextSubject"
+              :to="{ name: 'subject', params: { trackSlug: lesson.track_slug, subjectSlug: nextSubject.slug } }"
+              class="inline-flex items-center justify-center min-h-11 bg-emerald-700 hover:bg-emerald-800 text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors"
+            >
+              {{ t('lesson.nextSubject') }}: {{ nextSubject.title }}
+            </RouterLink>
+            <RouterLink
+              :to="{ name: 'track', params: { trackSlug: lesson.track_slug } }"
+              class="inline-flex items-center justify-center min-h-11 border border-gray-200 hover:border-emerald-300 text-gray-700 px-5 py-2.5 rounded-xl text-sm font-medium transition-colors"
+            >
+              {{ t('lesson.backToTrack') }}
+            </RouterLink>
+            <RouterLink
+              v-if="auth.isLoggedIn"
+              to="/dashboard"
+              class="inline-flex items-center justify-center min-h-11 border border-gray-200 hover:border-emerald-300 text-gray-700 px-5 py-2.5 rounded-xl text-sm font-medium transition-colors"
+            >
+              {{ t('lesson.goDashboard') }}
+            </RouterLink>
+          </div>
+        </section>
 
         <!-- Prev / Next navigation -->
         <div class="mt-12 pt-8 border-t border-gray-100 grid grid-cols-2 gap-3">
@@ -222,7 +268,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onServerPrefetch, onUnmounted, watch } from 'vue'
+import { ref, reactive, computed, onMounted, onServerPrefetch, onUnmounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { curriculumApi } from '@/api/curriculum'
@@ -266,6 +312,14 @@ onServerPrefetch(async () => {
 })
 const readingProgress = ref(0)
 const enrolling = ref(false)
+const enrollError = ref('')
+const completeError = ref('')
+const undoError = ref('')
+const nextSubject = ref(null)
+// Quiz state comes from the server only: answers and pending/error flags by block order.
+const quiz = reactive({ answers: {}, pending: {}, errors: {} })
+// Bumped on every lesson load so a slow response for an earlier request is dropped.
+let loadSeq = 0
 
 useSeo(() => {
   const l = lesson.value
@@ -316,13 +370,76 @@ async function changeLanguage(code) {
   await loadLesson(route.params.lessonSlug, code)
 }
 
-function onQuizAnswer({ blockOrder, selectedIndex }) {
-  // Persist answer for enrolled users (fire-and-forget, non-blocking)
-  if (auth.isLoggedIn && lesson.value && !lesson.value.needs_enrollment) {
-    progressApi.saveQuizAnswer(lesson.value.slug, {
+const canAnswerQuiz = computed(() => auth.isLoggedIn && !!lesson.value && !lesson.value.needs_enrollment)
+
+// End of subject: the next lesson is missing or lives in another subject.
+const endOfSubject = computed(() => {
+  const l = lesson.value
+  if (!l || l.needs_enrollment || l.is_truncated) return false
+  const next = l.next_lesson
+  return !next || (!!next.subject_slug && next.subject_slug !== l.subject_slug)
+})
+
+function resetQuiz() {
+  for (const bucket of [quiz.answers, quiz.pending, quiz.errors]) {
+    for (const key of Object.keys(bucket)) delete bucket[key]
+  }
+}
+
+async function onQuizAnswer({ blockOrder, selectedIndex }) {
+  if (!canAnswerQuiz.value || quiz.pending[blockOrder]) return
+  const slug = route.params.lessonSlug
+  delete quiz.errors[blockOrder]
+  quiz.pending[blockOrder] = true
+  try {
+    const res = await progressApi.saveQuizAnswer(slug, {
       block_order: blockOrder,
       selected_index: selectedIndex,
-    }).catch(() => {})
+    })
+    if (slug !== route.params.lessonSlug) return
+    if (typeof res?.is_correct !== 'boolean') throw new Error('quiz answer not saved')
+    quiz.answers[blockOrder] = {
+      selected_index: selectedIndex,
+      is_correct: res.is_correct,
+      correct_index: res.correct_index,
+    }
+  } catch {
+    if (slug === route.params.lessonSlug) quiz.errors[blockOrder] = true
+  } finally {
+    if (slug === route.params.lessonSlug) delete quiz.pending[blockOrder]
+  }
+}
+
+async function loadQuizAnswers(seq) {
+  const l = lesson.value
+  if (!canAnswerQuiz.value || !l) return
+  try {
+    const rows = await progressApi.getQuizAnswers(l.slug)
+    if (seq !== loadSeq) return
+    for (const row of rows || []) {
+      quiz.answers[row.block_order] = {
+        selected_index: row.selected_index,
+        is_correct: row.is_correct,
+        correct_index: row.correct_index,
+      }
+    }
+  } catch {
+    /* non-blocking: the learner can still answer */
+  }
+}
+
+async function loadSubjectNav(seq) {
+  const l = lesson.value
+  nextSubject.value = null
+  if (!endOfSubject.value || !l?.track_slug) return
+  try {
+    const track = await curriculumApi.getTrack(l.track_slug)
+    if (seq !== loadSeq) return
+    const subjects = track.subjects || []
+    const i = subjects.findIndex(s => s.slug === l.subject_slug)
+    nextSubject.value = i >= 0 ? (subjects[i + 1] || null) : null
+  } catch {
+    nextSubject.value = null
   }
 }
 
@@ -333,17 +450,25 @@ function updateReadingProgress() {
 }
 
 async function loadLesson(slug, lang) {
+  const seq = ++loadSeq
   // Only show the skeleton when there's nothing on screen yet — keeps the
   // prerendered content visible while a logged-in refetch upgrades it in place.
   if (!lesson.value) loading.value = true
   error.value = ''
   try {
-    lesson.value = await curriculumApi.getLesson(slug, lang)
+    const next = await curriculumApi.getLesson(slug, lang)
+    if (seq !== loadSeq) return
+    lesson.value = next
+    loading.value = false
+    loadSubjectNav(seq)
     if (auth.isLoggedIn) await progress.fetchProgress()
+    if (seq !== loadSeq) return
+    await loadQuizAnswers(seq)
   } catch (e) {
+    if (seq !== loadSeq) return
     error.value = e.response?.status === 404 ? t('lesson.notFound') : t('lesson.loadError')
   } finally {
-    loading.value = false
+    if (seq === loadSeq) loading.value = false
   }
 }
 
@@ -352,7 +477,13 @@ const feedbackTrackSlug = ref('')
 const feedbackTrackTitle = ref('')
 
 async function handleMarkComplete() {
-  await progress.markComplete(lesson.value.slug)
+  completeError.value = ''
+  try {
+    await progress.markComplete(lesson.value.slug)
+  } catch {
+    completeError.value = t('lesson.markCompleteError')
+    return
+  }
   // Pull any freshly-earned badges (the global modal pops them with confetti).
   if (features.isEnabled('badges')) await badges.fetchUnseen()
   // Only prompt for feedback if no badge celebration is queued (avoid overlap).
@@ -384,19 +515,47 @@ function markFeedbackSeen() {
 function onFeedbackClose() { markFeedbackSeen(); showFeedback.value = false }
 function onFeedbackSubmitted() { markFeedbackSeen(); showFeedback.value = false }
 
-async function handleEnroll() {
-  if (enrolling.value) return
-  enrolling.value = true
+async function handleUndoComplete() {
+  undoError.value = ''
   try {
-    await progress.enrollTrack(lesson.value.track_slug)
-    // Reload the lesson — backend will now return full content
-    await loadLesson(route.params.lessonSlug)
-  } finally {
-    enrolling.value = false
+    await progress.uncompleteLesson(lesson.value.slug)
+  } catch {
+    undoError.value = t('lesson.undoError')
   }
 }
 
-watch(() => route.params.lessonSlug, (slug) => { if (slug) loadLesson(slug) })
+async function handleEnroll() {
+  if (enrolling.value) return
+  enrolling.value = true
+  enrollError.value = ''
+  try {
+    // No language argument: the store keeps the learner's saved track language.
+    await progress.enrollTrack(lesson.value.track_slug)
+  } catch {
+    enrollError.value = t('lesson.enrollError')
+    return
+  } finally {
+    enrolling.value = false
+  }
+  // Reload the lesson — backend will now return full content
+  await loadLesson(route.params.lessonSlug)
+}
+
+watch(() => route.params.lessonSlug, (slug) => {
+  if (!slug) return
+  // Keep the chosen language across next/prev: prefer the saved track choice.
+  const lang = (lesson.value?.track_slug && progress.getTrackLanguage(lesson.value.track_slug))
+    || currentLang.value
+  lesson.value = null
+  loading.value = true
+  error.value = ''
+  enrollError.value = ''
+  completeError.value = ''
+  undoError.value = ''
+  nextSubject.value = null
+  resetQuiz()
+  loadLesson(slug, lang)
+})
 
 onMounted(() => {
   // Public content is already prerendered/hydrated; refetch only when there's
