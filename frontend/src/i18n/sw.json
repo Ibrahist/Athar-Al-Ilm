@@ -25,6 +25,8 @@
     "switchLanguage": "Badili hadi {language}"
   },
   "hadith": {
+    "booksByTopic": "Vitabu vyenye hadithi kuhusu {topic}.",
+    "topicCountNote": "Idadi ni ya hadithi za HadeethEnc, kulingana na mkusanyaji iliyemtaja. Vitabu viwili vya hadithi 40 haviorodheshwi hivi.",
     "allTopics": "Mada zote",
     "allBooks": "Vitabu vyote",
     "title": "Hadithi",

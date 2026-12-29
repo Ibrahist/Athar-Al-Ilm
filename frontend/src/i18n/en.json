@@ -25,6 +25,8 @@
     "switchLanguage": "Switch to {language}"
   },
   "hadith": {
+    "booksByTopic": "Books with narrations on {topic}.",
+    "topicCountNote": "Counts cover HadeethEnc's narrations, by the collector it names. The two 40-hadith collections aren't listed this way.",
     "allTopics": "All topics",
     "allBooks": "All books",
     "title": "Hadith",

@@ -25,6 +25,8 @@
     "switchLanguage": "التبديل إلى {language}"
   },
   "hadith": {
+    "booksByTopic": "الكتب التي فيها أحاديث في: {topic}.",
+    "topicCountNote": "العدد خاص بأحاديث موسوعة HadeethEnc بحسب من رواه كما ذكرت. ولا يشمل ذلك الأربعينين.",
     "allTopics": "كل الموضوعات",
     "allBooks": "كل الكتب",
     "title": "الحديث",

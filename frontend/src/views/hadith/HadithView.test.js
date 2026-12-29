@@ -17,6 +17,7 @@ vi.mock('@/api/hadeeth', () => ({
     one: async () => ({ id: '9', hadeeth_ar: 'نص', hadeeth: 'Text', explanation: 'Why' }),
   },
 }))
+vi.mock('./topicBooks.json', () => ({ default: { books: ['bukhari'], masks: { 9: 1 } } }))
 vi.mock('@/api/ummahHadith', () => ({
   UMMAH_STRONG_COLLECTIONS: ['bukhari'],
   ummahHadithApi: {
@@ -86,21 +87,33 @@ describe('HadithView', () => {
     expect(wrapper.get('mark').text()).toBe('‘Ā’ishah')
   })
 
-  it('switches between topics and books from the dropdown', async () => {
-    const { wrapper, router } = await mountAt('/hadith?mode=topics')
-    const picker = wrapper.get('[data-testid="hadith-picker"]')
-    await picker.setValue('book:bukhari')
+  it('filters the books by topic and opens that book on the topic', async () => {
+    const { wrapper, router } = await mountAt('/hadith')
+    const picker = () => wrapper.get('[data-testid="hadith-picker"]')
+    await picker().setValue('cat:1')
     await flushPromises()
-    expect(router.currentRoute.value.query).toEqual({ mode: 'books', book: 'bukhari' })
-    await picker.setValue('cat:1')
+    await vi.waitFor(() => expect(wrapper.text()).toContain('1 narrations'))
+    expect(router.currentRoute.value.query).toEqual({ mode: 'books', topic: '1' })
+    expect(wrapper.text()).toContain('1 narrations')
+    expect(wrapper.text()).not.toContain('100 narrations')
+
+    await button(wrapper, 'Sahih al-Bukhari').trigger('click')
     await flushPromises()
-    expect(router.currentRoute.value.query).toEqual({ cat: '1' })
+    expect(router.currentRoute.value.query).toEqual({ mode: 'books', book: 'bukhari', topic: '1' })
+    expect(wrapper.text()).toContain('Why')
+  })
+
+  it('switches to the topics view from the picker', async () => {
+    const { wrapper, router } = await mountAt('/hadith')
+    await wrapper.get('[data-testid="hadith-picker"]').setValue('view')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ mode: 'topics' })
   })
 
   it('opens on books by default', async () => {
     const { wrapper } = await mountAt('/hadith')
     expect(wrapper.text()).toContain('Sahih al-Bukhari')
-    expect(wrapper.get('[data-testid="hadith-picker"]').element.value).toBe('books')
+    expect(wrapper.get('[data-testid="hadith-picker"]').element.value).toBe('')
   })
 
   it('opens a book narration from a typed reference', async () => {

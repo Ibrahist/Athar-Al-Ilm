@@ -5,17 +5,17 @@
       <BrandCover variant="thumb" :seed="String(categoryId)" :step="step" />
       <div class="min-w-0">
         <h2 class="text-lg font-semibold leading-snug text-gray-900" dir="auto">{{ title }}</h2>
-        <p v-if="rows.length" class="text-xs tabular-nums text-gray-500">{{ rows.length }} {{ t('hadith.narrations') }}</p>
+        <p v-if="inScope.length" class="text-xs tabular-nums text-gray-500">{{ inScope.length }} {{ t('hadith.narrations') }}</p>
       </div>
     </header>
 
-    <div class="flex justify-end gap-2" :class="narrationId ? 'lg:hidden' : ''">
+    <div class="flex justify-end gap-2" :class="narrationId && !only ? 'lg:hidden' : ''">
       <HadithSearchInput v-if="!narrationId && categoryId" v-model="filter" class="min-w-0 flex-1" :label="t('hadith.filterNarrations')" />
       <slot name="tools" />
     </div>
 
     <template v-if="narrationId">
-      <div v-if="rows.length" class="flex justify-end gap-3">
+      <div v-if="inScope.length" class="flex justify-end gap-3">
         <button type="button" class="athar-btn-secondary" :disabled="!prevId" @click="emit('open', prevId)">
           {{ t('hadith.prev') }}
         </button>
@@ -87,6 +87,8 @@ const props = defineProps({
   title: { type: String, default: '' },
   step: { type: Number, default: 0 },
   titles: { type: Object, required: true },
+  // Narration ids to keep, when the topic is narrowed to one book.
+  only: { type: Set, default: null },
 })
 
 const emit = defineEmits(['open'])
@@ -103,16 +105,19 @@ const filter = ref('')
 const shown = ref(PAGE)
 let seq = 0
 
+const inScope = computed(() =>
+  props.only ? rows.value.filter(r => props.only.has(String(r.id))) : rows.value,
+)
 const filtered = computed(() =>
-  filter.value.trim() ? rows.value.filter(r => matches(r.key, filter.value)) : rows.value,
+  filter.value.trim() ? inScope.value.filter(r => matches(r.key, filter.value)) : inScope.value,
 )
 const visible = computed(() => filtered.value.slice(0, shown.value))
 
-const position = computed(() => rows.value.findIndex(r => String(r.id) === String(props.narrationId)))
-const prevId = computed(() => (position.value > 0 ? rows.value[position.value - 1].id : null))
-const nextId = computed(() => (position.value >= 0 ? rows.value[position.value + 1]?.id ?? null : null))
+const position = computed(() => inScope.value.findIndex(r => String(r.id) === String(props.narrationId)))
+const prevId = computed(() => (position.value > 0 ? inScope.value[position.value - 1].id : null))
+const nextId = computed(() => (position.value >= 0 ? inScope.value[position.value + 1]?.id ?? null : null))
 
-const numberOf = id => rows.value.findIndex(r => r.id === id) + 1
+const numberOf = id => inScope.value.findIndex(r => r.id === id) + 1
 const entry = id => store.get(`${props.language}:${id}`)
 const isLoading = id => !entry(id) || entry(id).status === 'loading'
 const errorFor = id => (entry(id)?.status === 'error' ? t('hadith.loadError') : '')

@@ -13,7 +13,14 @@
         >
           <div class="flex flex-col gap-4 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:rounded-2xl lg:border lg:border-gray-200 lg:bg-white lg:p-3">
             <div class="flex gap-2">
-              <HadithPicker class="order-1 lg:hidden" :model-value="picked" :books="books" :topics="topCategories" @pick="pick" />
+              <HadithPicker
+                class="order-1"
+                :class="mode === 'topics' ? 'lg:hidden' : ''"
+                :model-value="picked"
+                :topics="topCategories"
+                :other-view="otherView"
+                @pick="pick"
+              />
               <template v-if="mode === 'topics'">
                 <HadithSearchInput v-model="topicQuery" class="min-w-0 flex-1" :label="t('hadith.searchTopics')" />
                 <HadithLanguageSelect class="order-2" :model-value="language" :languages="LANGUAGES" :short="!wide" @update:model-value="setLanguage" />
@@ -46,17 +53,21 @@
                       </button>
                     </li>
                   </ul>
-                  <ul v-if="bookMatches.length" role="list" class="flex flex-col gap-2 lg:gap-1">
+                  <p v-if="filterTopic && splitError" class="text-sm text-red-600">{{ t('hadith.loadError') }}</p>
+                  <p v-else-if="filterTopic && !split" class="text-sm text-gray-500">{{ t('hadith.searching') }}</p>
+                  <ul v-else-if="bookMatches.length" role="list" class="flex flex-col gap-2 lg:gap-1">
                     <li v-for="book in bookMatches" :key="book.key">
                       <HadithBookRow
                         :book="book"
                         :step="books.indexOf(book)"
+                        :count="split ? split[book.key].size : null"
                         :selected="activeBook?.key === book.key"
-                        @select="key => go({ mode: 'books', book: key })"
+                        @select="key => go({ mode: 'books', book: key, topic: query.topic })"
                       />
                     </li>
                   </ul>
                   <p v-else-if="!references.length" class="text-sm text-gray-500">{{ t('hadith.noResults') }}</p>
+                  <p v-if="filterTopic" class="text-xs text-gray-500">{{ t('hadith.topicCountNote') }}</p>
                   <HadithCoverCredits :books="books" />
                 </template>
               </template>
@@ -138,19 +149,37 @@
             @open="id => go({ cat: activeCategory && String(activeCategory.id), id: String(id) })"
           >
             <template #tools>
-              <HadithPicker class="lg:hidden" :model-value="picked" :books="books" :topics="topCategories" @pick="pick" />
+              <HadithPicker class="lg:hidden" :model-value="picked" :topics="topCategories" :other-view="otherView" @pick="pick" />
               <HadithLanguageSelect class="lg:hidden" short :model-value="language" :languages="LANGUAGES" @update:model-value="setLanguage" />
             </template>
           </HadithTopicPane>
+          <HadithTopicPane
+            v-else-if="mode === 'books' && activeBook && filterTopic && split"
+            :key="activeBook.key"
+            :language="language"
+            :language-name="languageName"
+            :category-id="filterTopic.id"
+            :narration-id="narrationId"
+            :title="`${activeBook.name} · ${filterTopic.title}`"
+            :step="topCategories.indexOf(filterTopic)"
+            :titles="titles"
+            :only="split[activeBook.key]"
+            @open="id => go({ mode: 'books', book: activeBook.key, topic: query.topic, id: String(id) })"
+          >
+            <template #tools>
+              <HadithPicker class="lg:hidden" :model-value="picked" :topics="topCategories" :other-view="otherView" @pick="pick" />
+              <HadithLanguageSelect short :model-value="language" :languages="LANGUAGES" @update:model-value="setLanguage" />
+            </template>
+          </HadithTopicPane>
           <HadithBookPane
-            v-else-if="mode === 'books' && activeBook"
+            v-else-if="mode === 'books' && activeBook && !query.topic"
             :book="activeBook"
             :number="query.n ? String(query.n) : null"
             @open="n => go({ mode: 'books', book: activeBook.key, n: String(n) })"
             @jump="jumpTo"
           >
             <template #tools>
-              <HadithPicker class="lg:hidden" :model-value="picked" :books="books" :topics="topCategories" @pick="pick" />
+              <HadithPicker class="lg:hidden" :model-value="picked" :topics="topCategories" :other-view="otherView" @pick="pick" />
             </template>
           </HadithBookPane>
         </section>
@@ -176,6 +205,7 @@ import HadithSearchInput from './HadithSearchInput.vue'
 import HadithPicker from './HadithPicker.vue'
 import HadithLanguageSelect from './HadithLanguageSelect.vue'
 import HadithCoverCredits from './HadithCoverCredits.vue'
+import { loadBookIndex, splitByBook } from './topicBooks.js'
 import { createTitleIndex, excerpt, isArabic, matches, normalizeForSearch, parseReference, queryVariants } from './hadithSearch.js'
 
 const LANGUAGES = [
@@ -223,9 +253,11 @@ useSeo(() => {
 // The URL is the state, so the phone's back gesture returns to the list.
 const query = computed(() => route.query)
 // Books open first; topic links carry mode=topics, a topic or a narration.
-const mode = computed(() =>
-  query.value.mode === 'topics' || query.value.cat || query.value.id ? 'topics' : 'books',
-)
+const mode = computed(() => {
+  const q = query.value
+  if (q.mode === 'topics' || q.cat) return 'topics'
+  return q.id && !q.book && !q.topic ? 'topics' : 'books'
+})
 const defaultLanguage = computed(() => (['ar', 'sw'].includes(locale.value) ? locale.value : 'en'))
 const language = computed(() =>
   LANGUAGES.some(l => l.code === query.value.lang) ? query.value.lang : defaultLanguage.value,
@@ -241,20 +273,22 @@ function go({ mode: nextMode, ...rest }, { replace = false } = {}) {
   if (nextMode === 'books') next.mode = 'books'
   else if (nextMode === 'topics' && !next.cat && !next.id) next.mode = 'topics'
   if (query.value.lang) next.lang = query.value.lang
-  if (!next.cat) delete next.cat
+  for (const key of Object.keys(next)) if (!next[key]) delete next[key]
   router[replace ? 'replace' : 'push']({ query: next })
 }
 
 const picked = computed(() => {
-  if (mode.value === 'books') return activeBook.value ? `book:${activeBook.value.key}` : 'books'
-  return activeCategory.value ? `cat:${activeCategory.value.id}` : 'topics'
+  if (mode.value === 'books') return filterTopic.value ? `cat:${filterTopic.value.id}` : ''
+  return activeCategory.value ? `cat:${activeCategory.value.id}` : ''
 })
+const otherView = computed(() => t(mode.value === 'books' ? 'hadith.modeTopics' : 'hadith.modeBooks'))
 
+// On books the picker filters; on topics it opens the topic.
 function pick(value) {
-  const [kind, id] = value.split(':')
-  if (kind === 'cat') go({ cat: id })
-  else if (kind === 'book') go({ mode: 'books', book: id })
-  else go({ mode: kind })
+  const id = value.startsWith('cat:') ? value.slice(4) : null
+  if (value === 'view') go({ mode: mode.value === 'books' ? 'topics' : 'books' })
+  else if (mode.value === 'books') go({ mode: 'books', book: query.value.book, topic: id })
+  else go(id ? { cat: id } : { mode: 'topics' })
 }
 
 // Typing a number updates one history entry instead of adding one per digit.
@@ -296,22 +330,44 @@ const activeCategory = computed(() => {
   return wide.value && !query.value.id ? topCategories.value[0] || null : null
 })
 
+const filterTopic = computed(() =>
+  mode.value === 'books' && query.value.topic
+    ? topCategories.value.find(c => String(c.id) === String(query.value.topic)) || null
+    : null,
+)
+
+// Narration ids per book for the filtered topic.
+const split = ref(null)
+const splitError = ref(false)
+let splitSeq = 0
+
 const activeBook = computed(() => {
   if (mode.value !== 'books') return null
   if (query.value.book) return books.value.find(b => b.key === query.value.book) || null
-  return wide.value ? books.value[0] || null : null
+  if (!wide.value) return null
+  if (!query.value.topic) return books.value[0] || null
+  return books.value.find(b => split.value?.[b.key]?.size) || null
 })
 
 // On phones the opened item takes over the page heading.
 const header = computed(() => {
   const item = !wide.value && detailOpen.value ? activeBook.value || activeCategory.value : null
   if (item) {
-    const count = item.total_hadiths || item.hadeeths_count
-    return { title: item.name || item.title, description: count ? `${count} ${t('hadith.narrations')}` : '' }
+    const narrowed = mode.value === 'books' && filterTopic.value && split.value
+    const count = narrowed ? split.value[item.key].size : item.total_hadiths || item.hadeeths_count
+    const description = count || narrowed ? `${count} ${t('hadith.narrations')}` : ''
+    return {
+      title: item.name || item.title,
+      description: narrowed ? `${description} · ${filterTopic.value.title}` : description,
+    }
   }
   return {
     title: t('hadith.title'),
-    description: mode.value === 'books' ? t('hadith.booksSubtitle') : t('hadith.subtitle'),
+    description: mode.value === 'topics'
+      ? t('hadith.subtitle')
+      : filterTopic.value
+        ? t('hadith.booksByTopic', { topic: filterTopic.value.title })
+        : t('hadith.booksSubtitle'),
   }
 })
 
@@ -359,7 +415,23 @@ watch([topicQuery, language, topCategories], ([text, lang, topics]) => {
 const matchBooks = text =>
   books.value.filter(b => matches(normalizeForSearch(`${b.name} ${b.arabic_name} ${b.key}`), text))
 
-const bookMatches = computed(() => matchBooks(parseReference(bookQuery.value)?.name ?? bookQuery.value))
+const bookMatches = computed(() => {
+  const found = matchBooks(parseReference(bookQuery.value)?.name ?? bookQuery.value)
+  return split.value ? found.filter(b => split.value[b.key]?.size) : found
+})
+
+watch([filterTopic, language], async ([topic, lang]) => {
+  const mine = ++splitSeq
+  split.value = null
+  splitError.value = false
+  if (!topic) return
+  try {
+    const [rows, index] = await Promise.all([titles.titlesFor(lang, topic.id), loadBookIndex()])
+    if (mine === splitSeq) split.value = splitByBook(rows, index)
+  } catch {
+    if (mine === splitSeq) splitError.value = true
+  }
+}, { immediate: true })
 
 const references = computed(() => {
   const ref_ = parseReference(bookQuery.value)

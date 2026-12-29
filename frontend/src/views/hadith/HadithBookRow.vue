@@ -24,8 +24,8 @@
     <span class="min-w-0 flex-1">
       <span class="block leading-snug"><bdi>{{ book.name }}</bdi></span>
       <span v-if="book.arabic_name" class="block text-xs font-normal leading-relaxed text-gray-500" ><bdi lang="ar">{{ book.arabic_name }}</bdi></span>
-      <span v-if="book.total_hadiths" class="block text-xs font-normal tabular-nums text-gray-500">
-        {{ book.total_hadiths }} {{ t('hadith.narrations') }}
+      <span v-if="count ?? book.total_hadiths" class="block text-xs font-normal tabular-nums text-gray-500">
+        {{ count ?? book.total_hadiths }} {{ t('hadith.narrations') }}
       </span>
     </span>
   </button>
@@ -42,6 +42,8 @@ const { t } = useI18n({ useScope: 'global' })
 defineProps({
   book: { type: Object, required: true },
   step: { type: Number, default: 0 },
+  // Set when a topic filter narrows the book.
+  count: { type: Number, default: null },
   selected: { type: Boolean, default: false },
 })
 
