@@ -8,6 +8,7 @@ from apps.users.models import User
 from apps.curriculum.models import Track, Subject
 from apps.lessons.models import Lesson, LessonView
 from apps.progress.models import LessonProgress, UserProgress
+from apps.progress.completion import published_lesson_slugs
 from apps.feedback.models import TrackFeedback
 
 
@@ -70,7 +71,11 @@ def _track_readers_series(track_slug, days=30):
 
 def _top_tracks(limit=5):
     pipeline = [
-        {'$match': {'completed': True, 'track_slug': {'$nin': [None, '']}}},
+        {'$match': {
+            'completed': True,
+            'track_slug': {'$nin': [None, '']},
+            'lesson_slug': {'$in': list(published_lesson_slugs())},
+        }},
         {'$group': {'_id': '$track_slug', 'count': {'$sum': 1}}},
         {'$sort': {'count': -1}},
         {'$limit': limit},
@@ -109,7 +114,9 @@ class AdminOverviewStatsView(APIView):
             'published_tracks': Track.objects(is_published=True).count(),
             'published_subjects': Subject.objects(is_published=True).count(),
             'published_lessons': Lesson.objects(status='published').count(),
-            'total_lessons_completed': LessonProgress.objects(completed=True).count(),
+            'total_lessons_completed': LessonProgress.objects(
+                completed=True, lesson_slug__in=list(published_lesson_slugs()),
+            ).count(),
             'active_users_7d': active_users_7d,
             'feedback_average': feedback_average,
             'feedback_count': feedback_count,
@@ -143,7 +150,11 @@ class AdminTrackStatsView(APIView):
         enrolled_count = UserProgress.objects(enrolled_tracks=track_slug).count()
 
         pipeline = [
-            {'$match': {'track_slug': track_slug, 'completed': True}},
+            {'$match': {
+                'track_slug': track_slug,
+                'completed': True,
+                'lesson_slug': {'$in': list(published_lesson_slugs())},
+            }},
             {'$group': {'_id': '$user', 'c': {'$sum': 1}}},
         ]
         per_user_counts = [r['c'] for r in LessonProgress.objects.aggregate(pipeline)]

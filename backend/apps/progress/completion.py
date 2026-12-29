@@ -6,6 +6,20 @@ from apps.curriculum.models import Track, Subject
 from .models import LessonProgress
 
 
+def published_lesson_slugs():
+    """Slugs of lessons that count toward progress right now: published lessons in
+    published subjects of published tracks (same rule as track_completion)."""
+    track_ids = list(Track.objects(is_published=True).scalar('id'))
+    subject_ids = list(Subject.objects(is_published=True, track__in=track_ids).scalar('id'))
+    return set(Lesson.objects(subject__in=subject_ids, status='published').scalar('slug'))
+
+
+def completed_lesson_slugs(user):
+    """Slugs `user` has completed that are still published."""
+    done = set(LessonProgress.objects(user=user, completed=True).scalar('lesson_slug'))
+    return done & published_lesson_slugs()
+
+
 def track_completion(user, track_slug):
     """Return (completed_count, total_count) of published lessons across the
     published subjects of a published track, for `user`. total==0 if the track

@@ -4,23 +4,37 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
+from mongoengine.errors import NotUniqueError
+from pymongo.errors import DuplicateKeyError
 
 from apps.lessons.models import Lesson
 from apps.curriculum.models import Track, Subject
 from apps.common.permissions import section_required
 from apps.curriculum.visibility import lesson_is_visible_to
-from .models import LessonProgress, UserProgress, QuizAttempt
-from .completion import track_is_complete, track_completion
+from .models import LessonProgress, UserProgress, QuizAttempt, effective_streak
+from .completion import (
+    track_is_complete, track_completion, completed_lesson_slugs, published_lesson_slugs,
+)
 
 logger = logging.getLogger(__name__)
 
 
+def _retry_on_duplicate(write):
+    """Concurrent first writes race on a unique index; the retry finds the winner's row."""
+    try:
+        return write()
+    except (DuplicateKeyError, NotUniqueError):
+        return write()
+
+
 def _get_or_create_user_progress(user):
-    up = UserProgress.objects(user=user).first()
-    if not up:
-        up = UserProgress(user=user, enrolled_tracks=[], updated_at=datetime.now(timezone.utc))
-        up.save()
-    return up
+    now = datetime.now(timezone.utc)
+    return _retry_on_duplicate(lambda: UserProgress.objects(user=user).modify(
+        upsert=True,
+        new=True,
+        set_on_insert__enrolled_tracks=[],
+        set_on_insert__updated_at=now,
+    ))
 
 
 def _valid_language(code):
@@ -58,20 +72,19 @@ class MarkCompleteView(APIView):
         subject_slug = lesson.subject.slug
         track_slug = lesson.subject.track.slug if lesson.subject.track else ''
 
-        lp = LessonProgress.objects(user=request.user, lesson=lesson).first()
-        if not lp:
-            lp = LessonProgress(
-                user=request.user,
-                lesson=lesson,
-                lesson_slug=slug,
-                subject_slug=subject_slug,
-                track_slug=track_slug,
-            )
-
-        already_done = lp.completed
-        lp.completed = True
-        lp.completed_at = datetime.now(timezone.utc)
-        lp.save()
+        # Atomic upsert: `prev` is the row before this request (None when it was created here).
+        prev = _retry_on_duplicate(lambda: LessonProgress.objects(
+            user=request.user, lesson=lesson,
+        ).modify(
+            upsert=True,
+            new=False,
+            set__completed=True,
+            set__completed_at=datetime.now(timezone.utc),
+            set_on_insert__lesson_slug=slug,
+            set_on_insert__subject_slug=subject_slug,
+            set_on_insert__track_slug=track_slug,
+        ))
+        already_done = bool(prev and prev.completed)
 
         if not already_done:
             up = _get_or_create_user_progress(request.user)
@@ -100,12 +113,41 @@ class MarkCompleteView(APIView):
         return Response({'lesson_slug': slug, 'completed': True})
 
 
+def _continue_target(user, last_lp, completed_set):
+    """Where to resume after `last_lp`: the next uncompleted visible lesson in order,
+    across the track's subjects. If nothing follows, the earliest uncompleted one."""
+    last_lesson = last_lp.lesson
+    if not lesson_is_visible_to(last_lesson, user):
+        return None
+    track = last_lesson.subject.track
+
+    ordered = []
+    for subj in Subject.objects(track=track, is_published=True).order_by('order'):
+        for lesson in Lesson.objects(subject=subj, status='published').only('slug', 'title').order_by('order'):
+            ordered.append((subj, lesson))
+
+    pos = next((i for i, (_, l) in enumerate(ordered) if l.slug == last_lesson.slug), -1)
+    target = (
+        next(((s, l) for s, l in ordered[pos + 1:] if l.slug not in completed_set), None)
+        or next(((s, l) for s, l in ordered if l.slug not in completed_set), None)
+    )
+    if not target:
+        return None
+    subj, lesson = target
+    return {
+        'lesson_slug': lesson.slug,
+        'lesson_title': lesson.title,
+        'subject_title': subj.title,
+        'subject_slug': subj.slug,
+        'track_slug': track.slug,
+    }
+
+
 class UserProgressView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        completed_qs = LessonProgress.objects(user=request.user, completed=True)
-        completed_slugs = list(completed_qs.scalar('lesson_slug'))
+        completed_slugs = sorted(completed_lesson_slugs(request.user))
 
         up = UserProgress.objects(user=request.user).first()
 
@@ -118,47 +160,18 @@ class UserProgressView(APIView):
         if up:
             enrolled_tracks = up.enrolled_tracks or []
             track_languages = up.track_languages or {}
-            current_streak = up.current_streak_days or 0
+            current_streak = effective_streak(up)
             longest_streak = up.longest_streak_days or 0
             last_activity = up.last_activity_date.isoformat() if up.last_activity_date else None
 
-        # Continue learning: find the next uncompleted lesson after the last activity
         continue_learning = None
-        completed_set = set(completed_slugs)
         last_lp = LessonProgress.objects(
             user=request.user, completed=True
         ).order_by('-completed_at').first()
 
         if last_lp:
             try:
-                last_lesson = last_lp.lesson
-                if not lesson_is_visible_to(last_lesson, request.user):
-                    raise LookupError('hidden')
-                # Try next lesson in same subject that isn't completed yet
-                nxt = Lesson.objects(
-                    subject=last_lesson.subject,
-                    status='published',
-                    order__gt=last_lesson.order,
-                ).order_by('order').first()
-
-                if nxt and nxt.slug in completed_set:
-                    nxt = None  # already done, don't suggest it
-
-                target = nxt if nxt else None
-
-                # If nothing left in this subject, fall back to last lesson
-                # only if it itself is NOT completed (shouldn't happen, but guard it)
-                if target is None and last_lesson.slug not in completed_set:
-                    target = last_lesson
-
-                if target:
-                    continue_learning = {
-                        'lesson_slug': target.slug,
-                        'lesson_title': target.title,
-                        'subject_title': target.subject.title,
-                        'subject_slug': target.subject.slug,
-                        'track_slug': last_lp.track_slug,
-                    }
+                continue_learning = _continue_target(request.user, last_lp, set(completed_slugs))
             except Exception:
                 pass
 
@@ -288,66 +301,103 @@ class TracksProgressView(APIView):
         return Response(result)
 
 
-class SaveQuizAnswerView(APIView):
-    """Save a user's quiz answer for a specific block in a lesson."""
+def _visible_lesson(slug, user):
+    """The published lesson `user` may see, else None (missing and hidden look the same)."""
+    lesson = Lesson.objects(slug=slug, status='published').first()
+    if not lesson or not lesson_is_visible_to(lesson, user):
+        return None
+    return lesson
+
+
+def _json_int(value):
+    """Integers from JSON only; bools and strings are rejected."""
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+class QuizAnswerView(APIView):
+    """GET: the current user's saved quiz answers for a lesson.
+    POST: save (replace) one answer for a quiz block and grade it server-side."""
     permission_classes = [IsAuthenticated]
 
-    def post(self, request, slug):
-        lesson = Lesson.objects(slug=slug, status='published').first()
+    def get(self, request, slug):
+        lesson = _visible_lesson(slug, request.user)
         if not lesson:
             return Response({'detail': 'Lesson not found.'}, status=status.HTTP_404_NOT_FOUND)
-        if not lesson_is_visible_to(lesson, request.user):
+
+        attempts = QuizAttempt.objects(user=request.user, lesson_slug=slug).order_by('block_order')
+        return Response([
+            {
+                'block_order': a.block_order,
+                'selected_index': a.selected_index,
+                'is_correct': bool(a.is_correct),
+                'correct_index': a.correct_index,
+            }
+            for a in attempts
+        ])
+
+    def post(self, request, slug):
+        lesson = _visible_lesson(slug, request.user)
+        if not lesson:
             return Response({'detail': 'Lesson not found.'}, status=status.HTTP_404_NOT_FOUND)
 
-        block_order = request.data.get('block_order')
-        selected_index = request.data.get('selected_index')
+        data = request.data if isinstance(request.data, dict) else {}
+        block_order = _json_int(data.get('block_order'))
+        selected_index = _json_int(data.get('selected_index'))
         if block_order is None or selected_index is None:
-            return Response({'detail': 'block_order and selected_index are required.'}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {'detail': 'block_order and selected_index must be integers.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
-        # Find the quiz block for metadata
         quiz_block = next(
             (b for b in lesson.content_blocks if b.order == block_order and b.type == 'quiz'),
-            None
+            None,
         )
-        question = ''
-        selected_answer = ''
-        correct_index = None
-        is_correct = False
+        if not quiz_block:
+            return Response({'detail': 'No quiz block at that position.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        if quiz_block:
-            question = quiz_block.body.get('question', '')
-            options = quiz_block.body.get('options', [])
-            correct_index = quiz_block.body.get('correct')
-            selected_answer = options[selected_index] if 0 <= selected_index < len(options) else ''
-            is_correct = (selected_index == correct_index)
+        options = quiz_block.body.get('options') or []
+        if not isinstance(options, list) or not 0 <= selected_index < len(options):
+            return Response({'detail': 'selected_index is out of range.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        # Upsert — one record per user per lesson per block
-        attempt = QuizAttempt.objects(
+        question = quiz_block.body.get('question')
+        question = question if isinstance(question, str) else ''
+        selected_answer = str(options[selected_index])
+        correct_index = _json_int(quiz_block.body.get('correct'))
+        is_correct = selected_index == correct_index
+
+        # One record per user per lesson per block; replace any earlier answer.
+        QuizAttempt.objects(
             user=request.user,
             lesson_slug=slug,
             block_order=block_order,
-        ).first()
+        ).modify(
+            upsert=True,
+            set__question=question,
+            set__selected_index=selected_index,
+            set__selected_answer=selected_answer,
+            set__correct_index=correct_index,
+            set__is_correct=is_correct,
+            set__attempted_at=datetime.now(timezone.utc),
+        )
 
-        if attempt:
-            attempt.selected_index = selected_index
-            attempt.selected_answer = selected_answer
-            attempt.is_correct = is_correct
-            attempt.attempted_at = datetime.now(timezone.utc)
-        else:
-            attempt = QuizAttempt(
-                user=request.user,
-                lesson_slug=slug,
-                block_order=block_order,
-                question=question,
-                selected_index=selected_index,
-                selected_answer=selected_answer,
-                correct_index=correct_index,
-                is_correct=is_correct,
-                attempted_at=datetime.now(timezone.utc),
-            )
-        attempt.save()
+        return Response({'saved': True, 'is_correct': is_correct, 'correct_index': correct_index})
 
-        return Response({'saved': True, 'is_correct': is_correct})
+
+class UncompleteLessonView(APIView):
+    """Clear the current user's completion for a lesson (idempotent)."""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, slug):
+        lesson = _visible_lesson(slug, request.user)
+        if not lesson:
+            return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        LessonProgress.objects(user=request.user, lesson=lesson).update(
+            set__completed=False,
+            set__completed_at=None,
+        )
+        return Response({'lesson_slug': slug, 'completed': False})
 
 
 class AdminLessonStatsView(APIView):
@@ -390,7 +440,7 @@ class AdminLessonStatsView(APIView):
 
         # Summary: completion count per lesson slug
         pipeline = [
-            {'$match': {'completed': True}},
+            {'$match': {'completed': True, 'lesson_slug': {'$in': list(published_lesson_slugs())}}},
             {'$group': {'_id': '$lesson_slug', 'count': {'$sum': 1}}},
             {'$sort': {'count': -1}},
             {'$limit': 50},

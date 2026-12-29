@@ -4,8 +4,8 @@ when the `badges` feature is disabled, and to never raise into the caller."""
 from datetime import datetime, timezone
 
 from apps.features.service import feature_enabled
-from apps.progress.models import LessonProgress, UserProgress
-from apps.progress.completion import track_is_complete
+from apps.progress.models import UserProgress, effective_streak
+from apps.progress.completion import track_is_complete, completed_lesson_slugs
 from apps.emails.system_templates import send_system_email
 from apps.emails.transactional import badge_earned_email_body
 from .models import Badge, UserBadge
@@ -33,14 +33,13 @@ def _criteria_met(badge, user):
             need = int(badge.criteria_value)
         except (TypeError, ValueError):
             return False
-        return LessonProgress.objects(user=user, completed=True).count() >= need
+        return len(completed_lesson_slugs(user)) >= need
     if t == 'streak':
         try:
             need = int(badge.criteria_value)
         except (TypeError, ValueError):
             return False
-        up = UserProgress.objects(user=user).first()
-        return bool(up) and (up.current_streak_days or 0) >= need
+        return effective_streak(UserProgress.objects(user=user).first()) >= need
     # 'manual' (or unknown) is never auto-awarded.
     return False
 

@@ -6,7 +6,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.common.permissions import section_required
+from apps.curriculum.models import Track
 from apps.features.service import feature_enabled
+from apps.progress.completion import track_is_complete
+from apps.users.models import User
 from .models import TrackFeedback
 
 
@@ -47,6 +50,12 @@ class SubmitFeedbackView(APIView):
         if rating < 1 or rating > 5:
             return Response({'rating': 'Rating must be between 1 and 5.'}, status=status.HTTP_400_BAD_REQUEST)
 
+        track = Track.objects(slug=track_slug, is_published=True).first()
+        if not track or not track.is_visible_to(request.user):
+            return Response({'detail': 'Track not found.'}, status=status.HTTP_404_NOT_FOUND)
+        if not track_is_complete(request.user, track_slug):
+            return Response({'detail': 'Complete the track before giving feedback.'}, status=status.HTTP_403_FORBIDDEN)
+
         comment = (request.data.get('comment') or '').strip()[:2000]
         now = datetime.now(timezone.utc)
 
@@ -81,6 +90,26 @@ class MyTrackFeedbackView(APIView):
         return Response({'submitted': True, 'rating': fb.rating, 'comment': fb.comment})
 
 
+def _recent_comments_by_track(limit=10):
+    """{track_slug: [up to `limit` newest commented feedback rows]} in one aggregation."""
+    pipeline = [
+        {'$match': {'comment': {'$ne': ''}}},
+        {'$sort': {'updated_at': -1}},
+        {'$group': {'_id': '$track_slug', 'recent': {'$push': {
+            'rating': '$rating',
+            'comment': '$comment',
+            'at': '$updated_at',
+            'user': '$user',
+        }}}},
+        {'$project': {'recent': {'$slice': ['$recent', limit]}}},
+    ]
+    return {r['_id']: r['recent'] for r in TrackFeedback.objects.aggregate(pipeline)}
+
+
+def _user_ids(recent):
+    return {c['user'] for comments in recent.values() for c in comments if c.get('user')}
+
+
 class AdminFeedbackListView(APIView):
     """Admin: per-track aggregate (count, average, distribution) + recent comments."""
     permission_classes = [section_required('feedback')]
@@ -101,19 +130,21 @@ class AdminFeedbackListView(APIView):
             {'$sort': {'count': -1}},
         ]
         rows = list(TrackFeedback.objects.aggregate(pipeline))
+        recent = _recent_comments_by_track()
+        users = {u.pk: u for u in User.objects(id__in=_user_ids(recent))}
 
         result = []
         for r in rows:
             slug = r['_id']
-            # Up to 10 most recent comments for this track.
-            comments = []
-            for fb in TrackFeedback.objects(track_slug=slug, comment__ne='').order_by('-updated_at').limit(10):
-                comments.append({
-                    'rating': fb.rating,
-                    'comment': fb.comment,
-                    'at': _iso(fb.updated_at),
-                    'user': _user_chip(fb.user),
-                })
+            comments = [
+                {
+                    'rating': c['rating'],
+                    'comment': c['comment'],
+                    'at': _iso(c['at']),
+                    'user': _user_chip(users.get(c['user'])),
+                }
+                for c in recent.get(slug, [])
+            ]
             result.append({
                 'track_slug': slug,
                 'count': r['count'],
