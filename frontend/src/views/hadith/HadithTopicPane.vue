@@ -9,6 +9,11 @@
       </div>
     </header>
 
+    <div class="flex justify-end gap-2" :class="narrationId ? 'lg:hidden' : ''">
+      <HadithSearchInput v-if="!narrationId && categoryId" v-model="filter" class="min-w-0 flex-1" :label="t('hadith.filterNarrations')" />
+      <slot name="language" />
+    </div>
+
     <template v-if="narrationId">
       <div v-if="rows.length" class="flex justify-end gap-3">
         <button type="button" class="athar-btn-secondary" :disabled="!prevId" @click="emit('open', prevId)">
@@ -28,8 +33,6 @@
     </template>
 
     <template v-else-if="categoryId">
-      <HadithSearchInput v-model="filter" :label="t('hadith.filterNarrations')" />
-
       <div v-if="loading" class="flex flex-col gap-4">
         <div v-for="n in 3" :key="n" class="athar-card h-48 animate-pulse bg-gray-50" />
       </div>

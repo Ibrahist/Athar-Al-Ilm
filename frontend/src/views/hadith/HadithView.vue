@@ -3,9 +3,10 @@
   <PageShell width="list">
     <PageHeader :title="header.title" :description="header.description" />
 
-    <div class="space-y-8">
-      <div class="flex flex-wrap items-center justify-between gap-4">
-        <label class="min-w-0 flex-1 sm:max-w-sm">
+    <div class="flex flex-col gap-8">
+      <!-- Without the side panel, this is how to move between topics and books -->
+      <div class="lg:hidden">
+        <label class="block sm:max-w-sm">
           <span class="sr-only">{{ t('hadith.browseAs') }}</span>
           <select class="athar-control text-sm font-semibold" :value="picked" @change="pick($event.target.value)">
             <optgroup :label="t('hadith.modeTopics')">
@@ -19,16 +20,6 @@
           </select>
         </label>
 
-        <label v-if="mode === 'topics'">
-          <span class="sr-only">{{ t('hadith.language') }}</span>
-          <select
-            class="athar-control !w-auto !min-w-[7.5rem] text-sm"
-            :value="language"
-            @change="setLanguage($event.target.value)"
-          >
-            <option v-for="lang in LANGUAGES" :key="lang.code" :value="lang.code">{{ lang.native }}</option>
-          </select>
-        </label>
       </div>
 
       <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
@@ -39,10 +30,26 @@
           :aria-label="mode === 'topics' ? t('hadith.categories') : t('hadith.books')"
         >
           <div class="flex flex-col gap-4 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:rounded-2xl lg:border lg:border-gray-200 lg:bg-white lg:p-3">
-            <HadithSearchInput v-if="mode === 'topics'" v-model="topicQuery" :label="t('hadith.searchTopics')" />
-            <HadithSearchInput v-else v-model="bookQuery" :label="t('hadith.searchBooks')" />
+            <div class="flex gap-2">
+              <template v-if="mode === 'topics'">
+                <HadithSearchInput v-model="topicQuery" class="min-w-0 flex-1" :label="t('hadith.searchTopics')" />
+                <HadithLanguageSelect :model-value="language" :languages="LANGUAGES" @update:model-value="setLanguage" />
+              </template>
+              <HadithSearchInput v-else v-model="bookQuery" class="min-w-0 flex-1" :label="t('hadith.searchBooks')" />
+            </div>
 
             <div class="flex flex-col gap-4 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain">
+              <button
+                type="button"
+                class="hidden lg:flex min-h-11 shrink-0 items-center justify-between gap-2 px-1 text-xs font-semibold uppercase tracking-wide"
+                :class="mode === 'topics' ? 'text-brand' : 'text-gray-500 hover:text-brand'"
+                :aria-expanded="mode === 'topics'"
+                @click="go({})"
+              >
+                {{ t('hadith.modeTopics') }}
+                <i class="pi text-xs" :class="mode === 'topics' ? 'pi-chevron-down' : 'pi-chevron-right rtl:rotate-180'" aria-hidden="true" />
+              </button>
+
               <template v-if="mode === 'topics'">
                 <div v-if="catLoading" class="space-y-2">
                   <div v-for="n in 7" :key="n" class="h-16 rounded-xl bg-gray-100 animate-pulse" />
@@ -89,7 +96,18 @@
                 </template>
               </template>
 
-              <template v-else>
+              <button
+                type="button"
+                class="hidden lg:flex min-h-11 shrink-0 items-center justify-between gap-2 px-1 text-xs font-semibold uppercase tracking-wide"
+                :class="mode === 'books' ? 'text-brand' : 'text-gray-500 hover:text-brand'"
+                :aria-expanded="mode === 'books'"
+                @click="go({ mode: 'books' })"
+              >
+                {{ t('hadith.modeBooks') }}
+                <i class="pi text-xs" :class="mode === 'books' ? 'pi-chevron-down' : 'pi-chevron-right rtl:rotate-180'" aria-hidden="true" />
+              </button>
+
+              <template v-if="mode === 'books'">
                 <div v-if="bookLoading" class="space-y-2">
                   <div v-for="n in 6" :key="n" class="h-24 rounded-xl bg-gray-100 animate-pulse" />
                 </div>
@@ -121,7 +139,10 @@
         </aside>
 
         <!-- Reader: a panel on wide screens, its own screen on phones -->
-        <section class="min-w-0 lg:col-span-8 lg:block" :class="detailOpen ? '' : 'hidden'">
+        <section
+          class="min-w-0 lg:col-span-8 lg:block lg:rounded-2xl lg:border lg:border-gray-200 lg:bg-white lg:p-3"
+          :class="detailOpen ? '' : 'hidden'"
+        >
           <HadithTopicPane
             v-if="mode === 'topics' && (activeCategory || narrationId)"
             :language="language"
@@ -132,7 +153,11 @@
             :step="activeCategory ? topCategories.indexOf(activeCategory) : 0"
             :titles="titles"
             @open="id => go({ cat: activeCategory && String(activeCategory.id), id: String(id) })"
-          />
+          >
+            <template #language>
+              <HadithLanguageSelect class="lg:hidden" :model-value="language" :languages="LANGUAGES" @update:model-value="setLanguage" />
+            </template>
+          </HadithTopicPane>
           <HadithBookPane
             v-else-if="mode === 'books' && activeBook"
             :book="activeBook"
@@ -160,6 +185,7 @@ import HadithTopicPane from './HadithTopicPane.vue'
 import HadithBookRow from './HadithBookRow.vue'
 import HadithBookPane from './HadithBookPane.vue'
 import HadithSearchInput from './HadithSearchInput.vue'
+import HadithLanguageSelect from './HadithLanguageSelect.vue'
 import HadithCoverCredits from './HadithCoverCredits.vue'
 import { createTitleIndex, excerpt, isArabic, matches, normalizeForSearch, parseReference, queryVariants } from './hadithSearch.js'
 
