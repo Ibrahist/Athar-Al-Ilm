@@ -41,9 +41,15 @@ mongo_bytes=$(gzip -dc "$BACKUP_DIR/mongo.archive.gz" | wc -c)
 [[ "$mongo_bytes" -gt 0 ]] || { echo "EMPTY mongo backup in $BACKUP_DIR, aborting before build"; exit 3; }
 echo "==> backup ok: $BACKUP_DIR"
 
-# Unique per deploy so the frontend SSG build re-runs against the
-# current sitemap/content instead of reusing a stale cached layer.
-export CACHEBUST=$(date +%s)
+# Unique CACHEBUST per content dispatch or manual run. A push reuses the last value
+# unless frontend/ or backend/ changed, so docs/script-only pushes keep the SSG layer.
+TREE=$(git rev-parse HEAD:frontend HEAD:backend | sha256sum | cut -c1-16)
+if [[ "${EVENT_NAME:-manual}" != "push" || ! -f "$STATE_DIR/cachebust" || "$TREE" != "$(cat "$STATE_DIR/frontend-tree" 2>/dev/null)" ]]; then
+  date +%s > "$STATE_DIR/cachebust"
+  echo "$TREE" > "$STATE_DIR/frontend-tree"
+fi
+export CACHEBUST=$(cat "$STATE_DIR/cachebust")
+echo "==> CACHEBUST=$CACHEBUST (event ${EVENT_NAME:-manual})"
 
 "${COMPOSE[@]}" build --pull </dev/null
 "${COMPOSE[@]}" up -d --remove-orphans </dev/null
