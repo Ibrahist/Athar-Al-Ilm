@@ -74,23 +74,24 @@ UI strings live in `frontend/src/i18n/`.
 ### Setup
 
 ```bash
-# 1. Fork and clone the repo
-git clone https://github.com/your-username/tadabbur.git
-cd tadabbur
+# 1. Fork and clone the repo (or clone the canonical repo to read only)
+git clone https://github.com/atomicbaassas/Athar-Al-Ilm.git
+cd Athar-Al-Ilm
 
 # 2. Copy the environment template
 cp .env.example .env
 # Edit .env and fill in values for your local environment
 
-# 3. Start all services in development mode
-docker compose -f docker-compose.dev.yml up --build
+# 3. Start all services in development mode (both compose files are required)
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 ```
 
 | Service     | URL                      |
 |-------------|--------------------------|
 | Frontend    | http://localhost:5173    |
 | Backend API | http://localhost:8000    |
-| MinIO UI    | http://localhost:9001    |
+
+MinIO is not part of the Compose stack. For file uploads, point `MINIO_*` in `.env` at your own S3-compatible store (see [README → MinIO Setup](README.md#-minio-setup-file-storage)).
 
 ### Running Without Docker (Backend only)
 

@@ -1,0 +1,18 @@
+# Keep secrets, local state and caches out of the image (COPY . .).
+.git
+.gitignore
+.env
+.env.*
+Dockerfile
+.dockerignore
+**/__pycache__
+**/*.py[cod]
+.pytest_cache
+.coverage
+htmlcov
+.venv
+venv
+db.sqlite3
+data
+staticfiles
+mediafiles

@@ -13,6 +13,12 @@ services:
       MONGO_INITDB_DATABASE: ${MONGO_DB_NAME}
     volumes:
       - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand({ ping: 1 }).ok"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
     networks:
       - tadabbur_net
 
@@ -20,16 +26,31 @@ services:
     image: redis:7-alpine
     container_name: tadabbur_redis
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     networks:
       - tadabbur_net
 
   backend:
     build:
       context: ./backend
+    # One image for backend and celery: celery reuses this tag and does not build again.
+    image: athar-tadabbur-backend:latest
     container_name: tadabbur_backend
     restart: unless-stopped
     # GUNICORN_WORKERS (optional, in the server's .env): 2×vCPU+1 is a good rule.
-    command: sh -c "python manage.py migrate --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers ${GUNICORN_WORKERS:-4} --timeout 120"
+    # `exec` makes gunicorn PID 1 so `docker stop` / SIGTERM reaches it directly.
+    command: sh -c "python manage.py migrate --noinput && exec gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers ${GUNICORN_WORKERS:-4} --timeout 120"
+    # Liveness only: the socket accepts. Does not block deploys (remote-deploy polls it itself).
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
     env_file: .env
     volumes:
       - static_files:/app/staticfiles
@@ -41,8 +62,7 @@ services:
       - tadabbur_net
 
   celery:
-    build:
-      context: ./backend
+    image: athar-tadabbur-backend:latest
     container_name: tadabbur_celery
     restart: unless-stopped
     command: celery -A celery_app worker --loglevel=info
@@ -64,6 +84,11 @@ services:
         SSG_ALLOW_FALLBACK: ${SSG_ALLOW_FALLBACK:-1}
     container_name: tadabbur_frontend
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     networks:
       - tadabbur_net
 
@@ -77,6 +102,11 @@ services:
       - "127.0.0.1:8080:80"
     volumes:
       - static_files:/app/staticfiles:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     depends_on:
       - backend
       - frontend

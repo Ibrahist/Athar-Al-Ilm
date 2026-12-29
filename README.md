@@ -270,14 +270,15 @@ We welcome contributions from Muslim developers, designers, translators, Islamic
 
 ```bash
 # Clone the repo
-git clone https://github.com/mohhomadfarman/tadabbur.git
-cd tadabbur
+git clone https://github.com/atomicbaassas/Athar-Al-Ilm.git
+cd Athar-Al-Ilm
 
 # Copy environment template and fill in your values
 cp .env.example .env
 
-# Start all services (frontend, backend, MongoDB, Redis, MinIO)
-docker compose -f docker-compose.dev.yml up --build
+# Start all services (frontend, backend, MongoDB, Redis). The dev file is an
+# overlay on the base file, so both -f flags are required.
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 ```
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) for the full setup guide, workflow, and contribution guidelines.
@@ -315,7 +316,7 @@ Your donation funds:
 | Backend | Django 5, Django REST Framework |
 | Auth | Custom JWT via PyJWT (MongoEngine-compatible) |
 | Database | MongoDB via MongoEngine ODM |
-| File Storage | MinIO (S3-compatible, self-hosted) |
+| File Storage | MinIO or any S3-compatible service (not bundled in Compose) |
 | Task Queue | Celery + Redis |
 | Reverse Proxy | Nginx |
 | Containers | Docker + Docker Compose |
@@ -367,6 +368,8 @@ Your donation funds:
 ## 📄 License
 
 Athar Al 'Ilm is released under the [MIT License](LICENSE). Free to use, fork, and build upon — forever.
+
+Athar Al 'Ilm is a fork of [Tadabbur](https://github.com/mohhomadfarman/Tadabbur) by Muhammad Farman (MIT). The upstream license and attribution are kept in [LICENSE](LICENSE).
 
 ---
 

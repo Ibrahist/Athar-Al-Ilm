@@ -32,7 +32,7 @@ Islamic educational platform on a **Tadabbur MIT fork** (Vue + Django), branded 
 
 ```bash
 # Dev stack
-docker compose -f docker-compose.dev.yml up --build
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 
 # Athar gateway
 cd apps/athar-gateway && node server.js
