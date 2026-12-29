@@ -1,16 +1,16 @@
 # Core
-Django==5.0.6
-djangorestframework==3.15.2
+Django==5.2.20
+djangorestframework==3.18.3
 django-cors-headers==4.4.0
 
 # MongoDB
-# pymongo 4.9+ removed the internal _check_name symbol that mongoengine 0.28.x imports.
-# Pin to <4.9 until mongoengine releases a fix or we upgrade to 0.29.x.
-mongoengine==0.28.2
-pymongo>=4.4,<4.9
+# mongoengine 0.29 is the release that supports pymongo 4.9+ (0.28.x imported the
+# removed _check_name symbol). Stay on pymongo 4.x; do not move to 5.x.
+mongoengine==0.29.3
+pymongo>=4.9,<5
 
 # Auth — custom JWT (NOT django-simplejwt, which requires Django ORM)
-PyJWT==2.9.0
+PyJWT==2.15.1
 
 # File storage (MinIO / S3)
 django-storages==1.14.4
@@ -21,7 +21,7 @@ celery==5.4.0
 redis==6.1.0
 
 # HTTP client (used by apps/videos for YouTube API calls)
-requests==2.32.3
+requests==2.34.2
 
 # Google Gemini — AI lesson translation (apps/translations)
 google-genai>=1.0.0,<2.0.0
@@ -33,8 +33,8 @@ python-decouple==3.8
 gunicorn==22.0.0
 
 # Image processing (for thumbnails)
-Pillow==10.4.0
+Pillow==13.0.0
 
 # Testing
-pytest==8.3.3
-pytest-django==4.9.0
+pytest==9.2.0
+pytest-django==4.14.0
