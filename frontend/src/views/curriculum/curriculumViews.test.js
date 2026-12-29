@@ -7,6 +7,8 @@ import { createPinia, setActivePinia } from 'pinia'
 import en from '@/i18n/en.json'
 import TrackView from './TrackView.vue'
 import SubjectView from './SubjectView.vue'
+import CurriculumView from './CurriculumView.vue'
+import { iconForCurriculum } from './curriculumIcons'
 
 const { mockCurriculum, mockProgressApi, mockAuth } = vi.hoisted(() => ({
   mockCurriculum: {},
@@ -77,6 +79,20 @@ beforeEach(() => {
 })
 
 describe('TrackView', () => {
+  it('shows a back link instead of a breadcrumb trail and a progress bar at 0%', async () => {
+    mockCurriculum.getTrack.mockResolvedValue({
+      slug: 'track-a', title: 'Track A', description: '',
+      subjects: [{ id: '1', slug: 'prayer-basics', title: 'Prayer basics', description: '' }],
+    })
+    const wrapper = mountView(TrackView, { trackSlug: 'track-a' })
+    await flushPromises()
+
+    expect(wrapper.find('nav').exists()).toBe(false)
+    expect(wrapper.find('[aria-label="Back to tracks"]').exists()).toBe(true)
+    expect(wrapper.findAll('[role="progressbar"]').length).toBeGreaterThanOrEqual(2)
+    expect(wrapper.text()).toContain('Not started')
+  })
+
   it('drops a slow response for the previous track when the route changes', async () => {
     const slow = deferred()
     mockCurriculum.getTrack.mockImplementation((slug) => (
@@ -144,5 +160,29 @@ describe('SubjectView', () => {
     await flushPromises()
     expect(wrapper.text()).toContain('Subject Two')
     expect(wrapper.text()).not.toContain('Subject One')
+  })
+})
+
+describe('CurriculumView', () => {
+  it('shows a progress bar on every track card for a logged-in learner, including 0%', async () => {
+    mockCurriculum.getTracks = vi.fn().mockResolvedValue([
+      { id: '1', slug: 'aqeedah-basics', title: 'Aqeedah basics', description: '', subjects: [] },
+      { id: '2', slug: 'zakat-101', title: 'Zakat 101', description: '', subjects: [] },
+    ])
+    mockCurriculum.getLearnSettings = vi.fn().mockResolvedValue({})
+    const wrapper = mountView(CurriculumView, {})
+    await flushPromises()
+
+    expect(wrapper.findAll('[role="progressbar"]').length).toBe(2)
+    expect(wrapper.find('select[aria-label="Sort tracks"]').exists()).toBe(true)
+    expect(wrapper.find('nav').exists()).toBe(false)
+  })
+})
+
+describe('curriculum icons', () => {
+  it('maps tracks and subjects to a PrimeIcon by keyword with a fallback', () => {
+    expect(iconForCurriculum('prayer-basics', 'Prayer basics')).toBe('pi-clock')
+    expect(iconForCurriculum('x', 'زكاة')).toBe('pi-wallet')
+    expect(iconForCurriculum('unknown', 'Something else')).toBe('pi-book')
   })
 })

@@ -1,13 +1,6 @@
 <template>
   <!-- Pattern: Detail / Record -->
-  <div class="max-w-7xl mx-auto px-4 py-6 sm:py-12">
-
-    <!-- Breadcrumb -->
-    <nav class="text-sm text-gray-500 mb-8 flex items-center gap-2">
-      <RouterLink to="/learn" class="hover:text-emerald-700 transition-colors">{{ t('nav.learn') }}</RouterLink>
-      <span>/</span>
-      <span class="text-gray-600">{{ track?.title || '…' }}</span>
-    </nav>
+  <div class="max-w-7xl mx-auto px-4 pt-2 pb-10 sm:pt-4">
 
     <!-- Loading -->
     <div v-if="loading">
@@ -24,53 +17,84 @@
 
     <template v-else-if="track">
       <!-- Track header -->
-      <div class="mb-10 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-        <div>
-          <h1 class="text-2xl sm:text-3xl font-semibold text-gray-900 mb-2">{{ track.title }}</h1>
-          <p class="text-gray-500 max-w-2xl">{{ stripSiteBrand(track.description) }}</p>
-
-          <!-- Available translation languages -->
-          <div v-if="track.languages?.length && features.isEnabled('ai_translation')" class="flex items-center gap-2 mt-3 flex-wrap">
-            <span class="text-xs text-gray-500">{{ t('track.availableIn') }}</span>
-            <TrackLanguages :languages="track.languages" :max="6" />
-          </div>
-        </div>
-
-        <!-- Enroll button (authenticated users only) -->
-        <div v-if="auth.isLoggedIn" class="shrink-0">
-          <button
-            v-if="!progress.isEnrolled(track.slug)"
-            :disabled="progress.enrolling"
-            @click="handleEnroll"
-            class="flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors"
-          >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-            </svg>
-            {{ progress.enrolling ? t('track.enrolling') : (enrollError ? t('track.retry') : t('track.enroll')) }}
-          </button>
-          <div
-            v-else
-            class="flex items-center gap-2 bg-emerald-50 text-emerald-700 border border-emerald-200 px-5 py-2.5 rounded-xl text-sm font-semibold"
-          >
-            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
-              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
-            </svg>
-            {{ t('track.enrolled') }}
-          </div>
-          <p v-if="enrollError" role="alert" class="mt-2 text-sm text-red-700 max-w-xs">{{ enrollError }}</p>
-        </div>
+      <header class="mb-6 flex items-start gap-3 sm:gap-4">
         <RouterLink
-          v-else
-          :to="{ name: 'login', query: { redirect: $route.fullPath } }"
-          class="shrink-0 border border-emerald-300 text-emerald-700 hover:bg-emerald-50 px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors"
+          to="/learn"
+          :aria-label="t('track.backToTracks')"
+          :title="t('track.backToTracks')"
+          class="shrink-0 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 hover:border-brand/30 hover:text-brand transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
         >
-          {{ t('track.loginToEnroll') }}
+          <i class="pi pi-arrow-left icon-dir text-sm" aria-hidden="true" />
         </RouterLink>
+
+        <div class="min-w-0 flex-1 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div class="min-w-0 flex items-start gap-4">
+            <span
+              class="hidden sm:inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand"
+              aria-hidden="true"
+            >
+              <i :class="['pi', trackIcon, 'text-xl']" />
+            </span>
+            <div class="min-w-0">
+              <h1 class="text-2xl sm:text-3xl font-semibold text-gray-900 mb-2">{{ track.title }}</h1>
+              <p class="text-gray-600 max-w-2xl">{{ stripSiteBrand(track.description) }}</p>
+
+              <!-- Available translation languages -->
+              <div v-if="track.languages?.length && features.isEnabled('ai_translation')" class="flex items-center gap-2 mt-3 flex-wrap">
+                <span class="text-xs text-gray-500">{{ t('track.availableIn') }}</span>
+                <TrackLanguages :languages="track.languages" :max="6" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Enroll button (authenticated users only) -->
+          <div v-if="auth.isLoggedIn" class="shrink-0 self-start sm:self-auto">
+            <button
+              v-if="!progress.isEnrolled(track.slug)"
+              :disabled="progress.enrolling"
+              @click="handleEnroll"
+              class="flex items-center gap-2 min-h-11 bg-brand hover:bg-brand/90 disabled:opacity-60 text-white px-5 rounded-xl text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-2"
+            >
+              <i class="pi pi-plus text-xs" aria-hidden="true" />
+              {{ progress.enrolling ? t('track.enrolling') : (enrollError ? t('track.retry') : t('track.enroll')) }}
+            </button>
+            <div
+              v-else
+              class="flex min-h-11 items-center gap-2 bg-brand/10 text-brand border border-brand/20 px-5 rounded-xl text-sm font-semibold"
+            >
+              <i class="pi pi-check-circle text-sm" aria-hidden="true" />
+              {{ t('track.enrolled') }}
+            </div>
+            <p v-if="enrollError" role="alert" class="mt-2 text-sm text-red-700 max-w-xs">{{ enrollError }}</p>
+          </div>
+          <RouterLink
+            v-else
+            :to="{ name: 'login', query: { redirect: $route.fullPath } }"
+            class="shrink-0 self-start sm:self-auto inline-flex min-h-11 items-center border border-brand/30 text-brand hover:bg-brand/5 px-5 rounded-xl text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+          >
+            {{ t('track.loginToEnroll') }}
+          </RouterLink>
+        </div>
+      </header>
+
+      <!-- Track progress (logged-in learners; 0% is shown too) -->
+      <div v-if="auth.isLoggedIn" class="mb-8 max-w-2xl">
+        <div class="mb-2 flex items-center justify-between gap-3 text-xs">
+          <span class="inline-flex min-w-0 items-center gap-1.5 font-medium text-gray-700">
+            <i :class="['pi', trackStateMeta.icon, 'shrink-0']" aria-hidden="true" />
+            <span class="truncate">{{ t(trackStateMeta.label) }}</span>
+          </span>
+          <span class="shrink-0 tabular-nums font-medium text-gray-600">
+            <template v-if="trackTotal > 0">{{ trackCompleted }}/{{ trackTotal }} · </template>{{ trackPercent }}%
+          </span>
+        </div>
+        <ProgressBar size="md" :value="trackPercent" :label="t('curriculum.progressLabel')" />
       </div>
 
+      <ResumeCard />
+
       <!-- Subjects -->
-      <h2 class="text-lg font-semibold text-gray-700 mb-5">{{ t('track.subjects') }}</h2>
+      <h2 class="text-lg font-semibold text-gray-900 mb-4">{{ t('track.subjects') }}</h2>
 
       <div v-if="track.subjects?.length === 0" class="text-gray-500 text-sm">
         {{ t('track.noSubjects') }}
@@ -81,75 +105,49 @@
           v-for="subject in track.subjects"
           :key="subject.id"
           :to="{ name: 'subject', params: { trackSlug: $route.params.trackSlug, subjectSlug: subject.slug } }"
-          class="group relative bg-white border rounded-2xl p-6 shadow-sm hover:shadow-md transition-all"
-          :class="subjectStatus(subject.slug) === 'completed'
-            ? 'border-emerald-200 hover:border-emerald-300'
-            : subjectStatus(subject.slug) === 'inprogress'
-              ? 'border-blue-100 hover:border-blue-200'
-              : 'border-gray-100 hover:border-emerald-200'"
+          class="group flex h-full flex-col bg-white border rounded-2xl p-5 shadow-sm hover:shadow-md transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+          :class="subjectState(subject.slug) === 'completed'
+            ? 'border-brand/30 hover:border-brand/50'
+            : 'border-gray-200 hover:border-brand/30'"
         >
-          <!-- Status badge (top-right corner) -->
-          <!-- Completed: green tick -->
-          <span
-            v-if="subjectStatus(subject.slug) === 'completed'"
-            class="absolute top-4 right-4 rtl:right-auto rtl:left-4 w-7 h-7 rounded-full bg-emerald-100 flex items-center justify-center"
-            :title="t('track.subjectCompleted')"
-          >
-            <svg class="w-4 h-4 text-emerald-600" fill="currentColor" viewBox="0 0 20 20">
-              <path fill-rule="evenodd"
-                d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                clip-rule="evenodd"/>
-            </svg>
-          </span>
-          <!-- In Progress: blue play dot -->
-          <span
-            v-else-if="subjectStatus(subject.slug) === 'inprogress'"
-            class="absolute top-4 right-4 rtl:right-auto rtl:left-4 inline-flex items-center gap-1
-                   text-xs font-semibold uppercase tracking-wider bg-blue-50 text-[#0B3D2E]
-                   border border-blue-200 px-2 py-0.5 rounded-full"
-            :title="t('track.subjectInProgress')"
-          >
-            <span class="w-1.5 h-1.5 rounded-full bg-[#0B3D2E] animate-pulse inline-block"></span>
-            {{ t('track.subjectInProgress') }}
-          </span>
-
-          <h3
-            class="font-semibold text-gray-900 group-hover:text-emerald-700 transition-colors mb-2"
-            :class="subjectStatus(subject.slug) === 'completed' ? 'pr-9 rtl:pr-0 rtl:pl-9' : ''"
-          >
-            {{ subject.title }}
-          </h3>
-          <p class="text-sm text-gray-500 line-clamp-2 mb-4">{{ subject.description }}</p>
-
-          <!-- Progress mini-bar (only when enrolled and has some progress) -->
-          <div
-            v-if="subjectData(subject.slug) && subjectData(subject.slug).total_lessons > 0"
-            class="mb-4"
-          >
-            <div class="flex items-center justify-between mb-1">
-              <span class="text-xs text-gray-500">
-                {{ subjectData(subject.slug).completed_lessons }}/{{ subjectData(subject.slug).total_lessons }} {{ t('track.lessons') }}
-              </span>
-              <span class="text-xs font-medium"
-                :class="subjectStatus(subject.slug) === 'completed' ? 'text-emerald-600' : 'text-[#0B3D2E]'">
-                {{ subjectData(subject.slug).percent }}%
-              </span>
-            </div>
-            <div class="w-full bg-gray-100 rounded-full h-1.5 overflow-hidden">
-              <div
-                class="h-1.5 rounded-full transition-all duration-500"
-                :class="subjectStatus(subject.slug) === 'completed' ? 'bg-emerald-500' : 'bg-[#0B3D2E]'"
-                :style="{ width: subjectData(subject.slug).percent + '%' }"
-              />
+          <div class="flex items-start gap-3">
+            <span
+              class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand"
+              aria-hidden="true"
+            >
+              <i :class="['pi', iconForCurriculum(subject.slug, subject.title), 'text-lg']" />
+            </span>
+            <div class="min-w-0 flex-1">
+              <h3 class="font-semibold text-gray-900 group-hover:text-brand transition-colors line-clamp-2">
+                {{ subject.title }}
+              </h3>
+              <p class="mt-1 text-sm text-gray-500 line-clamp-2">{{ subject.description }}</p>
             </div>
           </div>
 
-          <span class="inline-flex items-center gap-1 text-xs text-emerald-700 font-medium">
-            {{ t('track.viewLessons') }}
-            <svg class="w-3.5 h-3.5 icon-dir" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-            </svg>
-          </span>
+          <div class="mt-auto pt-5">
+            <template v-if="auth.isLoggedIn">
+              <div class="mb-2 flex items-center justify-between gap-3 text-xs">
+                <span class="inline-flex min-w-0 items-center gap-1.5 font-medium text-gray-700">
+                  <i :class="['pi', STATE_META[subjectState(subject.slug)].icon, 'shrink-0']" aria-hidden="true" />
+                  <span class="truncate">{{ t(STATE_META[subjectState(subject.slug)].label) }}</span>
+                </span>
+                <span class="shrink-0 tabular-nums font-medium text-gray-600">{{ subjectPercent(subject.slug) }}%</span>
+              </div>
+              <ProgressBar :value="subjectPercent(subject.slug)" :label="t('curriculum.progressLabel')" />
+            </template>
+
+            <div class="mt-4 flex items-center justify-between gap-3 text-sm font-semibold text-brand">
+              <span v-if="subjectLessons(subject.slug) > 0" class="text-xs font-normal text-gray-500">
+                {{ t('curriculum.lessonsCount', { n: subjectLessons(subject.slug) }) }}
+              </span>
+              <span v-else />
+              <span class="inline-flex items-center gap-1.5">
+                {{ t(auth.isLoggedIn ? STATE_META[subjectState(subject.slug)].action : 'curriculum.actionStart') }}
+                <i class="pi pi-arrow-right icon-dir text-xs" aria-hidden="true" />
+              </span>
+            </div>
+          </div>
         </RouterLink>
       </div>
     </template>
@@ -168,7 +166,7 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted, onServerPrefetch } from 'vue'
+import { ref, computed, watch, onMounted, onServerPrefetch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { curriculumApi } from '@/api/curriculum'
@@ -177,9 +175,12 @@ import { useProgressStore } from '@/stores/progress'
 import { useFeaturesStore } from '@/stores/features'
 import EnrollLanguageModal from '@/components/EnrollLanguageModal.vue'
 import TrackLanguages from '@/components/TrackLanguages.vue'
+import ProgressBar from '@/components/common/ProgressBar.vue'
+import ResumeCard from '@/components/audio/ResumeCard.vue'
 import { useSsrDataStore } from '@/stores/ssrData'
 import { useSeo, SEO_ORIGIN } from '@/composables/useSeo'
 import { stripSiteBrand } from '@/utils/stripSiteBrand'
+import { iconForCurriculum } from './curriculumIcons'
 
 const route = useRoute()
 const auth = useAuthStore()
@@ -200,6 +201,22 @@ let loadSeq = 0
 const showEnrollModal = ref(false)
 const languages = ref([])
 const languagesLoaded = ref(false)
+
+const STATE_META = {
+  completed:     { icon: 'pi-check-circle', label: 'curriculum.statusCompleted',  action: 'curriculum.actionReview' },
+  'in-progress': { icon: 'pi-play-circle',  label: 'curriculum.statusInProgress', action: 'curriculum.actionContinue' },
+  'not-started': { icon: 'pi-circle',       label: 'curriculum.statusNotStarted', action: 'curriculum.actionStart' },
+}
+
+const trackIcon = computed(() => iconForCurriculum(track.value?.slug, track.value?.title))
+
+const trackPercent = computed(() => trackProgressData.value?.percent ?? 0)
+const trackCompleted = computed(() => trackProgressData.value?.completed_lessons ?? 0)
+const trackTotal = computed(() => trackProgressData.value?.total_lessons ?? 0)
+const trackStateMeta = computed(() => {
+  if (trackPercent.value === 100) return STATE_META.completed
+  return trackCompleted.value > 0 ? STATE_META['in-progress'] : STATE_META['not-started']
+})
 
 // Prerender the public track so its subjects + SEO meta land in the static HTML.
 onServerPrefetch(async () => {
@@ -240,12 +257,19 @@ function subjectData(slug) {
   return trackProgressData.value?.subjects?.find(s => s.subject_slug === slug) ?? null
 }
 
-function subjectStatus(slug) {
+function subjectPercent(slug) {
+  return subjectData(slug)?.percent ?? 0
+}
+
+function subjectLessons(slug) {
+  return subjectData(slug)?.total_lessons ?? 0
+}
+
+function subjectState(slug) {
   const d = subjectData(slug)
-  if (!d || d.total_lessons === 0) return null
-  if (d.percent === 100) return 'completed'
-  if (d.completed_lessons > 0) return 'inprogress'
-  return null
+  if (d && d.total_lessons > 0 && d.percent === 100) return 'completed'
+  if (d && d.completed_lessons > 0) return 'in-progress'
+  return 'not-started'
 }
 
 async function handleEnroll() {

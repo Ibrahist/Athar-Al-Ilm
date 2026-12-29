@@ -353,7 +353,7 @@
     "loadError": "Imeshindikana kupakia njia. Jaribu tena.",
     "startLearning": "Anza kujifunza",
     "searchPlaceholder": "Tafuta njia…",
-    "sortDefault": "Mpangilio wa kawaida",
+    "sortDefault": "Kawaida",
     "sortAZ": "A → Z",
     "sortZA": "Z → A",
     "filterAll": "Zote",
@@ -375,7 +375,15 @@
     "searchLabel": "Tafuta njia",
     "clearSearch": "Futa utafutaji",
     "sortLabel": "Panga njia",
-    "levelLabel": "Chuja kwa kiwango"
+    "levelLabel": "Chuja kwa kiwango",
+    "actionStart": "Anza",
+    "actionContinue": "Endelea",
+    "actionReview": "Pitia upya",
+    "statusNotStarted": "Hujaanza",
+    "statusInProgress": "Inaendelea",
+    "statusCompleted": "Imekamilika",
+    "lessonsCount": "{n} masomo",
+    "progressLabel": "Maendeleo"
   },
   "track": {
     "availableIn": "Inapatikana kwa:",
@@ -388,9 +396,7 @@
     "viewLessons": "Tazama masomo",
     "notFound": "Njia haikupatikana.",
     "loadError": "Imeshindikana kupakia njia.",
-    "lessons": "masomo",
-    "subjectCompleted": "Imekamilika",
-    "subjectInProgress": "Inaendelea",
+    "backToTracks": "Rudi kwenye njia",
     "enrollError": "Haikuweza kujiandikisha kwenye njia hii. Jaribu tena.",
     "retry": "Jaribu tena"
   },
