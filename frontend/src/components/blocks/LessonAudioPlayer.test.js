@@ -2,7 +2,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
+import { createPinia, setActivePinia } from 'pinia'
 import en from '@/i18n/en.json'
+import { usePlayerStore } from '@/stores/player'
 import LessonAudioPlayer from './LessonAudioPlayer.vue'
 
 const props = {
@@ -11,104 +13,98 @@ const props = {
   caption: 'Lecture one',
   lessonSlug: 'lesson-1',
   lessonTitle: 'Lesson one',
+  trackSlug: 'track-a',
 }
 
-let session
 let wrapper
+let player
 
-function mountPlayer() {
+function mountPlayer(extra = {}) {
   wrapper = mount(LessonAudioPlayer, {
-    props,
-    global: { plugins: [createI18n({ legacy: false, locale: 'en', messages: { en } })] },
+    props: { ...props, ...extra },
+    global: {
+      plugins: [
+        createPinia(),
+        createI18n({ legacy: false, locale: 'en', messages: { en } }),
+      ],
+    },
   })
+  player = usePlayerStore()
   return wrapper
 }
 
-function handler(action) {
-  const call = session.setActionHandler.mock.calls.filter(([name]) => name === action).at(-1)
-  return call?.[1]
-}
-
 beforeEach(() => {
-  session = {
-    metadata: null,
-    playbackState: 'none',
-    setActionHandler: vi.fn(),
+  globalThis.localStorage = {
+    data: new Map(),
+    getItem(key) { return this.data.has(key) ? this.data.get(key) : null },
+    setItem(key, value) { this.data.set(key, String(value)) },
+    removeItem(key) { this.data.delete(key) },
   }
-  Object.defineProperty(navigator, 'mediaSession', { value: session, configurable: true })
-  globalThis.MediaMetadata = class {
-    constructor(init) { Object.assign(this, init) }
-  }
+  setActivePinia(createPinia())
 })
 
 afterEach(() => {
   wrapper?.unmount()
   wrapper = null
-  delete navigator.mediaSession
-  delete globalThis.MediaMetadata
 })
 
-describe('LessonAudioPlayer Media Session', () => {
-  it('publishes lecture metadata and registers transport handlers when playback starts', async () => {
+describe('LessonAudioPlayer', () => {
+  it('owns no audio element; the shared player plays the sound', () => {
     mountPlayer()
-    await wrapper.find('audio').trigger('play')
-
-    expect(session.metadata).toMatchObject({
-      title: 'Lecture one',
-      artist: 'Shaykh A',
-      album: 'Lesson one',
-    })
-    expect(session.playbackState).toBe('playing')
-    for (const action of ['play', 'pause', 'seekbackward', 'seekforward', 'seekto']) {
-      expect(handler(action)).toBeTypeOf('function')
-    }
+    expect(wrapper.find('audio').exists()).toBe(false)
   })
 
-  it('pauses and reports the paused state from the pause handler', async () => {
+  it('starts this lesson on the shared player when it is not the current item', async () => {
     mountPlayer()
-    const audio = wrapper.find('audio').element
-    const pause = vi.spyOn(audio, 'pause').mockImplementation(() => {})
-    await wrapper.find('audio').trigger('play')
+    const spy = vi.spyOn(player, 'playQueue').mockImplementation(() => {})
 
-    handler('pause')()
+    await wrapper.find('button').trigger('click')
 
-    expect(pause).toHaveBeenCalled()
-    await wrapper.find('audio').trigger('pause')
-    expect(session.playbackState).toBe('paused')
+    expect(spy).toHaveBeenCalledWith([{
+      slug: 'lesson-1',
+      title: 'Lesson one',
+      url: props.url,
+      speaker: 'Shaykh A',
+      trackSlug: 'track-a',
+    }], 0)
   })
 
-  it('seeks to the requested time, clamped to the lecture length', async () => {
+  it('toggles the shared player when this lecture is already loaded', async () => {
     mountPlayer()
-    const audio = wrapper.find('audio').element
-    Object.defineProperty(audio, 'duration', { value: 100, configurable: true })
-    await wrapper.find('audio').trigger('loadedmetadata')
-    await wrapper.find('audio').trigger('play')
+    player.queue = [{ slug: 'lesson-1', title: 'Lesson one', url: props.url }]
+    player.index = 0
+    player.playing = true
+    const toggle = vi.spyOn(player, 'toggle').mockImplementation(() => {})
+    await wrapper.vm.$nextTick()
 
-    handler('seekto')({ seekTime: 30 })
-    expect(audio.currentTime).toBe(30)
-
-    handler('seekto')({ seekTime: 500 })
-    expect(audio.currentTime).toBe(100)
+    expect(wrapper.find('button').attributes('aria-label')).toBe('Pause lecture')
+    await wrapper.find('button').trigger('click')
+    expect(toggle).toHaveBeenCalled()
   })
 
-  it('clears the handlers and metadata on unmount', async () => {
+  it('ignores the shared player while another lecture is loaded', () => {
     mountPlayer()
-    await wrapper.find('audio').trigger('play')
-    wrapper.unmount()
-    wrapper = null
+    player.queue = [{ slug: 'other', title: 'Other', url: 'https://cdn.example.test/other.mp3' }]
+    player.index = 0
+    player.playing = true
 
-    expect(session.setActionHandler).toHaveBeenCalledWith('play', null)
-    expect(session.setActionHandler).toHaveBeenCalledWith('seekto', null)
-    expect(session.metadata).toBeNull()
+    expect(wrapper.find('button').attributes('aria-label')).toBe('Play lecture')
+    expect(wrapper.find('input[type="range"]').attributes('disabled')).toBeDefined()
   })
-})
 
-describe('LessonAudioPlayer touch target', () => {
   it('gives the seek slider a 44px tall hit area', () => {
     mountPlayer()
     const slider = wrapper.find('input[type="range"]')
 
     expect(slider.classes()).toContain('h-11')
     expect(slider.attributes('aria-label')).toBe('Lecture position')
+  })
+
+  it('cycles the shared playback speed', async () => {
+    mountPlayer()
+    const before = player.speed
+    await wrapper.findAll('button')[1].trigger('click')
+
+    expect(player.speed).not.toBe(before)
   })
 })
