@@ -417,7 +417,6 @@
       role="region"
       :aria-label="experience === 'practice' ? t('quran.experience.practice') : t('quran.listen')"
     >
-      <p v-if="experience === 'practice'" class="sr-only">{{ t('quran.practice.advisory') }}</p>
       <div
         class="max-w-6xl mx-auto h-0.5 rounded-full bg-gray-100 overflow-hidden mb-2"
         role="progressbar"
@@ -433,6 +432,11 @@
             ? Math.max(4, Math.round(practiceLevel * 100))
             : progressPct}%` }"
         />
+      </div>
+
+      <div v-if="experience === 'practice'" class="max-w-6xl mx-auto mb-1.5 text-xs leading-snug text-gray-600 space-y-0.5">
+        <p>{{ t('quran.practice.advisory') }}</p>
+        <p v-if="practiceServerAdvisory" dir="ltr" lang="en" class="text-gray-500">{{ practiceServerAdvisory }}</p>
       </div>
 
       <div class="max-w-6xl mx-auto flex items-center gap-1.5 sm:gap-2 min-w-0">
@@ -495,7 +499,6 @@
           <p
             class="text-xs truncate"
             :class="practiceError && experience === 'practice' ? 'text-red-700' : 'text-gray-500'"
-            :title="experience === 'practice' ? t('quran.practice.advisory') : undefined"
           >
             {{ dockSubtitle }}
           </p>
@@ -746,6 +749,7 @@ const practiceSpokenWord = ref(null)
 const practiceLevel = ref(0)
 const practiceSpeaking = ref(false)
 const practiceCleared = reactive({})
+const practiceServerAdvisory = ref('')
 const spanPauseAtMs = ref(null)
 let mediaRecorder = null
 let recordChunks = []
@@ -1084,6 +1088,7 @@ async function checkPracticeRecording(blob) {
   practiceSpeaking.value = false
   try {
     const result = await quranApi.correctRecitation(blob)
+    practiceServerAdvisory.value = result.advisory || ''
     const errors = Array.isArray(result.errors) ? result.errors : []
     const matched = correctionMatchesTarget(result, chapter, verse)
     if (!matched || errors.length) {
