@@ -13,8 +13,8 @@ COPY . .
 
 # collectstatic only needs Django settings — no live DB or real secrets.
 # MONGO_HOST is left unset so MongoEngine skips connecting.
-# SECRET_KEY uses a build-time placeholder that is NOT the known default value,
-# so the production ImproperlyConfigured guard passes. The real key is injected
+# SECRET_KEY uses a build-time placeholder. config/settings/secret_key_guard.py
+# exempts only `manage.py collectstatic` from the placeholder check. The real key is injected
 # at runtime via .env and never baked into the image.
 ARG SECRET_KEY=build-time-placeholder-not-a-real-secret
 ENV SECRET_KEY=$SECRET_KEY

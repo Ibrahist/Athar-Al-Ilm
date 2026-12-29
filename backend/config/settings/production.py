@@ -1,9 +1,10 @@
+import sys
 from pathlib import Path
 
 from .base import *
-from .base import _DEFAULT_SECRET
 from decouple import config
-from django.core.exceptions import ImproperlyConfigured
+
+from .secret_key_guard import assert_secret_key_usable
 
 DEBUG = False
 
@@ -22,12 +23,9 @@ DATABASES['default']['NAME'] = _SQLITE_DIR / 'db.sqlite3'
 ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='').split(',')
 CORS_ALLOWED_ORIGINS = config('CORS_ALLOWED_ORIGINS', default='').split(',')
 
-# Refuse to start if the default dev secret key is still in use.
-if SECRET_KEY == _DEFAULT_SECRET:
-    raise ImproperlyConfigured(
-        "SECRET_KEY must be set to a unique random value in production. "
-        "Generate one with: python -c \"import secrets; print(secrets.token_hex(50))\""
-    )
+# Refuse to start on a placeholder key (dev default, .env.example, Docker build
+# placeholder). `manage.py collectstatic` is the one exemption, for the image build.
+assert_secret_key_usable(SECRET_KEY, sys.argv)
 
 # Security headers for production
 SECURE_BROWSER_XSS_FILTER = True
