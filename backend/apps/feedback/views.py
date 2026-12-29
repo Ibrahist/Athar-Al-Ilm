@@ -6,7 +6,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.common.permissions import section_required
+from apps.curriculum.models import Track
 from apps.features.service import feature_enabled
+from apps.progress.completion import track_is_complete
 from .models import TrackFeedback
 
 
@@ -46,6 +48,12 @@ class SubmitFeedbackView(APIView):
             return Response({'rating': 'A rating between 1 and 5 is required.'}, status=status.HTTP_400_BAD_REQUEST)
         if rating < 1 or rating > 5:
             return Response({'rating': 'Rating must be between 1 and 5.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        track = Track.objects(slug=track_slug, is_published=True).first()
+        if not track or not track.is_visible_to(request.user):
+            return Response({'detail': 'Track not found.'}, status=status.HTTP_404_NOT_FOUND)
+        if not track_is_complete(request.user, track_slug):
+            return Response({'detail': 'Complete the track before giving feedback.'}, status=status.HTTP_403_FORBIDDEN)
 
         comment = (request.data.get('comment') or '').strip()[:2000]
         now = datetime.now(timezone.utc)
