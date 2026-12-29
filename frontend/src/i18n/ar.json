@@ -436,7 +436,18 @@
     "lessonsCompleted": "مكتملة",
     "percentComplete": "مكتمل",
     "statusCompleted": "مكتمل",
-    "statusInProgress": "جارٍ"
+    "statusInProgress": "جارٍ",
+    "playAll": "تشغيل الكل",
+    "resume": "استئناف",
+    "signInToListen": "سجّل الدخول للاستماع",
+    "enrollToListen": "سجّل للاستماع",
+    "enrolling": "جارٍ التسجيل…",
+    "enrollError": "تعذّر التسجيل. حاول مرة أخرى.",
+    "playLesson": "تشغيل {title}",
+    "pauseLesson": "إيقاف {title} مؤقتاً",
+    "nowPlaying": "يتم التشغيل",
+    "listened": "تم الاستماع إلى {percent}%",
+    "backToTrack": "العودة إلى المسار"
   },
   "lesson": {
     "minRead": "د قراءة",
@@ -646,5 +657,18 @@
         "taken": "مبادئ مراجعة الواجهة لهوية أثر وبطاقة الصلاة."
       }
     }
+  },
+  "player": {
+    "label": "مشغّل الصوت",
+    "play": "تشغيل",
+    "pause": "إيقاف مؤقت",
+    "previous": "الدرس السابق",
+    "next": "الدرس التالي",
+    "seek": "الموضع",
+    "speed": "سرعة التشغيل",
+    "close": "إغلاق المشغّل",
+    "continueListening": "متابعة الاستماع",
+    "stoppedAt": "توقفت عند {time}",
+    "openLesson": "فتح الدرس"
   }
 }

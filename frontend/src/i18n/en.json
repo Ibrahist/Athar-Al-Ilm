@@ -436,7 +436,18 @@
     "lessonsCompleted": "completed",
     "percentComplete": "complete",
     "statusCompleted": "Completed",
-    "statusInProgress": "In Progress"
+    "statusInProgress": "In Progress",
+    "playAll": "Play all",
+    "resume": "Resume",
+    "signInToListen": "Sign in to listen",
+    "enrollToListen": "Enroll to listen",
+    "enrolling": "Enrolling…",
+    "enrollError": "Could not enroll. Try again.",
+    "playLesson": "Play {title}",
+    "pauseLesson": "Pause {title}",
+    "nowPlaying": "Playing",
+    "listened": "{percent}% listened",
+    "backToTrack": "Back to track"
   },
   "lesson": {
     "minRead": "min read",
@@ -646,5 +657,18 @@
         "taken": "UI/UX review principles applied to Athar learner chrome and prayer card composition."
       }
     }
+  },
+  "player": {
+    "label": "Audio player",
+    "play": "Play",
+    "pause": "Pause",
+    "previous": "Previous lesson",
+    "next": "Next lesson",
+    "seek": "Position",
+    "speed": "Playback speed",
+    "close": "Close player",
+    "continueListening": "Continue listening",
+    "stoppedAt": "Stopped at {time}",
+    "openLesson": "Open lesson"
   }
 }

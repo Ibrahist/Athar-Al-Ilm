@@ -6,11 +6,16 @@
          All other pages: add padding so content isn't hidden under the fixed header. -->
     <main
       class="min-h-screen"
-      :class="(isHomePage || route.meta.fullScreen) ? '' : 'pt-24'"
+      :class="[
+        (isHomePage || route.meta.fullScreen) ? '' : 'pt-24',
+        playerBarVisible ? 'pb-28' : '',
+      ]"
     >
       <EmailVerificationBanner v-if="!route.meta.fullScreen" />
       <RouterView />
     </main>
+
+    <MiniPlayer :bar-hidden="playerBarHidden" />
 
     <!-- Global admin-authored pop-up modals (logged-in users, normal pages) -->
     <AnnouncementModal v-if="features.isEnabled('announcement_modals')" />
@@ -21,21 +26,42 @@
 </template>
 
 <script setup>
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useHead } from '@unhead/vue'
 import { useAuthStore } from '@/stores/auth'
 import { useFeaturesStore } from '@/stores/features'
+import { usePlayerStore } from '@/stores/player'
+import { clearLastLesson } from '@/utils/lessonAudio'
 import AppHeader from '@/components/common/AppHeader.vue'
+import MiniPlayer from '@/components/audio/MiniPlayer.vue'
 import AnnouncementModal from '@/components/AnnouncementModal.vue'
 import BadgeRewardModal from '@/components/BadgeRewardModal.vue'
 import EmailVerificationBanner from '@/components/EmailVerificationBanner.vue'
 
 const auth     = useAuthStore()
 const features = useFeaturesStore()
+const player   = usePlayerStore()
 const route    = useRoute()
 
 const isHomePage = computed(() => route.name === 'home')
+
+// The bar hides on admin and Quran pages, and on the lesson whose page already has its own player.
+const playerBarHidden = computed(() => (
+  !!route.meta.fullScreen
+  || route.name === 'quran'
+  || route.name === 'quran-dua'
+  || (route.name === 'lesson' && route.params.lessonSlug === player.current?.slug)
+))
+const playerBarVisible = computed(() => player.hasItem && !playerBarHidden.value)
+
+// Logging out ends playback and forgets the last lesson, so the next learner on this device doesn't see it.
+watch(() => auth.isLoggedIn, (signedIn, wasSignedIn) => {
+  if (wasSignedIn && !signedIn) {
+    player.close()
+    clearLastLesson()
+  }
+})
 
 // Keep auth/personalized routes out of search indexes (they're also excluded
 // from prerender + sitemap). Overrides the index.html default robots tag.

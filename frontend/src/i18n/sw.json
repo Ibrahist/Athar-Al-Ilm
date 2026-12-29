@@ -436,7 +436,18 @@
     "lessonsCompleted": "yamekamilika",
     "percentComplete": "imekamilika",
     "statusCompleted": "Imekamilika",
-    "statusInProgress": "Inaendelea"
+    "statusInProgress": "Inaendelea",
+    "playAll": "Cheza zote",
+    "resume": "Endelea",
+    "signInToListen": "Ingia ili usikilize",
+    "enrollToListen": "Jiandikishe ili usikilize",
+    "enrolling": "Inajiandikisha…",
+    "enrollError": "Imeshindwa kujiandikisha. Jaribu tena.",
+    "playLesson": "Cheza {title}",
+    "pauseLesson": "Simamisha {title}",
+    "nowPlaying": "Inacheza",
+    "listened": "{percent}% imesikilizwa",
+    "backToTrack": "Rudi kwenye njia"
   },
   "lesson": {
     "minRead": "dak za kusoma",
@@ -646,5 +657,18 @@
         "taken": "Kanuni za ukaguzi wa UI/UX zilizotumika kwenye chrome ya Athar na kadi ya sala."
       }
     }
+  },
+  "player": {
+    "label": "Kicheza sauti",
+    "play": "Cheza",
+    "pause": "Simamisha",
+    "previous": "Somo lililopita",
+    "next": "Somo linalofuata",
+    "seek": "Nafasi",
+    "speed": "Kasi ya kucheza",
+    "close": "Funga kicheza",
+    "continueListening": "Endelea kusikiliza",
+    "stoppedAt": "Ulisimama saa {time}",
+    "openLesson": "Fungua somo"
   }
 }
