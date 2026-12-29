@@ -2,17 +2,8 @@
   <!-- Pattern: Detail / Record -->
   <div class="min-h-screen" style="background:#020205;">
 
-    <!-- ── Breadcrumb ────────────────────────────────────────────────── -->
-    <div class="max-w-5xl mx-auto px-4 pt-6 sm:pt-8 pb-4">
-      <nav class="text-sm text-white/35 flex items-center gap-2">
-        <RouterLink to="/videos" class="hover:text-brand-light transition-colors">Videos</RouterLink>
-        <span>/</span>
-        <span class="text-white/55 truncate max-w-[200px] sm:max-w-md">{{ video?.title || '…' }}</span>
-      </nav>
-    </div>
-
     <!-- ── Loading ───────────────────────────────────────────────────── -->
-    <div v-if="loading" class="max-w-5xl mx-auto px-4 pb-20 space-y-4 animate-pulse">
+    <div v-if="loading" class="max-w-5xl mx-auto px-4 pt-2 pb-10 sm:pt-4 space-y-4 animate-pulse">
       <div class="aspect-video rounded-2xl bg-white/[0.06]"></div>
       <div class="h-6 bg-white/[0.06] rounded-xl w-2/3"></div>
       <div class="h-4 bg-white/[0.04] rounded-xl w-1/3"></div>
@@ -20,7 +11,7 @@
 
     <!-- ── Error ─────────────────────────────────────────────────────── -->
     <div v-else-if="error"
-         class="max-w-5xl mx-auto px-4 pb-20">
+         class="max-w-5xl mx-auto px-4 pt-2 pb-10 sm:pt-4">
       <div class="bg-red-900/20 border border-red-500/30 text-red-300 px-6 py-4 rounded-xl text-sm">
         {{ error }}
       </div>
@@ -28,7 +19,7 @@
 
     <!-- ── Content ───────────────────────────────────────────────────── -->
     <template v-else-if="video">
-      <div class="max-w-5xl mx-auto px-4 pb-20">
+      <div class="max-w-5xl mx-auto px-4 pt-2 pb-10 sm:pt-4">
 
         <!-- Embed -->
         <div class="rounded-2xl overflow-hidden shadow-2xl shadow-black/60 mb-6"
@@ -50,7 +41,7 @@
           <h1 class="text-white text-xl sm:text-2xl lg:text-3xl font-semibold leading-snug mb-3">
             {{ video.title }}
           </h1>
-          <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-white/35">
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-white/55">
             <span class="flex items-center gap-1.5">
               <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24">
                 <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814z"/>
@@ -87,7 +78,7 @@
         <div v-if="video.description"
              class="rounded-2xl p-5 sm:p-6"
              style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.07);">
-          <p class="text-xs font-semibold uppercase tracking-widest text-white/25 mb-4">Description</p>
+          <p class="text-xs font-semibold uppercase tracking-widest text-white/50 mb-4">Description</p>
           <p
             class="text-white/50 text-sm leading-relaxed whitespace-pre-line"
             :class="descExpanded ? '' : 'line-clamp-6'"
@@ -105,7 +96,7 @@
         <div class="mt-10 pt-8 border-t" style="border-color:rgba(255,255,255,0.06);">
           <RouterLink
             to="/videos"
-            class="inline-flex items-center gap-2 text-white/40 hover:text-white transition-colors text-sm font-medium"
+            class="inline-flex items-center gap-2 text-white/60 hover:text-white transition-colors text-sm font-medium"
           >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>

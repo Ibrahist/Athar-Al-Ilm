@@ -2,17 +2,18 @@
   <!-- Pattern: Detail / Record -->
   <div class="min-h-screen" style="background:#020205;">
 
-    <!-- ── Breadcrumb ────────────────────────────────────────────────── -->
-    <div class="max-w-7xl mx-auto px-4 pt-6 sm:pt-8 pb-4">
-      <nav class="text-sm text-white/35 flex items-center gap-2 flex-wrap">
-        <RouterLink to="/library" class="hover:text-brand-light transition-colors">Library</RouterLink>
-        <span>/</span>
-        <span class="text-white/60 truncate max-w-[200px] sm:max-w-xs">{{ book?.title || '…' }}</span>
-      </nav>
+    <div class="max-w-7xl mx-auto px-4 pt-2 sm:pt-4 pb-4">
+      <RouterLink
+        to="/library"
+        aria-label="Back to library"
+        class="inline-flex items-center justify-center min-h-11 min-w-11 w-11 h-11 -ms-2 rounded-lg text-white/60 hover:text-white hover:bg-white/5 transition-colors"
+      >
+        <i class="pi pi-arrow-left icon-dir" aria-hidden="true" />
+      </RouterLink>
     </div>
 
     <!-- ── Loading skeleton ──────────────────────────────────────────── -->
-    <div v-if="loading" class="max-w-7xl mx-auto px-4 pb-20">
+    <div v-if="loading" class="max-w-7xl mx-auto px-4 pb-10">
       <div class="animate-pulse space-y-6">
         <div class="h-8 bg-white/[0.06] rounded-xl w-2/3"></div>
         <div class="h-4 bg-white/[0.04] rounded-xl w-1/3"></div>
@@ -22,7 +23,7 @@
 
     <!-- ── Error ─────────────────────────────────────────────────────── -->
     <div v-else-if="error"
-         class="max-w-7xl mx-auto px-4 pb-20">
+         class="max-w-7xl mx-auto px-4 pb-10">
       <div class="bg-red-900/20 border border-red-500/30 text-red-300 px-6 py-4 rounded-xl text-sm">
         {{ error }}
       </div>
@@ -30,7 +31,7 @@
 
     <!-- ── Content ───────────────────────────────────────────────────── -->
     <template v-else-if="book">
-      <div class="max-w-7xl mx-auto px-4 pb-20">
+      <div class="max-w-7xl mx-auto px-4 pb-10">
 
         <!-- Desktop: 2-col layout | Mobile: stacked (info first, then PDF) -->
         <div class="flex flex-col lg:flex-row gap-6 lg:gap-8 lg:items-start">
@@ -49,7 +50,7 @@
                   <img v-if="book.cover_url" :src="book.cover_url" :alt="book.title"
                        class="w-full h-full object-cover" />
                   <div v-else class="w-full h-full flex items-center justify-center">
-                    <svg class="w-10 h-10 text-white/15" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg class="w-10 h-10 text-white/40" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1"
                             d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
                     </svg>
@@ -58,8 +59,7 @@
 
                 <!-- Category badge -->
                 <span v-if="book.category"
-                      class="inline-block text-xs font-semibold uppercase tracking-widest px-2.5 py-1 rounded-full mb-3"
-                      style="background:rgba(35,78,204,0.15); color:#3d65e8; border:1px solid rgba(35,78,204,0.25);">
+                      class="block text-xs font-semibold uppercase tracking-widest text-brand-light mb-3">
                   {{ book.category }}
                 </span>
 
@@ -69,22 +69,22 @@
                 <!-- Meta chips -->
                 <div class="flex flex-wrap gap-2 mb-5">
                   <span v-if="displayPageCount"
-                        class="text-xs text-white/40 border border-white/10 rounded-lg px-2.5 py-1">
+                        class="text-xs text-white/60 border border-white/10 rounded-lg px-2.5 py-1">
                     {{ displayPageCount }} pages
                   </span>
                   <span v-if="displaySizeMb"
-                        class="text-xs text-white/40 border border-white/10 rounded-lg px-2.5 py-1">
+                        class="text-xs text-white/60 border border-white/10 rounded-lg px-2.5 py-1">
                     {{ displaySizeMb.toFixed(1) }} MB
                   </span>
                   <span v-if="book.language"
-                        class="text-xs text-white/40 border border-white/10 rounded-lg px-2.5 py-1 uppercase">
+                        class="text-xs text-white/60 border border-white/10 rounded-lg px-2.5 py-1 uppercase">
                     {{ book.language }}
                   </span>
                 </div>
 
                 <!-- Volume selector (multi-volume books) -->
                 <div v-if="isMultiVolume" class="mb-5">
-                  <p class="text-xs font-semibold uppercase tracking-widest text-white/25 mb-2">
+                  <p class="text-xs font-semibold uppercase tracking-widest text-white/50 mb-2">
                     {{ volumes.length }} Volumes
                   </p>
                   <div class="space-y-1.5 max-h-72 overflow-y-auto pr-1">
@@ -107,7 +107,7 @@
                               :class="i === selectedIndex ? 'text-white' : 'text-white/60'">
                           {{ vol.title || `Volume ${vol.number}` }}
                         </span>
-                        <span v-if="vol.page_count" class="block text-xs text-white/30">{{ vol.page_count }} pages</span>
+                        <span v-if="vol.page_count" class="block text-xs text-white/50">{{ vol.page_count }} pages</span>
                       </span>
                     </button>
                   </div>
@@ -151,7 +151,7 @@
               <div v-if="book.description"
                    class="rounded-2xl p-5"
                    style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.07);">
-                <p class="text-xs font-semibold uppercase tracking-widest text-white/25 mb-3">About this book</p>
+                <p class="text-xs font-semibold uppercase tracking-widest text-white/50 mb-3">About this book</p>
                 <p class="text-white/50 text-sm leading-relaxed"
                    :class="descExpanded ? '' : 'line-clamp-4'">
                   {{ book.description }}
@@ -167,7 +167,7 @@
               <div v-if="book.tags?.length"
                    class="flex flex-wrap gap-2">
                 <span v-for="tag in book.tags" :key="tag"
-                      class="text-xs text-white/35 border border-white/08 rounded-lg px-2.5 py-1">
+                      class="text-xs text-white/55 border border-white/08 rounded-lg px-2.5 py-1">
                   #{{ tag }}
                 </span>
               </div>
@@ -213,7 +213,7 @@
               <!-- Label bar -->
               <div class="flex items-center justify-between px-4 py-2.5"
                    style="background:#0d0d12; border-bottom:1px solid rgba(255,255,255,0.06);">
-                <span class="text-white/40 text-xs font-semibold truncate pr-3">
+                <span class="text-white/60 text-xs font-semibold truncate pr-3">
                   {{ isMultiVolume ? (currentVolume?.title || `Volume ${currentVolume?.number}`) : 'PDF Preview' }}
                 </span>
                 <a :href="currentPdfUrl" target="_blank" rel="noopener noreferrer"
@@ -240,11 +240,11 @@
               <!-- Mobile: open-in-browser button instead of iframe -->
               <div class="sm:hidden py-10 text-center px-6"
                    style="background:#09090f;">
-                <svg class="w-12 h-12 text-white/15 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg class="w-12 h-12 text-white/40 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1"
                         d="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2z"/>
                 </svg>
-                <p class="text-white/35 text-sm mb-4">PDF preview works best on desktop.<br>Tap below to open on your phone.</p>
+                <p class="text-white/55 text-sm mb-4">PDF preview works best on desktop.<br>Tap below to open on your phone.</p>
                 <a :href="currentPdfUrl" target="_blank" rel="noopener noreferrer"
                    class="inline-flex items-center gap-2 bg-brand text-white font-semibold text-sm px-6 py-3 rounded-xl">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -264,7 +264,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1"
                       d="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2z"/>
               </svg>
-              <p class="text-white/25 text-sm">No PDF available for this book yet.</p>
+              <p class="text-white/50 text-sm">No PDF available for this book yet.</p>
             </div>
 
           </div>

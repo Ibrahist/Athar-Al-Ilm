@@ -1,22 +1,24 @@
 <template>
   <!-- Pattern: Detail / Record -->
   <div>
-    <!-- Reading progress bar -->
-    <div class="fixed top-0 left-0 right-0 z-50 h-1 bg-gray-100">
+    <!-- Reading progress bar (hidden when the page is too short to scroll) -->
+    <div
+      v-if="canScroll"
+      class="fixed top-0 left-0 right-0 z-50 h-1 bg-gray-100 overflow-hidden"
+      role="progressbar"
+      :aria-label="t('lesson.readingProgress')"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      :aria-valuenow="readingProgress"
+    >
       <div
-        class="h-full bg-emerald-500 transition-all duration-100"
-        :style="{ width: readingProgress + '%' }"
+        class="h-full w-full bg-brand transition-transform duration-100 ease-out"
+        :class="contentDir === 'rtl' ? 'origin-right' : 'origin-left'"
+        :style="{ transform: `scaleX(${readingProgress / 100})` }"
       />
     </div>
 
-    <div class="max-w-3xl mx-auto px-4 py-6 sm:py-12">
-
-      <!-- Breadcrumb -->
-      <nav class="text-sm text-gray-500 mb-8 flex items-center gap-2 flex-wrap">
-        <RouterLink to="/learn" class="hover:text-emerald-700 transition-colors">{{ t('nav.learn') }}</RouterLink>
-        <span>/</span>
-        <span class="text-gray-600 truncate max-w-[140px] sm:max-w-[200px]">{{ lesson?.subject_title || '…' }}</span>
-      </nav>
+    <div class="max-w-3xl mx-auto px-4 pt-2 pb-10 sm:pt-4">
 
       <!-- Loading -->
       <div v-if="loading" class="space-y-6 animate-pulse">
@@ -38,12 +40,12 @@
           <!-- Language switcher -->
           <div v-if="lesson.available_languages?.length && features.isEnabled('ai_translation')" class="flex justify-end mb-3">
             <label class="inline-flex items-center gap-2 text-xs text-gray-500">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+              <i class="pi pi-globe text-sm" aria-hidden="true" />
               <span class="sr-only">{{ t('lesson.language') }}</span>
               <select
                 :value="currentLang"
                 @change="changeLanguage($event.target.value)"
-                class="border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm bg-white text-gray-600 cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                class="athar-control min-h-11 w-auto py-2 cursor-pointer"
               >
                 <option value="">{{ t('lesson.original') }}</option>
                 <option v-for="l in lesson.available_languages" :key="l.code" :value="l.code">{{ l.name }}</option>
@@ -51,29 +53,35 @@
             </label>
           </div>
 
-          <h1 :dir="contentDir" class="text-2xl sm:text-3xl font-semibold text-gray-900 mb-3 leading-snug">{{ lesson.title }}</h1>
-          <div class="flex items-center gap-3 text-sm text-gray-500 flex-wrap">
-            <span v-if="lesson.estimated_minutes" class="flex items-center gap-1">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-              </svg>
-              {{ lesson.estimated_minutes }} {{ t('lesson.minRead') }}
-            </span>
-            <span class="text-gray-200">|</span>
+          <div class="flex items-start gap-3">
             <RouterLink
               :to="{ name: 'subject', params: { trackSlug: lesson.track_slug, subjectSlug: lesson.subject_slug } }"
-              class="hover:text-emerald-700 transition-colors truncate max-w-[140px] sm:max-w-[200px]"
+              :aria-label="t('lesson.backToSubject')"
+              class="inline-flex items-center justify-center min-h-11 min-w-11 w-11 h-11 -ms-2 mt-0.5 shrink-0 rounded-lg text-gray-500 hover:text-brand hover:bg-brand/10 transition-colors"
             >
-              {{ lesson.subject_title }}
+              <i class="pi pi-arrow-left icon-dir" aria-hidden="true" />
             </RouterLink>
-            <span v-if="progress.isCompleted(lesson.slug)" class="flex items-center gap-1 text-emerald-600 font-medium">
-              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
-              </svg>
-              {{ t('lesson.completed') }}
-            </span>
+            <div class="min-w-0">
+              <p class="text-xs font-medium text-gray-500 truncate mb-1">{{ lesson.subject_title }}</p>
+              <h1 :dir="contentDir" class="text-2xl sm:text-3xl font-semibold text-gray-900 leading-snug">{{ lesson.title }}</h1>
+            </div>
           </div>
-          <p v-if="stripSiteBrand(lesson.summary)" :dir="contentDir" class="text-gray-500 mt-4 text-base leading-relaxed">
+
+          <ul class="mt-4 flex items-center gap-x-5 gap-y-2 text-sm text-gray-500 flex-wrap ps-1">
+            <li v-if="lesson.estimated_minutes" class="flex items-center gap-1.5">
+              <i class="pi pi-clock text-xs" aria-hidden="true" />
+              {{ lesson.estimated_minutes }} {{ t('lesson.minRead') }}
+            </li>
+            <li v-if="activeLangObj" class="flex items-center gap-1.5">
+              <i class="pi pi-globe text-xs" aria-hidden="true" />
+              {{ activeLangObj.name }}
+            </li>
+            <li v-if="progress.isCompleted(lesson.slug)" class="flex items-center gap-1.5 text-brand font-medium">
+              <i class="pi pi-check-circle text-xs" aria-hidden="true" />
+              {{ t('lesson.completed') }}
+            </li>
+          </ul>
+          <p v-if="stripSiteBrand(lesson.summary)" :dir="contentDir" class="text-gray-600 mt-4 text-base leading-relaxed">
             {{ stripSiteBrand(lesson.summary) }}
           </p>
         </div>
@@ -82,29 +90,24 @@
 
         <!-- Enrollment gate (logged in, not enrolled) -->
         <div v-if="lesson.needs_enrollment" class="mt-2">
-          <div class="border border-gray-200 rounded-2xl shadow-lg overflow-hidden">
-            <div class="bg-gradient-to-br from-[#0B3D2E] to-[#1a3ba8] px-8 py-8 text-center text-white">
-              <div class="w-14 h-14 rounded-2xl bg-white/10 flex items-center justify-center mx-auto mb-4">
-                <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                    d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
-                </svg>
+          <div class="border border-gray-200 rounded-2xl overflow-hidden">
+            <div class="bg-brand px-6 sm:px-8 py-8 text-center text-white">
+              <div class="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center mx-auto mb-4">
+                <i class="pi pi-lock text-xl" aria-hidden="true" />
               </div>
               <h3 class="text-xl font-semibold mb-1">{{ t('lesson.enrollRequired') }}</h3>
-              <p class="text-white/70 text-sm">{{ lesson.track_title }}</p>
+              <p class="text-white/80 text-sm">{{ lesson.track_title }}</p>
             </div>
-            <div class="bg-white px-8 py-7 text-center">
-              <p class="text-gray-500 text-sm mb-6 max-w-sm mx-auto">{{ t('lesson.enrollRequiredDesc') }}</p>
+            <div class="bg-white px-6 sm:px-8 py-7 text-center">
+              <p class="text-gray-600 text-sm mb-6 max-w-sm mx-auto">{{ t('lesson.enrollRequiredDesc') }}</p>
               <p v-if="enrollError" role="alert" class="mb-4 text-sm text-red-700">{{ enrollError }}</p>
               <button
                 :disabled="progress.enrolling || enrolling"
                 @click="handleEnroll"
-                class="inline-flex items-center gap-2 bg-[#0B3D2E] hover:bg-[#1a3ba8] disabled:opacity-60
+                class="inline-flex items-center justify-center gap-2 min-h-11 bg-brand hover:bg-brand/90 disabled:opacity-60
                        text-white px-8 py-3 rounded-xl font-semibold transition-colors"
               >
-                <svg v-if="!progress.enrolling && !enrolling" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                </svg>
+                <i v-if="!progress.enrolling && !enrolling" class="pi pi-plus text-sm" aria-hidden="true" />
                 {{ (progress.enrolling || enrolling) ? t('lesson.enrolling') : (enrollError ? t('lesson.retry') : t('lesson.enrollBtn')) }}
               </button>
             </div>
@@ -126,24 +129,23 @@
 
         <!-- 25% gate (unauthenticated) -->
         <div v-if="lesson.is_truncated" class="relative mt-10">
-          <div class="absolute inset-x-0 -top-24 h-24 bg-gradient-to-b from-transparent to-white pointer-events-none" />
-          <div class="border border-gray-200 rounded-2xl shadow-lg overflow-hidden">
-            <div class="bg-gradient-to-br from-emerald-900 to-emerald-700 px-8 py-6 text-center text-white">
-              <p class="text-emerald-300 text-sm mb-1">{{ t('lesson.previewNote') }}</p>
+          <div class="border border-gray-200 rounded-2xl overflow-hidden">
+            <div class="bg-brand px-6 sm:px-8 py-6 text-center text-white">
+              <p class="text-white/80 text-sm mb-1">{{ t('lesson.previewNote') }}</p>
               <h3 class="text-xl font-semibold">{{ t('lesson.continueReading') }}</h3>
             </div>
-            <div class="bg-white px-8 py-6 text-center">
-              <p class="text-gray-500 text-sm mb-6">{{ t('lesson.gateDesc') }}</p>
+            <div class="bg-white px-6 sm:px-8 py-6 text-center">
+              <p class="text-gray-600 text-sm mb-6">{{ t('lesson.gateDesc') }}</p>
               <div class="flex flex-col sm:flex-row gap-3 justify-center">
                 <RouterLink
                   :to="{ name: 'register', query: { redirect: $route.fullPath } }"
-                  class="bg-emerald-700 hover:bg-emerald-800 text-white px-6 py-2.5 rounded-xl font-semibold transition-colors"
+                  class="inline-flex items-center justify-center min-h-11 bg-brand hover:bg-brand/90 text-white px-6 py-2.5 rounded-xl font-semibold transition-colors"
                 >
                   {{ t('lesson.createAccount') }}
                 </RouterLink>
                 <RouterLink
                   :to="{ name: 'login', query: { redirect: $route.fullPath } }"
-                  class="border border-gray-200 hover:border-emerald-300 text-gray-700 px-6 py-2.5 rounded-xl font-medium transition-colors"
+                  class="inline-flex items-center justify-center min-h-11 border border-gray-200 hover:border-brand/30 hover:text-brand text-gray-700 px-6 py-2.5 rounded-xl font-medium transition-colors"
                 >
                   {{ t('lesson.logIn') }}
                 </RouterLink>
@@ -157,27 +159,24 @@
           <template v-if="!progress.isCompleted(lesson.slug)">
             <button
               :disabled="progress.marking"
+              :aria-busy="progress.marking ? 'true' : undefined"
               @click="handleMarkComplete"
-              class="flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white px-8 py-3 rounded-xl font-semibold transition-colors"
+              class="inline-flex items-center justify-center gap-2 min-h-11 bg-brand hover:bg-brand/90 disabled:opacity-60 text-white px-8 py-3 rounded-xl font-semibold transition-colors"
             >
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-              </svg>
+              <i class="pi text-sm" :class="progress.marking ? 'pi-spin pi-spinner' : 'pi-check'" aria-hidden="true" />
               {{ progress.marking ? t('lesson.saving') : (completeError ? t('lesson.retry') : t('lesson.markComplete')) }}
             </button>
             <p v-if="completeError" role="alert" class="text-sm text-red-700">{{ completeError }}</p>
           </template>
           <template v-else>
-            <div class="flex items-center gap-2 bg-emerald-50 text-emerald-700 border border-emerald-200 px-8 py-3 rounded-xl font-semibold">
-              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
-                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
-              </svg>
+            <div class="inline-flex items-center gap-2 min-h-11 bg-brand/5 text-brand border border-brand/20 px-6 py-3 rounded-xl font-semibold">
+              <i class="pi pi-check-circle" aria-hidden="true" />
               {{ t('lesson.lessonCompleted') }}
             </div>
             <button
               :disabled="progress.unmarking"
               @click="handleUndoComplete"
-              class="min-h-11 px-3 text-sm text-gray-600 underline underline-offset-4 hover:text-gray-900 disabled:opacity-60 transition-colors"
+              class="inline-flex items-center justify-center min-h-11 px-3 text-sm text-gray-600 underline underline-offset-4 hover:text-gray-900 disabled:opacity-60 transition-colors"
             >
               {{ progress.unmarking ? t('lesson.saving') : t('lesson.undoComplete') }}
             </button>
@@ -197,20 +196,21 @@
             <RouterLink
               v-if="nextSubject"
               :to="{ name: 'subject', params: { trackSlug: lesson.track_slug, subjectSlug: nextSubject.slug } }"
-              class="inline-flex items-center justify-center min-h-11 bg-emerald-700 hover:bg-emerald-800 text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors"
+              class="inline-flex items-center justify-center gap-2 min-h-11 bg-brand hover:bg-brand/90 text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors"
             >
               {{ t('lesson.nextSubject') }}: {{ nextSubject.title }}
+              <i class="pi pi-arrow-right text-xs icon-dir" aria-hidden="true" />
             </RouterLink>
             <RouterLink
               :to="{ name: 'track', params: { trackSlug: lesson.track_slug } }"
-              class="inline-flex items-center justify-center min-h-11 border border-gray-200 hover:border-emerald-300 text-gray-700 px-5 py-2.5 rounded-xl text-sm font-medium transition-colors"
+              class="inline-flex items-center justify-center min-h-11 border border-gray-200 hover:border-brand/30 hover:text-brand text-gray-700 px-5 py-2.5 rounded-xl text-sm font-medium transition-colors"
             >
               {{ t('lesson.backToTrack') }}
             </RouterLink>
             <RouterLink
               v-if="auth.isLoggedIn"
               to="/dashboard"
-              class="inline-flex items-center justify-center min-h-11 border border-gray-200 hover:border-emerald-300 text-gray-700 px-5 py-2.5 rounded-xl text-sm font-medium transition-colors"
+              class="inline-flex items-center justify-center min-h-11 border border-gray-200 hover:border-brand/30 hover:text-brand text-gray-700 px-5 py-2.5 rounded-xl text-sm font-medium transition-colors"
             >
               {{ t('lesson.goDashboard') }}
             </RouterLink>
@@ -218,19 +218,20 @@
         </section>
 
         <!-- Prev / Next navigation -->
-        <div class="mt-12 pt-8 border-t border-gray-100 grid grid-cols-2 gap-3">
+        <nav
+          class="mt-12 pt-8 border-t border-gray-100 grid grid-cols-2 gap-3"
+          :aria-label="t('lesson.lessonNav')"
+        >
           <RouterLink
             v-if="lesson.prev_lesson"
             :to="{ name: 'lesson', params: { lessonSlug: lesson.prev_lesson.slug } }"
-            class="group flex flex-col gap-1 p-4 border border-gray-100 rounded-xl hover:border-emerald-200 hover:shadow-sm transition-all"
+            class="group flex flex-col gap-1.5 min-h-11 p-4 border border-gray-200 rounded-xl hover:border-brand/30 transition-colors"
           >
-            <span class="text-xs text-gray-500 flex items-center gap-1">
-              <svg class="w-3.5 h-3.5 icon-dir" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-              </svg>
+            <span class="text-xs font-medium text-gray-500 flex items-center gap-1.5">
+              <i class="pi pi-chevron-left text-[10px] icon-dir" aria-hidden="true" />
               {{ t('lesson.previous') }}
             </span>
-            <span class="text-sm font-medium text-gray-700 group-hover:text-emerald-700 transition-colors line-clamp-2">
+            <span class="text-sm font-semibold text-gray-800 group-hover:text-brand transition-colors line-clamp-2">
               {{ lesson.prev_lesson.title }}
             </span>
           </RouterLink>
@@ -239,19 +240,17 @@
           <RouterLink
             v-if="lesson.next_lesson"
             :to="{ name: 'lesson', params: { lessonSlug: lesson.next_lesson.slug } }"
-            class="group flex flex-col gap-1 p-4 border border-gray-100 rounded-xl hover:border-emerald-200 hover:shadow-sm transition-all text-end col-start-2"
+            class="group flex flex-col gap-1.5 min-h-11 p-4 border border-gray-200 rounded-xl hover:border-brand/30 transition-colors text-end col-start-2"
           >
-            <span class="text-xs text-gray-500 flex items-center gap-1 justify-end">
+            <span class="text-xs font-medium text-gray-500 flex items-center gap-1.5 justify-end">
               {{ t('lesson.next') }}
-              <svg class="w-3.5 h-3.5 icon-dir" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-              </svg>
+              <i class="pi pi-chevron-right text-[10px] icon-dir" aria-hidden="true" />
             </span>
-            <span class="text-sm font-medium text-gray-700 group-hover:text-emerald-700 transition-colors line-clamp-2">
+            <span class="text-sm font-semibold text-gray-800 group-hover:text-brand transition-colors line-clamp-2">
               {{ lesson.next_lesson.title }}
             </span>
           </RouterLink>
-        </div>
+        </nav>
 
       </template>
     </div>
@@ -268,7 +267,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, onServerPrefetch, onUnmounted, watch } from 'vue'
+import { ref, reactive, computed, nextTick, onMounted, onServerPrefetch, onUnmounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { curriculumApi } from '@/api/curriculum'
@@ -311,6 +310,7 @@ onServerPrefetch(async () => {
   }
 })
 const readingProgress = ref(0)
+const canScroll = ref(false)
 const enrolling = ref(false)
 const enrollError = ref('')
 const completeError = ref('')
@@ -446,7 +446,8 @@ async function loadSubjectNav(seq) {
 function updateReadingProgress() {
   const scrollTop = window.scrollY
   const docHeight = document.documentElement.scrollHeight - window.innerHeight
-  readingProgress.value = docHeight > 0 ? Math.min(100, Math.round((scrollTop / docHeight) * 100)) : 0
+  canScroll.value = docHeight > 0
+  readingProgress.value = canScroll.value ? Math.min(100, Math.round((scrollTop / docHeight) * 100)) : 0
 }
 
 async function loadLesson(slug, lang) {
@@ -460,6 +461,7 @@ async function loadLesson(slug, lang) {
     if (seq !== loadSeq) return
     lesson.value = next
     loading.value = false
+    nextTick(updateReadingProgress)
     loadSubjectNav(seq)
     if (auth.isLoggedIn) await progress.fetchProgress()
     if (seq !== loadSeq) return
@@ -564,10 +566,13 @@ onMounted(() => {
   if (!lesson.value || auth.isLoggedIn) {
     loadLesson(route.params.lessonSlug)
   }
-  window.addEventListener('scroll', updateReadingProgress)
+  window.addEventListener('scroll', updateReadingProgress, { passive: true })
+  window.addEventListener('resize', updateReadingProgress)
+  updateReadingProgress()
 })
 
 onUnmounted(() => {
   window.removeEventListener('scroll', updateReadingProgress)
+  window.removeEventListener('resize', updateReadingProgress)
 })
 </script>

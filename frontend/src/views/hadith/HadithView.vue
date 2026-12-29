@@ -41,43 +41,24 @@
           </div>
         </div>
 
-        <nav class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-sm text-gray-500" :aria-label="t('hadith.breadcrumb')">
-          <span class="font-semibold text-gray-700">{{ mode === 'topics' ? t('hadith.modeTopics') : t('hadith.modeBooks') }}</span>
-          <template v-if="crumbMid">
-            <span aria-hidden="true" class="text-gray-300">/</span>
-            <button
-              v-if="showingDetail"
-              type="button"
-              class="font-medium text-brand hover:underline touch-manipulation min-h-8"
-              @click="closeDetail"
-            >
-              {{ crumbMid }}
-            </button>
-            <span v-else class="font-medium text-gray-700 truncate max-w-[14rem] sm:max-w-xs">{{ crumbMid }}</span>
-          </template>
-          <template v-if="showingDetail">
-            <span aria-hidden="true" class="text-gray-300">/</span>
-            <span class="font-medium text-gray-900 truncate max-w-[12rem] sm:max-w-sm" aria-current="page">
-              {{ crumbDetail }}
-            </span>
-          </template>
-          <span v-if="listCountLabel" class="ms-auto text-gray-400 tabular-nums">{{ listCountLabel }}</span>
-        </nav>
 
-        <div v-if="mode === 'topics'" class="flex flex-wrap items-center gap-2">
-          <label class="sr-only" for="hadith-lang">{{ t('hadith.language') }}</label>
-          <select
-            id="hadith-lang"
-            v-model="language"
-            class="athar-control !w-auto !min-w-[9rem] !min-h-10 text-sm"
-            @change="onLanguageChange"
-          >
-            <option v-for="lang in preferredLanguages" :key="lang.code || lang" :value="lang.code || lang">
-              {{ lang.native || lang.language || lang.code || lang }}
-            </option>
-          </select>
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div v-if="mode === 'topics'">
+            <label class="sr-only" for="hadith-lang">{{ t('hadith.language') }}</label>
+            <select
+              id="hadith-lang"
+              v-model="language"
+              class="athar-control !w-auto !min-w-[9rem] !min-h-11 text-sm"
+              @change="onLanguageChange"
+            >
+              <option v-for="lang in preferredLanguages" :key="lang.code || lang" :value="lang.code || lang">
+                {{ lang.native || lang.language || lang.code || lang }}
+              </option>
+            </select>
+          </div>
+          <p v-else class="text-xs text-gray-500">{{ t('hadith.booksLangNote') }}</p>
+          <span v-if="listCountLabel" class="text-xs text-gray-500 tabular-nums">{{ listCountLabel }}</span>
         </div>
-        <p v-else class="text-xs text-gray-500">{{ t('hadith.booksLangNote') }}</p>
 
         <!-- Mobile collection rail -->
         <div class="lg:hidden -mx-4 sm:-mx-6">
@@ -304,7 +285,7 @@
                   @click="openOne(item.id)"
                 >
                   <span class="flex gap-3 items-start">
-                    <span class="shrink-0 w-8 text-xs font-semibold tabular-nums text-gray-300 pt-1 group-hover:text-brand/50">
+                    <span class="shrink-0 w-8 text-xs font-semibold tabular-nums text-gray-400 pt-1 group-hover:text-brand">
                       {{ idx + 1 }}
                     </span>
                     <span class="min-w-0 flex-1">
@@ -597,18 +578,6 @@ const sidebarCount = computed(() =>
 const showingDetail = computed(() =>
   mode.value === 'topics' ? Boolean(selected.value) : Boolean(bookSelected.value),
 )
-
-const crumbMid = computed(() =>
-  mode.value === 'topics' ? activeCategoryTitle.value : activeBookName.value,
-)
-
-const crumbDetail = computed(() => {
-  if (mode.value === 'topics') return selected.value?.title || t('hadith.narration')
-  if (bookSelected.value?.hadithnumber != null) {
-    return t('hadith.narrationN', { n: bookSelected.value.hadithnumber })
-  }
-  return t('hadith.narration')
-})
 
 const listCountLabel = computed(() => {
   if (mode.value === 'topics' && categoryId.value && !selected.value && items.value.length) {

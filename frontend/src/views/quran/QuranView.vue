@@ -418,7 +418,7 @@
       :aria-label="experience === 'practice' ? t('quran.experience.practice') : t('quran.listen')"
     >
       <div
-        class="max-w-6xl mx-auto h-0.5 rounded-full bg-gray-100 overflow-hidden mb-2"
+        class="max-w-6xl mx-auto h-1 rounded-full bg-gray-100 overflow-hidden mb-2"
         role="progressbar"
         :aria-valuenow="Math.round(experience === 'practice' && practicePhase === 'recording' ? practiceLevel * 100 : progressPct)"
         aria-valuemin="0"
@@ -426,11 +426,11 @@
         :aria-label="experience === 'practice' && practicePhase === 'recording' ? t('quran.practice.level') : t('quran.nowPlaying')"
       >
         <div
-          class="h-full transition-[width] duration-75 ease-out"
-          :class="experience === 'practice' && practicePhase === 'recording' ? 'bg-red-600' : 'bg-brand duration-150'"
-          :style="{ width: `${experience === 'practice' && practicePhase === 'recording'
-            ? Math.max(4, Math.round(practiceLevel * 100))
-            : progressPct}%` }"
+          class="h-full w-full origin-left rtl:origin-right transition-transform ease-out"
+          :class="experience === 'practice' && practicePhase === 'recording' ? 'bg-red-600 duration-75' : 'bg-brand duration-150'"
+          :style="{ transform: `scaleX(${(experience === 'practice' && practicePhase === 'recording'
+            ? Math.max(0.04, practiceLevel)
+            : progressPct / 100)})` }"
         />
       </div>
 

@@ -485,7 +485,10 @@
     "endOfSubjectDesc": "Continue with the next subject, or go back to the track.",
     "nextSubject": "Next subject",
     "backToTrack": "Back to track",
-    "goDashboard": "Go to dashboard"
+    "goDashboard": "Go to dashboard",
+    "readingProgress": "Reading progress",
+    "backToSubject": "Back to subject",
+    "lessonNav": "Lesson navigation"
   },
   "dashboard": {
     "welcome": "Welcome back",
