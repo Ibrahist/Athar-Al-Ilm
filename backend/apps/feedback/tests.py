@@ -119,3 +119,38 @@ class TestSubmitFeedbackGating:
         _auth(client, learner)
         r = self._post(client, 'fb-track', rating=9)
         assert r.status_code == 400
+
+
+@pytest.mark.django_db
+class TestAdminFeedbackList:
+
+    def test_admin_list_recent_comments_capped_and_newest_first(self, client, fb_track):
+        from datetime import timedelta
+        admin = User(email='fb-admin@example.com', username='fbadmin', role='admin', is_verified=True)
+        admin.set_password('strongpass123')
+        admin.save()
+        users = []
+        try:
+            base = datetime.now(timezone.utc)
+            for i in range(12):
+                u = User(email=f'fb-commenter{i}@example.com', username=f'fbcommenter{i}', is_verified=True)
+                u.set_password('strongpass123')
+                u.save()
+                users.append(u)
+                TrackFeedback(
+                    user=u, track_slug='fb-track', rating=3, comment=f'comment {i}',
+                    updated_at=base + timedelta(seconds=i),
+                ).save()
+            _auth(client, admin)
+            r = client.get('/api/v1/feedback/admin/')
+            assert r.status_code == 200
+            row = next(x for x in r.data if x['track_slug'] == 'fb-track')
+            assert row['count'] == 12
+            assert len(row['recent_comments']) == 10
+            assert row['recent_comments'][0]['comment'] == 'comment 11'
+            assert row['recent_comments'][0]['user']['email'] == 'fb-commenter11@example.com'
+        finally:
+            TrackFeedback.objects(track_slug='fb-track').delete()
+            for u in users:
+                u.delete()
+            admin.delete()

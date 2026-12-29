@@ -38,7 +38,15 @@ def _awarded_payload(ub):
     return {**_badge_public(b), 'awarded_at': _iso(ub.awarded_at), 'seen': ub.seen}
 
 
-def _admin_row(b):
+def _awarded_counts():
+    """{badge_id: awarded count} for every badge, in one aggregation."""
+    pipeline = [{'$group': {'_id': '$badge', 'count': {'$sum': 1}}}]
+    return {r['_id']: r['count'] for r in UserBadge.objects.aggregate(pipeline)}
+
+
+def _admin_row(b, awarded_count=None):
+    if awarded_count is None:
+        awarded_count = UserBadge.objects(badge=b).count()
     return {
         'id': str(b.id),
         'key': b.key,
@@ -49,7 +57,7 @@ def _admin_row(b):
         'criteria_value': b.criteria_value,
         'reward': b.reward,
         'is_active': b.is_active,
-        'awarded_count': UserBadge.objects(badge=b).count(),
+        'awarded_count': awarded_count,
         'created_at': _iso(b.created_at),
         'updated_at': _iso(b.updated_at),
     }
@@ -105,7 +113,10 @@ class AdminBadgeListView(APIView):
     permission_classes = [section_required('badges')]
 
     def get(self, request):
-        return Response([_admin_row(b) for b in Badge.objects.order_by('-created_at')])
+        counts = _awarded_counts()
+        return Response([
+            _admin_row(b, counts.get(b.pk, 0)) for b in Badge.objects.order_by('-created_at')
+        ])
 
     def post(self, request):
         name = (request.data.get('name') or '').strip()
