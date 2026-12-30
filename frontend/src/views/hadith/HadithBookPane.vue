@@ -36,7 +36,6 @@
       @prev="show(prevNumber)"
       @next="next"
     />
-    <p v-if="language !== 'ar'" class="text-xs text-gray-500 max-w-[70ch]">{{ t('hadith.booksLangNote') }}</p>
   </div>
 </template>
 
@@ -128,7 +127,6 @@ function cardProps(item) {
       { label: t('hadith.narratorLabel'), value: arabicOnly ? '' : c.narrator },
       { label: t('hadith.sourceLabel'), value: bookName(props.book, props.language) },
     ].filter(fact => fact.value),
-    note: c.grade ? `${t('hadith.collectionGrade')}: ${c.grade} · ${t('hadith.collectionLabelNote')}` : '',
   }
 }
 

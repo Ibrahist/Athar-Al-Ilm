@@ -57,10 +57,10 @@
         </div>
         <div class="prayer-card__actions">
           <button
-            v-if="geoStatus !== 'granted' && locationSource !== 'geo' && locationSource !== 'stored'"
+            v-if="geoStatus !== 'resolved' && locationSource !== 'ip' && locationSource !== 'stored'"
             type="button"
             class="prayer-card__action"
-            @click="requestGeolocation"
+            @click="requestIpLocation"
           >
             {{ t('home.prayer.useLocation') }}
           </button>
@@ -117,7 +117,7 @@ const {
   showCityPicker,
   cityOptions,
   selectCity,
-  requestGeolocation,
+  requestIpLocation,
   formatClock,
 } = usePrayerTimes()
 </script>

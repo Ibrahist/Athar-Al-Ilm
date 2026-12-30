@@ -15,7 +15,6 @@ function placeholders(text) {
 
 const REQUIRED = [
   'quran.dua.verseMissing',
-  'hadith.collectionLabelNote',
   'home.heroLine1',
   'home.heroLine2',
   'home.heroLine3',

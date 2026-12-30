@@ -715,7 +715,6 @@ import {
   matchSpokenWords,
   practiceAdvanceAllowed,
   quranApi,
-  quranSharePath,
   QURAN_EDITIONS,
   tafsirCacheKey,
   QURAN_RECITERS,
@@ -738,8 +737,8 @@ import {
 const { t, locale } = useI18n({ useScope: 'global' })
 
 const READ_VIEWS = ['cards', 'mushaf']
-const readView = ref(localStorage.getItem('athar-quran-readview') === 'mushaf' ? 'mushaf' : 'cards')
-const quranArSize = ref(Math.min(2, Math.max(0, Number(localStorage.getItem('athar-quran-ar-size')) || 1)))
+const readView = ref(((typeof window !== 'undefined') && localStorage.getItem('athar-quran-readview')) === 'mushaf' ? 'mushaf' : 'cards')
+const quranArSize = ref((typeof window !== 'undefined') ? Math.min(2, Math.max(0, Number(localStorage.getItem('athar-quran-ar-size')) || 1)) : 1)
 const quranSizeClass = computed(() => ['text-[1.5rem] sm:text-[1.75rem]', 'text-[1.75rem] sm:text-3xl', 'text-3xl sm:text-4xl'][quranArSize.value])
 const mushafPage = ref(1)
 
@@ -1868,10 +1867,17 @@ function cycleSleep() {
 }
 
 async function copyShare(verse) {
-  const path = quranSharePath(selectedChapter.value, verse)
-  const url = `${SEO_ORIGIN}${path}`
+  const ayah = ayahs.value.find((a) => a.verse === verse)
+  const surahNumber = selectedChapter.value
+  const text = [`${surahNumber}:${verse}`, ayah?.arabic, ayah?.translation]
+    .filter(Boolean)
+    .join('\n\n')
   try {
-    await navigator.clipboard.writeText(url)
+    if (navigator.share) {
+      await navigator.share({ text })
+    } else {
+      await navigator.clipboard.writeText(text)
+    }
     shareCopied.value = true
     if (shareCopiedTimer) clearTimeout(shareCopiedTimer)
     shareCopiedTimer = setTimeout(() => { shareCopied.value = false }, 2000)

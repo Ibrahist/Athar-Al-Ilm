@@ -176,7 +176,7 @@ const copied = ref(false)
 let copyTimer = null
 
 function clipText() {
-  return [props.arabic, props.translation, props.reference, props.shareUrl].filter(Boolean).join('\n\n')
+  return [props.reference, props.arabic, props.translation].filter(Boolean).join('\n\n')
 }
 
 async function copy() {
@@ -191,12 +191,13 @@ async function copy() {
 }
 
 async function share() {
+  const text = [props.reference, props.arabic, props.translation].filter(Boolean).join('\n\n')
   if (navigator.share) {
     try {
-      await navigator.share({ text: [props.reference, props.arabic].filter(Boolean).join('\n'), url: props.shareUrl || undefined })
+      await navigator.share({ text })
       return
     } catch {
-      return
+      /* fall through to clipboard */
     }
   }
   copy()
