@@ -211,33 +211,48 @@ export function usePrayerTimes() {
     geoStatus.value = 'denied'
   }
 
-  function requestGeolocation() {
-    if (!isClient || !navigator.geolocation) {
+  async function requestIpLocation() {
+    if (!isClient) {
       geoStatus.value = 'unavailable'
       showCityPicker.value = true
       return
     }
-    geoStatus.value = 'prompting'
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const lat = pos.coords.latitude
-        const lon = pos.coords.longitude
-        applyCoords({
-          lat,
-          lon,
-          source: 'geo',
-          labelKey: nearestCityLabelKey(lat, lon),
-          id: 'geo',
-        })
-        geoStatus.value = 'granted'
-        showCityPicker.value = false
-      },
-      () => {
-        geoStatus.value = 'denied'
-        showCityPicker.value = true
-      },
-      { enableHighAccuracy: false, timeout: GEO_TIMEOUT_MS, maximumAge: 30 * 60 * 1000 },
-    )
+    geoStatus.value = 'fetching'
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), GEO_TIMEOUT_MS)
+    let data = null
+    try {
+      data = await fetch('https://ipapi.co/json/', { signal: controller.signal }).then(async (r) => {
+        if (!r.ok) throw new Error('bad response')
+        return r.json()
+      })
+    } catch {
+      /* ip lookup unavailable — keep fallback city */
+    } finally {
+      clearTimeout(timer)
+    }
+    if (!data) {
+      geoStatus.value = 'failed'
+      showCityPicker.value = true
+      return
+    }
+    const lat = Number(data.latitude)
+    const lon = Number(data.longitude)
+    const city = data.city || ''
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+      geoStatus.value = 'failed'
+      showCityPicker.value = true
+      return
+    }
+    applyCoords({
+      lat,
+      lon,
+      source: 'ip',
+      labelKey: city ? nearestCityLabelKey(lat, lon) : FALLBACK_CITY.nameKey,
+      id: 'ip',
+    })
+    geoStatus.value = 'resolved'
+    showCityPicker.value = false
   }
 
   function bootstrapLocation() {
@@ -246,35 +261,16 @@ export function usePrayerTimes() {
       applyCoords({
         lat: stored.latitude,
         lon: stored.longitude,
-        source: stored.source === 'geo' ? 'stored' : (stored.source || 'stored'),
+        source: stored.source === 'ip' ? 'stored' : (stored.source || 'stored'),
         labelKey: stored.labelKey || FALLBACK_CITY.nameKey,
         id: stored.cityId || 'stored',
       })
-      if (stored.source === 'geo' || stored.source === 'stored') {
-        geoStatus.value = 'granted'
-        // Refresh quietly; keep showing stored coords if prompt fails.
-        if (isClient && navigator.geolocation) {
-          navigator.geolocation.getCurrentPosition(
-            (pos) => {
-              const lat = pos.coords.latitude
-              const lon = pos.coords.longitude
-              applyCoords({
-                lat,
-                lon,
-                source: 'geo',
-                labelKey: nearestCityLabelKey(lat, lon),
-                id: 'geo',
-              })
-            },
-            () => { /* keep stored */ },
-            { enableHighAccuracy: false, timeout: GEO_TIMEOUT_MS, maximumAge: 30 * 60 * 1000 },
-          )
-        }
-        return
-      }
+      geoStatus.value = 'resolved'
+      // Refresh quietly from IP; keep showing stored coords if lookup fails.
+      requestIpLocation()
       return
     }
-    // Immediate fallback so the card never waits on permission.
+    // Immediate fallback so the card never waits on a location lookup.
     applyCoords({
       lat: FALLBACK_CITY.latitude,
       lon: FALLBACK_CITY.longitude,
@@ -282,7 +278,7 @@ export function usePrayerTimes() {
       labelKey: FALLBACK_CITY.nameKey,
       id: FALLBACK_CITY.id,
     })
-    requestGeolocation()
+    requestIpLocation()
   }
 
   onMounted(() => {
@@ -319,7 +315,7 @@ export function usePrayerTimes() {
     showCityPicker,
     cityOptions: CITY_OPTIONS,
     selectCity,
-    requestGeolocation,
+    requestIpLocation,
     formatClock,
     prayerIds: PRAYER_ORDER,
   }

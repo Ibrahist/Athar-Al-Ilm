@@ -8,6 +8,7 @@ import 'primeicons/primeicons.css'
 import App from './App.vue'
 import { routes, scrollBehavior, setupRouterGuards } from './router'
 import { i18n } from './i18n'
+import { loadGsiScript } from './utils/loadGsiScript'
 import './assets/main.css'
 
 // vite-ssg drives both the prerender (server) and the hydrated app (client)
@@ -48,5 +49,12 @@ export const createApp = ViteSSG(
     app.directive('tooltip', Tooltip)
 
     setupRouterGuards(router)
+
+    // Preload the Google Identity Services script once on the client so the
+    // sign-in button is ready immediately instead of flashing an empty slot
+    // while the script fetches after mount.
+    if (!import.meta.env.SSR && typeof window !== 'undefined') {
+      loadGsiScript().catch(() => { /* GIS unavailable — sign-in stays email/password */ })
+    }
   },
 )
